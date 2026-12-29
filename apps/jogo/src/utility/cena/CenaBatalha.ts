@@ -232,6 +232,7 @@ export class CenaBatalha {
 
   tocar(r: ResultadoBatalha, aoTerminar: () => void, titulo: string, travessia: boolean) {
     this.mostrar(r.lutadores)
+    for (const l of r.lutadores) if (l.vida > 0) this.deixados.delete(l.id)
     const andar = travessia && !this.calmo
     this.relogio = andar ? -TRAVESSIA : -1.1
     this.anunciar(titulo, '#ffe08a', andar ? 1.7 : 1.3)

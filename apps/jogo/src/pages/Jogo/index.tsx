@@ -21,9 +21,9 @@ import { Palco } from './components/Palco'
 function Batalha() {
   return (
     <div className="flex flex-col gap-4">
+      <Equipe />
       <Guia />
       <Controles />
-      <Equipe />
       <Mapa />
     </div>
   )

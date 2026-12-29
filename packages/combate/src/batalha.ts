@@ -31,7 +31,8 @@ export interface EntradaBatalha {
   semente: number
   vidas?: Record<string, number>
   corrupcao?: number
-  curarAbaixoDe?: number
+  /** Bônus de Vida e Poder mágico do grupo; 0,1 vale 10%. */
+  determinacao?: number
 }
 
 /** Corrupção fortalece os feitiços e, no que passa do Controle, faz com que falhem. */
@@ -40,7 +41,7 @@ export const chanceDeFalha = (corrupcao: number, controle: number) => Math.min(0
 
 /** Função pura: a mesma entrada gera sempre a mesma lista de eventos. */
 export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
-  const { grupo, inimigos, andar, semente, vidas = {}, curarAbaixoDe = 70 } = entrada
+  const { grupo, inimigos, andar, semente, vidas = {}, determinacao = 0 } = entrada
   const sorte = criarSorte(semente)
   const eventos: Evento[] = []
   let corrupcao = entrada.corrupcao ?? 0
@@ -53,7 +54,8 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
   })
 
   const aliados = grupo.map((al) => {
-    const at = atributosDe(al)
+    const base = atributosDe(al)
+    const at = { ...base, vida: base.vida * (1 + determinacao), poder: base.poder * (1 + determinacao) }
     const vidaMaxima = Math.round(at.vida)
     return nova(
       { id: al.id, nome: al.nome, lado: 'grupo', materia: al.materia, mestre: al.mestre, vida: Math.round(vidaMaxima * (vidas[al.id] ?? 1)), vidaMaxima },
@@ -163,7 +165,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
 
   const valeLancar = (x: Feitico) => {
     if (x.dano) return vivos(oponentes).some((o) => ESPECIES[o.especie!].imune !== x.elemento)
-    if (x.cura && fracao(maisFerido()) * 100 < curarAbaixoDe) return true
+    if (x.cura && fracao(maisFerido()) < 1) return true
     return !!x.escudo && vivos(aliados).some((u) => u.escudo < u.vidaMaxima * 0.15)
   }
 
@@ -235,6 +237,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
   eventos.push({ t: t(), tipo: 'fim', vitoria })
   return {
     lutadores, eventos, vitoria, corrupcao, duracao: t(),
+    progresso: 1 - oponentes.reduce((s, o) => s + o.vida, 0) / oponentes.reduce((s, o) => s + o.vidaMaxima, 0),
     vidas: Object.fromEntries(aliados.map((u) => [u.id, fracao(u)])),
   }
 }

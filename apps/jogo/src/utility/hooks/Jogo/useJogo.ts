@@ -13,15 +13,13 @@ interface Loja {
   /** Vida de cada aluno na luta em cena, de 0 a 1. */
   vidas: Record<string, number>
   jogo: c.EstadoJogo
-  /** Andar escolhido para começar; null continua de onde o grupo parou. */
+  /** Porta escolhida no mapa; o grupo vai para lá quando a luta acabar. */
   andarEscolhido: number | null
-  /** Pedido de recuo feito no meio da luta. */
-  recuarDepois: boolean
-  /** Aluno que fará a Prova de Mestre assim que o grupo voltar. */
+  /** Aluno que fará a Prova de Mestre assim que a luta acabar. */
   provaPendente: string | null
   ganhoOffline: c.GanhoOffline | null
   aplicar: (fn: (e: c.EstadoJogo) => c.EstadoJogo) => void
-  definir: (p: Partial<Pick<Loja, 'aba' | 'guia' | 'alunoAberto' | 'vidas' | 'andarEscolhido' | 'recuarDepois' | 'provaPendente' | 'ganhoOffline'>>) => void
+  definir: (p: Partial<Pick<Loja, 'aba' | 'guia' | 'alunoAberto' | 'vidas' | 'andarEscolhido' | 'provaPendente' | 'ganhoOffline'>>) => void
   marcarPresenca: () => void
   voltar: () => void
   recomecar: () => void
@@ -38,7 +36,6 @@ export const useJogo = create<Loja>()(
       alunoAberto: null,
       vidas: {},
       andarEscolhido: null,
-      recuarDepois: false,
       provaPendente: null,
       ganhoOffline: null,
       aplicar: (fn) => set((s) => ({ jogo: fn(s.jogo) })),
@@ -49,16 +46,18 @@ export const useJogo = create<Loja>()(
           const { estado, ganho } = c.receberOffline(s.jogo, Date.now())
           return { jogo: estado, ganhoOffline: ganho ?? s.ganhoOffline }
         }),
-      recomecar: () => set({ guia: true, aba: 'batalha', alunoAberto: null, jogo: novo(), andarEscolhido: null, recuarDepois: false, provaPendente: null, ganhoOffline: null }),
+      recomecar: () => set({ guia: true, aba: 'batalha', alunoAberto: null, jogo: novo(), andarEscolhido: null, provaPendente: null, ganhoOffline: null }),
     }),
     {
       name: 'academia-boitata',
-      version: 5,
-      // A versão 1 não guardava onde o grupo parou, a 2 não tinha metas, a 3 não tinha construções e a 4 não era automática.
+      version: 6,
+      // Completa o que versões antigas não guardavam; a luta em andamento recomeça.
       migrate: (salvo) => {
         const s = salvo as Pick<Loja, 'jogo'>
-        const { recuarSeAlguemCair, recuarComVidaAbaixoDe, curarAbaixoDe } = s.jogo.taticas
-        return { jogo: { ...s.jogo, treino: s.jogo.treino ?? null, taticas: { automatico: true, equiparSozinho: true, recuarSeAlguemCair, recuarComVidaAbaixoDe, curarAbaixoDe }, parada: s.jogo.parada ?? c.andarLiberado(s.jogo), metas: s.jogo.metas ?? [], construcoes: s.jogo.construcoes ?? c.ESCOLA_VAZIA, runasCompradas: s.jogo.runasCompradas ?? 0, expedicao: s.jogo.expedicao && { ...s.jogo.expedicao, construcoes: s.jogo.expedicao.construcoes ?? c.ESCOLA_VAZIA } }, andarEscolhido: null, guia: true } as Loja
+        const { alunos, grupo, ouro, runas, itens, descobertos, maiorAndar, semente, ultimaVez, metas, construcoes, runasCompradas } = s.jogo
+        const base = c.novoJogo(semente, ultimaVez)
+        const jogo = { ...base, alunos, grupo, ouro, runas, itens, descobertos, maiorAndar, metas: metas ?? [], construcoes: construcoes ?? base.construcoes, runasCompradas: runasCompradas ?? 0 }
+        return { jogo: { ...jogo, parada: Math.min(s.jogo.parada ?? 10, c.andarLiberado(jogo)) }, andarEscolhido: null, guia: true } as Loja
       },
       partialize: ({ jogo, andarEscolhido, guia }) => ({ jogo, andarEscolhido, guia }),
     },

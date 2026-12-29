@@ -1,4 +1,4 @@
-import { batalhaDaExpedicao, batalhaDaProva, grupoAtual, NOME_RUNA, proximoAndar, RUINA, vidaMaximaDe, type Lutador } from '@boitata/combate'
+import { batalhaDaExpedicao, batalhaDaProva, grupoAtual, NOME_RUNA, RUINA, vidaMaximaDe, type Lutador } from '@boitata/combate'
 import { Application } from 'pixi.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
@@ -10,7 +10,7 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
   const alvo = useRef<HTMLDivElement>(null)
   const [cena, setCena] = useState<CenaBatalha | null>(null)
   const [erro, setErro] = useState(false)
-  const { jogo, aba, andarEscolhido, definir } = useJogo()
+  const { jogo, aba, definir } = useJogo()
   const { expedicao, prova } = jogo
   const naEscola = !expedicao && !prova
   const corrupcao = Math.round(expedicao?.corrupcao ?? 0)
@@ -63,19 +63,18 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
     if (cena && batalha) cena.tocar(batalha, aoTerminar, prova ? 'Prova de Mestre' : expedicao?.andar === RUINA.andares ? 'Boitatá' : `Andar ${expedicao?.andar}`, !prova)
   }, [cena, batalha, aoTerminar])
 
-  // Compara a bolsa antes e depois da luta para mostrar o que este andar rendeu.
-  const bolsa = expedicao?.bolsa
-  const anterior = useRef(bolsa)
+  // Mostra na cena o que a luta rendeu; ao abrir o jogo, o resultado antigo não reaparece.
+  const { ultima } = jogo
+  const mostrada = useRef(ultima)
   useEffect(() => {
-    const antes = anterior.current
-    anterior.current = bolsa
-    if (!cena || !bolsa || !antes || bolsa.ouro <= antes.ouro) return
+    if (!cena || !ultima || ultima === mostrada.current) return
+    mostrada.current = ultima
     cena.mostrarAchados([
-      { texto: `+${numero(bolsa.ouro - antes.ouro)} de ouro`, cor: '#ffe08a' },
-      ...bolsa.itens.slice(antes.itens.length).map((i) => ({ texto: i.nome, cor: COR_RARIDADE[i.raridade] })),
-      ...bolsa.runas.slice(antes.runas.length).map((r) => ({ texto: `Runa de ${NOME_RUNA[r]}`, cor: COR_ELEMENTO[r] })),
+      { texto: `+${numero(ultima.ouro)} de ouro`, cor: '#ffe08a' },
+      ...ultima.itens.map((i) => ({ texto: i.nome, cor: COR_RARIDADE[i.raridade] })),
+      ...ultima.runas.map((r) => ({ texto: `Runa de ${NOME_RUNA[r]}`, cor: COR_ELEMENTO[r] })),
     ])
-  }, [cena, bolsa])
+  }, [cena, ultima])
 
   const parados = useMemo<Lutador[] | null>(
     () => naEscola ? grupoAtual(jogo).map((a) => ({ id: a.id, nome: a.nome, lado: 'grupo', materia: a.materia, mestre: a.mestre, vida: vidaMaximaDe(a), vidaMaxima: vidaMaximaDe(a) })) : null,
@@ -93,7 +92,7 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
       <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2 sm:inset-x-3 sm:top-3">
         <div className="rounded-lg bg-[#0a1d22e0] px-3 py-1.5">
           <h2 className="text-sm font-bold sm:text-base">
-            {prova ? `Prova de ${prova.aluno.nome}` : expedicao ? `Andar ${expedicao.andar} de ${RUINA.andares}` : `${RUINA.nome}, andar ${andarEscolhido ?? proximoAndar(jogo)}`}
+            {prova ? `Prova de ${prova.aluno.nome}` : expedicao ? `Andar ${expedicao.andar} de ${RUINA.andares}` : `${RUINA.nome}, andar ${jogo.parada}`}
           </h2>
           {expedicao && corrupcao > 0 && <p className="text-xs text-[#d9c4ff] max-sm:hidden">Feitiços {corrupcao}% mais fortes, mas podem falhar</p>}
           {expedicao && (

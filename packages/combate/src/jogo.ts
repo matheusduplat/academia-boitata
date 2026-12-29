@@ -5,7 +5,7 @@ import { ESCOLA_VAZIA, efeitoDaEscola, type Construcoes } from './escola.ts'
 import { custoMelhoria, gerarItem, MELHORIA_MAXIMA, melhorado, precoDe } from './itens.ts'
 import { ECO_DA_PROVA, ouroDoAndar, RUINA, xpDoAndar } from './ruinas.ts'
 import { criarSorte } from './sorte.ts'
-import type { Aluno, EspacosDeRuna, Item, ResultadoBatalha, Runa, Taticas, TipoItem } from './tipos.ts'
+import type { Aluno, EspacosDeRuna, Item, ResultadoBatalha, Runa, TipoItem } from './tipos.ts'
 
 export const TAMANHO_GRUPO = 4
 export const MAXIMO_ALUNOS = 8
@@ -15,36 +15,19 @@ export const OFFLINE_MAXIMO = 8 * 3600
 /** Segundos por andar repetido enquanto o jogador está fora: cerca de um décimo do ritmo de quem joga. */
 const OFFLINE_POR_ANDAR = 240
 
-export interface Bolsa { ouro: number; xp: number; itens: Item[]; runas: Runa[] }
-
 export interface Expedicao {
-  /** Cópia feita na saída da escola: trocas de equipamento e runas só valem na próxima expedição. */
+  /** Cópia feita no começo de cada luta: trocas de equipamento e runas valem na luta seguinte. */
   grupo: Aluno[]
   andar: number
-  fase: 'lutando' | 'decisao'
+  fase: 'lutando' | 'venceu' | 'perdeu'
   vidas: Record<string, number>
   corrupcao: number
+  determinacao: number
   semente: number
-  curarAbaixoDe: number
-  /** Construções no momento da saída. */
-  construcoes: Construcoes
-  bolsa: Bolsa
 }
 
-/** Depois de uma derrota, o grupo repete o andar anterior até ficar pronto para tentar de novo. */
-export interface Treino {
-  alvo: number
-  /** Vitórias que ainda faltam antes da nova tentativa. */
-  faltam: number
-  derrotas: number
-}
-
-export interface Relatorio extends Bolsa {
-  desfecho: 'recuo' | 'derrota' | 'concluida'
-  andar: number
-  /** Ouro deixado no porão numa derrota. */
-  ouroPerdido: number
-}
+/** O que a última luta rendeu. */
+export interface Resultado { andar: number; vitoria: boolean; ouro: number; xp: number; itens: Item[]; runas: Runa[] }
 
 export interface EstadoJogo {
   versao: 1
@@ -58,19 +41,18 @@ export interface EstadoJogo {
   maiorAndar: number
   /** Andar em que o grupo parou: a próxima expedição continua dele. */
   parada: number
-  treino: Treino | null
+  /** Derrotas seguidas no andar atual. */
+  derrotas: number
   /** Metas cujo prêmio já foi recebido. */
   metas: string[]
   construcoes: Construcoes
   runasCompradas: number
-  taticas: Taticas
   expedicao: Expedicao | null
-  relatorio: Relatorio | null
+  ultima: Resultado | null
   prova: { aluno: Aluno; semente: number } | null
   ultimaVez: number
 }
 
-const bolsaVazia = (): Bolsa => ({ ouro: 0, xp: 0, itens: [], runas: [] })
 const sortear = (e: EstadoJogo) => {
   const semente = (Math.imul(e.semente, 1664525) + 1013904223) >>> 0
   return { semente, sorte: criarSorte(semente) }
@@ -90,20 +72,17 @@ export function novoJogo(semente: number, agora: number): EstadoJogo {
     descobertos: alunos.map((a) => feiticoDasRunas(a.runas)!.feitico.id),
     maiorAndar: 0,
     parada: 1,
-    treino: null,
+    derrotas: 0,
     metas: [],
     construcoes: ESCOLA_VAZIA,
     runasCompradas: 0,
-    taticas: { automatico: true, equiparSozinho: true, recuarSeAlguemCair: true, recuarComVidaAbaixoDe: 35, curarAbaixoDe: 70 },
-    expedicao: null, relatorio: null, prova: null, ultimaVez: agora,
+    expedicao: null, ultima: null, prova: null, ultimaVez: agora,
   }
 }
 
 export const grupoAtual = (e: EstadoJogo) => e.grupo.map((id) => e.alunos.find((a) => a.id === id)!)
 export const poderDoGrupo = (grupo: Aluno[]) => grupo.reduce((s, a) => s + poderDeCombate(a), 0)
 export const andarLiberado = (e: EstadoJogo) => Math.min(RUINA.andares, e.maiorAndar + 1)
-/** De onde a próxima descida começa: do treino, se houver, ou de onde o grupo parou. */
-export const proximoAndar = ({ treino, parada }: EstadoJogo) => (treino ? treino.alvo - (treino.faltam > 0 ? 1 : 0) : parada)
 export const auraDoGrupo = (grupo: Aluno[]) => {
   const lider = mestresPorPoder(grupo)[0]
   return lider ? { lider, ...AURAS[lider.materia] } : null
@@ -113,123 +92,89 @@ export const auraDoGrupo = (grupo: Aluno[]) => {
 
 export const corrupcaoAoChegar = (c: Construcoes, andar: number) => Math.round(CORRUPCAO_POR_ANDAR * efeitoDaEscola(c).corrupcao * (andar - 1) * 10) / 10
 
-export function iniciarExpedicao(e: EstadoJogo, andarInicial = proximoAndar(e)): EstadoJogo {
-  if (e.expedicao || e.prova || e.grupo.length === 0) return e
+/** Começa um andar do zero, com todos curados. */
+export function iniciarExpedicao(e: EstadoJogo, andarInicial = e.parada): EstadoJogo {
+  if (e.expedicao?.fase === 'lutando' || e.prova || e.grupo.length === 0) return e
   const { semente } = sortear(e)
   const andar = Math.max(1, Math.min(andarLiberado(e), Math.floor(andarInicial)))
+  const derrotas = andar === e.parada ? e.derrotas : 0
   return {
-    ...e, semente,
-    expedicao: {
-      grupo: grupoAtual(e), fase: 'lutando', vidas: {}, semente, bolsa: bolsaVazia(),
-      curarAbaixoDe: e.taticas.curarAbaixoDe, construcoes: e.construcoes,
-      // Começar mais fundo já traz a corrupção dos andares de cima.
-      andar, corrupcao: corrupcaoAoChegar(e.construcoes, andar),
-    },
+    ...e, semente, parada: andar, derrotas,
+    // Começar mais fundo já traz a corrupção dos andares de cima.
+    expedicao: { grupo: grupoAtual(e), andar, fase: 'lutando', vidas: {}, corrupcao: corrupcaoAoChegar(e.construcoes, andar), determinacao: determinacaoDe(derrotas), semente },
   }
 }
 
-export function batalhaDaExpedicao(x: Expedicao): ResultadoBatalha {
-  return simularBatalha({
-    grupo: x.grupo, inimigos: RUINA.inimigos[x.andar - 1]!, andar: x.andar, semente: x.semente,
-    vidas: x.vidas, corrupcao: x.corrupcao, curarAbaixoDe: x.curarAbaixoDe,
-  })
-}
+/** Cada derrota seguida no mesmo andar deixa o grupo mais determinado, até um limite. */
+const PASSO_DETERMINACAO = 0.06
+export const DETERMINACAO_MAXIMA = 0.6
+export const determinacaoDe = (derrotas: number) => Math.min(DETERMINACAO_MAXIMA, derrotas * PASSO_DETERMINACAO)
 
-function encerrar(e: EstadoJogo, x: Expedicao, desfecho: Relatorio['desfecho']): EstadoJogo {
-  const { semente } = sortear(e)
-  const { itens, runas } = x.bolsa
-  const ouro = desfecho === 'derrota' ? Math.floor(x.bolsa.ouro / 2) : x.bolsa.ouro
-  const estoque = { ...e.runas }
-  for (const r of runas) estoque[r]++
-  let treino = e.treino
-  if (desfecho === 'derrota' && x.andar > 1) {
-    const derrotas = treino?.alvo === x.andar ? treino.derrotas + 1 : 1
-    treino = { alvo: x.andar, faltam: Math.min(1 + 2 * derrotas, 8), derrotas }
-  }
-  const novo: EstadoJogo = {
-    ...e, semente, expedicao: null, treino,
-    parada: desfecho === 'recuo' ? Math.min(RUINA.andares, x.andar + 1) : x.andar,
-    ouro: e.ouro + ouro, itens: [...e.itens, ...itens], runas: estoque,
-    relatorio: {
-      desfecho, andar: x.andar, ouro, xp: x.bolsa.xp, itens, runas,
-      ouroPerdido: x.bolsa.ouro - ouro,
-    },
-  }
-  return e.taticas.equiparSozinho ? equiparMelhores(novo, itens.map((i) => i.id)) : novo
-}
+export const batalhaDaExpedicao = (x: Expedicao): ResultadoBatalha =>
+  simularBatalha({ grupo: x.grupo, inimigos: RUINA.inimigos[x.andar - 1]!, andar: x.andar, semente: x.semente, vidas: x.vidas, corrupcao: x.corrupcao, determinacao: x.determinacao })
+
+/** Parte do prêmio do andar que uma derrota rende, conforme o quanto o grupo feriu os inimigos. */
+const PREMIO_DA_DERROTA = 0.8
 
 export function concluirBatalha(e: EstadoJogo): EstadoJogo {
   const x = e.expedicao
   if (!x || x.fase !== 'lutando') return e
   const r = batalhaDaExpedicao(x)
-  if (!r.vitoria) return encerrar(e, { ...x, vidas: r.vidas }, 'derrota')
-
   const { semente, sorte } = sortear(e)
+  const escola = efeitoDaEscola(e.construcoes)
   const chefe = x.andar === RUINA.andares
-  const marco = chefe || x.andar === RUINA.descanso
-  const escola = efeitoDaEscola(x.construcoes)
-  const xp = Math.round(xpDoAndar(x.andar) * (chefe ? 3 : marco ? 1.8 : 1) * escola.xp)
+  const marco = r.vitoria && (chefe || x.andar === RUINA.descanso)
+  const parte = r.vitoria ? 1 : PREMIO_DA_DERROTA * r.progresso
   const ganancia = x.grupo.some((a) => a.traco === 'ganancioso') ? 1.15 : 1
-  const ouro = Math.round(ouroDoAndar(x.andar) * (chefe ? 4 : marco ? 2 : 1) * ganancia * sorte.entre(0.85, 1.15))
-  const itens = marco || sorte.chance(0.3) ? [gerarItem(`item-${semente}`, x.andar, sorte, chefe)] : []
-  const runas = marco || sorte.chance(0.14) ? [sorte.escolher(x.andar >= 4 ? RUNAS : RUNAS.slice(0, 4))] : []
+  const xp = Math.round(xpDoAndar(x.andar) * (marco ? (chefe ? 3 : 1.8) : 1) * escola.xp * parte)
+  const ouro = Math.round(ouroDoAndar(x.andar) * (marco ? (chefe ? 4 : 2) : 1) * ganancia * sorte.entre(0.85, 1.15) * parte)
+  const itens = marco || (r.vitoria && sorte.chance(0.3)) ? [gerarItem(`item-${semente}`, x.andar, sorte, chefe)] : []
+  const runas = marco || (r.vitoria && sorte.chance(0.14)) ? [sorte.escolher(x.andar >= 4 ? RUNAS : RUNAS.slice(0, 4))] : []
 
   const ids = new Set(x.grupo.map((a) => a.id))
   const aura = mestresPorPoder(x.grupo).find((m) => (r.vidas[m.id] ?? 0) > 0)?.materia
   const recupera = (x.andar === RUINA.descanso ? 0.45 : 0.1) + (aura === 'alquimia' ? 0.08 : 0) + escola.recuperacao
-  const depois: Expedicao = {
-    ...x, fase: 'decisao', corrupcao: Math.min(100, r.corrupcao + CORRUPCAO_POR_ANDAR * escola.corrupcao),
-    // Quem caiu só volta quando o grupo retorna à escola.
-    vidas: Object.fromEntries(Object.entries(r.vidas).map(([id, v]) => [id, v > 0 ? Math.min(1, v + recupera) : 0])),
-    bolsa: {
-      ouro: x.bolsa.ouro + ouro, xp: x.bolsa.xp + xp,
-      itens: [...x.bolsa.itens, ...itens], runas: [...x.bolsa.runas, ...runas],
+  const estoque = { ...e.runas }
+  for (const n of runas) estoque[n]++
+  const novo: EstadoJogo = {
+    ...e, semente, runas: estoque,
+    ouro: e.ouro + ouro,
+    itens: [...e.itens, ...itens],
+    alunos: e.alunos.map((a) => (ids.has(a.id) ? ganharXp(a, xp) : a)),
+    maiorAndar: r.vitoria ? Math.max(e.maiorAndar, x.andar) : e.maiorAndar,
+    parada: r.vitoria ? Math.min(RUINA.andares, x.andar + 1) : x.andar,
+    derrotas: r.vitoria ? 0 : e.derrotas + 1,
+    ultima: { andar: x.andar, vitoria: r.vitoria, ouro, xp, itens, runas },
+    expedicao: {
+      ...x, fase: r.vitoria ? 'venceu' : 'perdeu',
+      corrupcao: Math.min(100, r.corrupcao + CORRUPCAO_POR_ANDAR * escola.corrupcao),
+      // Quem caiu só se levanta quando o grupo recomeça um andar.
+      vidas: Object.fromEntries(Object.entries(r.vidas).map(([id, v]) => [id, v > 0 ? Math.min(1, v + recupera) : 0])),
     },
   }
-  let treino = e.treino
-  if (treino && x.andar >= treino.alvo) treino = null
-  else if (treino && x.andar === treino.alvo - 1) treino = { ...treino, faltam: Math.max(0, treino.faltam - 1) }
-  const novo: EstadoJogo = {
-    ...e, semente, treino, maiorAndar: Math.max(e.maiorAndar, x.andar),
-    alunos: e.alunos.map((a) => (ids.has(a.id) ? ganharXp(a, xp) : a)),
-    expedicao: depois,
-  }
-  return chefe ? encerrar(novo, depois, 'concluida') : novo
+  return equiparMelhores(novo, itens.map((n) => n.id))
 }
 
-export function avancar(e: EstadoJogo): EstadoJogo {
+/** Depois de cada luta: desce mais um andar ou, se perdeu, recomeça o mesmo. */
+export function seguir(e: EstadoJogo): EstadoJogo {
   const x = e.expedicao
-  if (!x || x.fase !== 'decisao') return e
+  if (!x || x.fase === 'lutando') return e
+  if (x.fase === 'perdeu' || x.andar === RUINA.andares) return iniciarExpedicao(e)
   const { semente } = sortear(e)
-  return { ...e, semente, expedicao: { ...x, andar: x.andar + 1, fase: 'lutando', semente } }
-}
-
-export function recuar(e: EstadoJogo): EstadoJogo {
-  return e.expedicao?.fase === 'decisao' ? encerrar(e, e.expedicao, 'recuo') : e
-}
-
-/** O que as táticas mandam fazer depois de um andar vencido; null deixa a escolha com o jogador. */
-export function decisaoAutomatica(e: EstadoJogo): 'avancar' | 'recuar' | null {
-  const x = e.expedicao
-  if (!x || x.fase !== 'decisao' || !e.taticas.automatico) return null
-  // No treino, volta a cada vitória para lutar sempre descansado.
-  if (e.treino && x.andar < e.treino.alvo) return 'recuar'
-  const vidas = x.grupo.map((a) => x.vidas[a.id] ?? 1)
-  if (e.taticas.recuarSeAlguemCair && vidas.some((v) => v <= 0)) return 'recuar'
-  const media = vidas.reduce((s, v) => s + v, 0) / vidas.length
-  return media * 100 < e.taticas.recuarComVidaAbaixoDe ? 'recuar' : 'avancar'
+  return { ...e, semente, expedicao: { ...x, grupo: grupoAtual(e), andar: x.andar + 1, fase: 'lutando', determinacao: 0, semente } }
 }
 
 // ── Prova de Mestre ──────────────────────────────────────────────────────────
 
 export const prontoParaProva = (a: Aluno) => a.nivel >= NIVEL_MAXIMO && !a.mestre
-export const podeFazerProva = (e: EstadoJogo, a: Aluno) => prontoParaProva(a) && !e.expedicao && !e.prova
+/** A prova acontece entre uma luta e outra. */
+export const podeFazerProva = (e: EstadoJogo, a: Aluno) => prontoParaProva(a) && e.expedicao?.fase !== 'lutando' && !e.prova
 
 export function iniciarProva(e: EstadoJogo, alunoId: string): EstadoJogo {
   const aluno = e.alunos.find((a) => a.id === alunoId)
   if (!aluno || !podeFazerProva(e, aluno)) return e
   const { semente } = sortear(e)
-  return { ...e, semente, relatorio: null, prova: { aluno, semente } }
+  return { ...e, semente, expedicao: null, prova: { aluno, semente } }
 }
 
 export const batalhaDaProva = (p: NonNullable<EstadoJogo['prova']>): ResultadoBatalha =>

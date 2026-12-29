@@ -16,9 +16,7 @@ export function Equipe() {
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <Zap className="size-5 text-[#ffd98a]" aria-hidden /> Poder do grupo <strong className="font-heading text-2xl font-normal text-[#ffd98a] tabular-nums">{numero(poderDoGrupo(grupo))}</strong>
         </h2>
-        <Button variant={melhorias ? 'default' : 'secondary'} className="h-11 px-4 text-base" disabled={!melhorias} onClick={() => aplicar((e) => equiparMelhores(e))}>
-          {melhorias ? 'Equipar os melhores itens' : 'Melhores itens equipados'}
-        </Button>
+        {melhorias > 0 && <Button className="h-10 px-4" onClick={() => aplicar((e) => equiparMelhores(e))}>Equipar os melhores itens</Button>}
       </div>
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {grupo.map((a) => {

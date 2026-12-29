@@ -68,18 +68,6 @@ export interface Feitico {
   corrupcao?: number
 }
 
-export interface Taticas {
-  /** O grupo desce, volta e tenta de novo sem esperar comandos. */
-  automatico: boolean
-  /** Veste na hora o que achar de melhor. */
-  equiparSozinho: boolean
-  recuarSeAlguemCair: boolean
-  /** Recua quando a vida média do grupo fica abaixo disto (%). */
-  recuarComVidaAbaixoDe: number
-  /** Só cura aliados abaixo disto (%). */
-  curarAbaixoDe: number
-}
-
 export type EspecieInimigo =
   | 'rato' | 'morcego' | 'vela' | 'caixote' | 'zelador' | 'boitata'
   | 'eco-runas' | 'eco-elementos' | 'eco-alquimia'
@@ -113,6 +101,8 @@ export interface ResultadoBatalha {
   /** Fração de vida restante de cada membro do grupo. */
   vidas: Record<string, number>
   corrupcao: number
+  /** Parte da vida dos inimigos que o grupo tirou, de 0 a 1. */
+  progresso: number
   /** Duração em segundos na velocidade normal. */
   duracao: number
 }

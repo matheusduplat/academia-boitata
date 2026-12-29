@@ -34,7 +34,7 @@ export function Grupo() {
         <h2 className="mb-3 font-heading text-xl">Grupo, {jogo.grupo.length} de {TAMANHO_GRUPO}</h2>
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">{jogo.grupo.map((id) => carta(jogo.alunos.find((a) => a.id === id)!))}</ul>
         {reserva.length > 0 && <><h2 className="mt-5 mb-3 font-heading text-xl">Reserva</h2><ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">{reserva.map(carta)}</ul></>}
-        {jogo.expedicao && <p className="mt-4 text-sm text-muted-foreground">Suas trocas passam a valer quando o grupo voltar para descansar.</p>}
+        {jogo.expedicao && <p className="mt-4 text-sm text-muted-foreground">Suas trocas valem a partir da próxima luta.</p>}
       </section>
       <div className="flex flex-col gap-3">
         <FichaAluno key={aluno.id} aluno={aluno} />

@@ -105,7 +105,7 @@ export function FichaAluno({ aluno }: { aluno: Aluno }) {
       {noTeto ? (
         !aluno.mestre && (
           <div className="flex flex-col gap-2">
-            <Button className="h-11" disabled={!!jogo.prova || provaPendente === aluno.id} onClick={() => definir({ provaPendente: aluno.id, recuarDepois: !!jogo.expedicao })}>{provaPendente === aluno.id ? 'Começa quando a luta acabar' : 'Fazer a Prova de Mestre'}</Button>
+            <Button className="h-11" disabled={!!jogo.prova || provaPendente === aluno.id} onClick={() => definir({ provaPendente: aluno.id })}>{provaPendente === aluno.id ? 'Começa quando a luta acabar' : 'Fazer a Prova de Mestre'}</Button>
           </div>
         )
       ) : (

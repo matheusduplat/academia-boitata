@@ -1,4 +1,4 @@
-import { andarLiberado, grupoAtual, poderDoGrupo, proximoAndar, RUINA } from '@boitata/combate'
+import { andarLiberado, grupoAtual, poderDoGrupo, RUINA } from '@boitata/combate'
 import { Flame, Lock, Tent } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { numero } from '@/utility/enumsAndObject/visual'
@@ -11,15 +11,15 @@ export function Mapa() {
   const { jogo, andarEscolhido, definir } = useJogo()
   const { expedicao, prova } = jogo
   const poder = poderDoGrupo(grupoAtual(jogo))
-  const aqui = expedicao?.andar ?? andarEscolhido ?? proximoAndar(jogo)
+  const aqui = expedicao?.andar ?? jogo.parada
   // Durante a descida, o grupo termina a luta e segue para a porta escolhida.
-  const escolher = (n: number) => (expedicao ? definir(n === aqui ? { andarEscolhido: null, recuarDepois: false } : { andarEscolhido: n, recuarDepois: true }) : definir({ andarEscolhido: n }))
+  const escolher = (n: number) => definir({ andarEscolhido: n === aqui ? null : n })
 
   return (
     <section className="moldura p-4" aria-label="Mapa">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 className="font-heading text-xl">{RUINA.nome}</h2>
-        <p className="text-sm text-muted-foreground">{expedicao && andarEscolhido ? `O grupo vai para o andar ${andarEscolhido} quando a luta acabar.` : 'Toque em uma porta para mandar o grupo para lá. O número é o poder sugerido.'}</p>
+        <p className="text-sm text-muted-foreground">{andarEscolhido ? `O grupo vai para o andar ${andarEscolhido} quando a luta acabar.` : 'Toque em uma porta para mandar o grupo para lá. O número é o poder sugerido.'}</p>
       </div>
       <ol className="grid grid-cols-5 gap-x-2 gap-y-4 md:grid-cols-10">
         {RUINA.recomendado.map((rec, i) => {
