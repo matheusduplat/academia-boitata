@@ -14,7 +14,7 @@ export function Relatorio({ relatorio: r }: { relatorio: IRelatorio }) {
       <h3 className="font-heading text-xl">{TITULO[r.desfecho]}</h3>
       <p className="mt-1 text-muted-foreground">
         Andar {r.andar}. Trouxe <strong className="text-foreground">{numero(r.ouro)} de ouro</strong> e {numero(r.xp)} de experiência.
-        {r.desfecho === 'derrota' && ` Metade do ouro${r.perdidos ? ` e ${r.perdidos} ${r.perdidos > 1 ? 'achados ficaram' : 'achado ficou'}` : ' ficou'} no porão.`}
+        {r.desfecho === 'derrota' && r.ouroPerdido > 0 && ` Outros ${numero(r.ouroPerdido)} de ouro ficaram no porão.`}
       </p>
       {(r.itens.length > 0 || r.runas.length > 0) && (
         <ul className="mt-2 flex flex-wrap gap-2 text-sm">

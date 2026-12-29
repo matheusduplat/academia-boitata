@@ -1,4 +1,4 @@
-import { custoTreino, equiparMelhores, grupoAtual, melhoriasNaMochila, NIVEL_MAXIMO, podeMatricular, RUNAS, treinar, type EstadoJogo } from '@boitata/combate'
+import { custoMelhoria, equiparMelhores, grupoAtual, melhorarEquipado, melhoriasNaMochila, NIVEL_MAXIMO, podeMatricular, RUNAS, TIPOS_ITEM, type EstadoJogo } from '@boitata/combate'
 import { Lightbulb, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
@@ -14,6 +14,7 @@ function dicaPara(e: EstadoJogo, loja: Pick<ReturnType<typeof useJogo.getState>,
   const espacoVago = grupo.find((a) => a.runas.includes(null))
 
   if (e.expedicao) {
+    if (e.expedicao.corrupcao >= 30 && e.maiorAndar < 8) return { texto: 'A corrupção deixa os feitiços mais fortes, mas eles começam a falhar. Quem tem mais Controle aguenta melhor.' }
     if (e.maiorAndar >= 3) return null
     return e.maiorAndar === 0
       ? { texto: 'Seu grupo luta sozinho. A barra verde é a vida, e o contorno azul é um escudo.' }
@@ -28,8 +29,9 @@ function dicaPara(e: EstadoJogo, loja: Pick<ReturnType<typeof useJogo.getState>,
   if (pronto) return { texto: `${pronto.nome} chegou ao nível máximo e pode virar Mestre, com um bônus para o grupo todo.`, botao: 'Ver a prova', acao: abrir(pronto.id) }
   if (e.relatorio?.desfecho === 'derrota') {
     if (melhoriasNaMochila(e) > 0) return { texto: 'O grupo caiu, mas há itens melhores guardados.', botao: 'Equipar o grupo', acao: () => aplicar(equiparMelhores) }
-    const treinavel = grupo.filter((a) => a.nivel < NIVEL_MAXIMO && e.ouro >= custoTreino(a)).sort((a, b) => a.nivel - b.nivel)[0]
-    if (treinavel) return { texto: `O grupo caiu. Treinar ${treinavel.nome} custa ${custoTreino(treinavel)} de ouro e deixa todos mais perto da vitória.`, botao: `Treinar ${treinavel.nome}`, acao: () => aplicar((x) => treinar(x, treinavel.id)) }
+    const melhoravel = grupo.flatMap((a) => TIPOS_ITEM.map((t) => ({ a, t, item: a.equipamentos[t] })))
+      .filter((x) => x.item && (x.item.melhoria ?? 0) < 2 && e.ouro >= custoMelhoria(x.item)).sort((x, y) => custoMelhoria(x.item!) - custoMelhoria(y.item!))[0]
+    if (melhoravel) return { texto: `O grupo caiu. Melhorar ${melhoravel.item!.nome}, de ${melhoravel.a.nome}, custa ${custoMelhoria(melhoravel.item!)} de ouro.`, botao: 'Melhorar', acao: () => aplicar((x) => melhorarEquipado(x, melhoravel.a.id, melhoravel.t)) }
     const antes = e.parada - 1
     if (antes >= 1 && andarEscolhido === null) return { texto: `O andar ${e.parada} ainda está difícil. Ganhe experiência no andar ${antes} e depois volte.`, botao: `Escolher o andar ${antes}`, acao: () => definir({ andarEscolhido: antes }) }
   }

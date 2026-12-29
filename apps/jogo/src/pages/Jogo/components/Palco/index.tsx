@@ -100,6 +100,7 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
           <h2 className="text-sm font-bold sm:text-base">
             {prova ? `Prova de ${prova.aluno.nome}` : expedicao ? `Andar ${expedicao.andar} de ${RUINA.andares}` : 'Na escola'}
           </h2>
+          {expedicao && corrupcao > 0 && <p className="text-xs text-[#d9c4ff] max-sm:hidden">Feitiços {corrupcao}% mais fortes, mas podem falhar</p>}
           {expedicao && (
             <div className="mt-1 flex items-center gap-2 text-xs">
               <span id="rotulo-corrupcao">Corrupção</span>

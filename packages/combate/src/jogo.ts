@@ -1,14 +1,15 @@
 import { AURAS, MATERIAS, NIVEL_MAXIMO, atributosDe, criarAluno, ganharXp, mestresPorPoder, poderDeCombate, pontuar, xpParaSubir } from './alunos.ts'
 import { simularBatalha } from './batalha.ts'
 import { feiticoDasRunas, RUNAS } from './feiticos.ts'
-import { gerarItem, precoDe } from './itens.ts'
+import { ESCOLA_VAZIA, efeitoDaEscola, type Construcoes } from './escola.ts'
+import { custoMelhoria, gerarItem, MELHORIA_MAXIMA, melhorado, precoDe } from './itens.ts'
 import { ECO_DA_PROVA, ouroDoAndar, RUINA, xpDoAndar } from './ruinas.ts'
 import { criarSorte } from './sorte.ts'
-import type { Aluno, EspacosDeRuna, Item, ResultadoBatalha, Runa, Taticas } from './tipos.ts'
+import type { Aluno, EspacosDeRuna, Item, ResultadoBatalha, Runa, Taticas, TipoItem } from './tipos.ts'
 
 export const TAMANHO_GRUPO = 4
 export const MAXIMO_ALUNOS = 8
-const CORRUPCAO_POR_ANDAR = 3
+export const CORRUPCAO_POR_ANDAR = 6
 const OFFLINE_MINIMO = 60
 export const OFFLINE_MAXIMO = 8 * 3600
 /** Segundos por andar repetido enquanto o jogador está fora: cerca de um décimo do ritmo de quem joga. */
@@ -25,13 +26,16 @@ export interface Expedicao {
   corrupcao: number
   semente: number
   curarAbaixoDe: number
+  /** Construções no momento da saída. */
+  construcoes: Construcoes
   bolsa: Bolsa
 }
 
 export interface Relatorio extends Bolsa {
   desfecho: 'recuo' | 'derrota' | 'concluida'
   andar: number
-  perdidos: number
+  /** Ouro deixado no porão numa derrota. */
+  ouroPerdido: number
 }
 
 export interface EstadoJogo {
@@ -48,6 +52,8 @@ export interface EstadoJogo {
   parada: number
   /** Metas cujo prêmio já foi recebido. */
   metas: string[]
+  construcoes: Construcoes
+  runasCompradas: number
   taticas: Taticas
   expedicao: Expedicao | null
   relatorio: Relatorio | null
@@ -76,6 +82,8 @@ export function novoJogo(semente: number, agora: number): EstadoJogo {
     maiorAndar: 0,
     parada: 1,
     metas: [],
+    construcoes: ESCOLA_VAZIA,
+    runasCompradas: 0,
     taticas: { avancarSozinho: true, repetirExpedicao: false, recuarSeAlguemCair: true, recuarComVidaAbaixoDe: 35, curarAbaixoDe: 70 },
     expedicao: null, relatorio: null, prova: null, ultimaVez: agora,
   }
@@ -93,6 +101,8 @@ export const auraDoGrupo = (grupo: Aluno[]) => {
 
 // ── Expedição ────────────────────────────────────────────────────────────────
 
+export const corrupcaoAoChegar = (c: Construcoes, andar: number) => Math.round(CORRUPCAO_POR_ANDAR * efeitoDaEscola(c).corrupcao * (andar - 1) * 10) / 10
+
 export function iniciarExpedicao(e: EstadoJogo, andarInicial = e.parada): EstadoJogo {
   if (e.expedicao || e.prova || e.grupo.length === 0) return e
   const { semente } = sortear(e)
@@ -101,9 +111,9 @@ export function iniciarExpedicao(e: EstadoJogo, andarInicial = e.parada): Estado
     ...e, semente, relatorio: null,
     expedicao: {
       grupo: grupoAtual(e), fase: 'lutando', vidas: {}, semente, bolsa: bolsaVazia(),
-      curarAbaixoDe: e.taticas.curarAbaixoDe,
+      curarAbaixoDe: e.taticas.curarAbaixoDe, construcoes: e.construcoes,
       // Começar mais fundo já traz a corrupção dos andares de cima.
-      andar, corrupcao: CORRUPCAO_POR_ANDAR * (andar - 1),
+      andar, corrupcao: corrupcaoAoChegar(e.construcoes, andar),
     },
   }
 }
@@ -116,13 +126,9 @@ export function batalhaDaExpedicao(x: Expedicao): ResultadoBatalha {
 }
 
 function encerrar(e: EstadoJogo, x: Expedicao, desfecho: Relatorio['desfecho']): EstadoJogo {
-  const { semente, sorte } = sortear(e)
-  let { ouro, itens, runas } = x.bolsa
-  if (desfecho === 'derrota') {
-    ouro = Math.floor(ouro / 2)
-    itens = itens.filter(() => sorte.chance(0.5))
-    runas = runas.filter(() => sorte.chance(0.5))
-  }
+  const { semente } = sortear(e)
+  const { itens, runas } = x.bolsa
+  const ouro = desfecho === 'derrota' ? Math.floor(x.bolsa.ouro / 2) : x.bolsa.ouro
   const estoque = { ...e.runas }
   for (const r of runas) estoque[r]++
   return {
@@ -131,7 +137,7 @@ function encerrar(e: EstadoJogo, x: Expedicao, desfecho: Relatorio['desfecho']):
     ouro: e.ouro + ouro, itens: [...e.itens, ...itens], runas: estoque,
     relatorio: {
       desfecho, andar: x.andar, ouro, xp: x.bolsa.xp, itens, runas,
-      perdidos: x.bolsa.itens.length + x.bolsa.runas.length - itens.length - runas.length,
+      ouroPerdido: x.bolsa.ouro - ouro,
     },
   }
 }
@@ -145,7 +151,8 @@ export function concluirBatalha(e: EstadoJogo): EstadoJogo {
   const { semente, sorte } = sortear(e)
   const chefe = x.andar === RUINA.andares
   const marco = chefe || x.andar === RUINA.descanso
-  const xp = Math.round(xpDoAndar(x.andar) * (chefe ? 3 : marco ? 1.8 : 1))
+  const escola = efeitoDaEscola(x.construcoes)
+  const xp = Math.round(xpDoAndar(x.andar) * (chefe ? 3 : marco ? 1.8 : 1) * escola.xp)
   const ganancia = x.grupo.some((a) => a.traco === 'ganancioso') ? 1.15 : 1
   const ouro = Math.round(ouroDoAndar(x.andar) * (chefe ? 4 : marco ? 2 : 1) * ganancia * sorte.entre(0.85, 1.15))
   const itens = marco || sorte.chance(0.3) ? [gerarItem(`item-${semente}`, x.andar, sorte, chefe)] : []
@@ -153,9 +160,9 @@ export function concluirBatalha(e: EstadoJogo): EstadoJogo {
 
   const ids = new Set(x.grupo.map((a) => a.id))
   const aura = mestresPorPoder(x.grupo).find((m) => (r.vidas[m.id] ?? 0) > 0)?.materia
-  const recupera = (x.andar === RUINA.descanso ? 0.45 : 0.1) + (aura === 'alquimia' ? 0.08 : 0)
+  const recupera = (x.andar === RUINA.descanso ? 0.45 : 0.1) + (aura === 'alquimia' ? 0.08 : 0) + escola.recuperacao
   const depois: Expedicao = {
-    ...x, fase: 'decisao', corrupcao: Math.min(100, r.corrupcao + CORRUPCAO_POR_ANDAR),
+    ...x, fase: 'decisao', corrupcao: Math.min(100, r.corrupcao + CORRUPCAO_POR_ANDAR * escola.corrupcao),
     // Quem caiu só volta quando o grupo retorna à escola.
     vidas: Object.fromEntries(Object.entries(r.vidas).map(([id, v]) => [id, v > 0 ? Math.min(1, v + recupera) : 0])),
     bolsa: {
@@ -273,6 +280,12 @@ export function encaixarRuna(e: EstadoJogo, alunoId: string, espaco: 0 | 1 | 2, 
 export function alternarNoGrupo(e: EstadoJogo, alunoId: string): EstadoJogo {
   if (e.grupo.includes(alunoId)) return e.grupo.length > 1 ? { ...e, grupo: e.grupo.filter((i) => i !== alunoId) } : e
   return e.grupo.length < TAMANHO_GRUPO ? { ...e, grupo: [...e.grupo, alunoId] } : e
+}
+
+export function melhorarEquipado(e: EstadoJogo, alunoId: string, tipo: TipoItem): EstadoJogo {
+  const item = e.alunos.find((a) => a.id === alunoId)?.equipamentos[tipo]
+  if (!item || (item.melhoria ?? 0) >= MELHORIA_MAXIMA || e.ouro < custoMelhoria(item)) return e
+  return { ...e, ouro: e.ouro - custoMelhoria(item), alunos: trocarAluno(e, alunoId, (a) => ({ ...a, equipamentos: { ...a.equipamentos, [tipo]: melhorado(item) } })) }
 }
 
 export const custoTreino = (a: Aluno) => 30 * a.nivel

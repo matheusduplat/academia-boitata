@@ -52,11 +52,11 @@ export const useJogo = create<Loja>()(
     }),
     {
       name: 'academia-boitata',
-      version: 3,
-      // A versão 1 não guardava onde o grupo parou, e a 2 não tinha metas.
+      version: 4,
+      // A versão 1 não guardava onde o grupo parou, a 2 não tinha metas e a 3 não tinha construções.
       migrate: (salvo) => {
         const s = salvo as Pick<Loja, 'jogo' | 'velocidade'>
-        return { jogo: { ...s.jogo, parada: s.jogo.parada ?? c.andarLiberado(s.jogo), metas: s.jogo.metas ?? [] }, velocidade: s.velocidade, andarEscolhido: null, guia: true } as Loja
+        return { jogo: { ...s.jogo, parada: s.jogo.parada ?? c.andarLiberado(s.jogo), metas: s.jogo.metas ?? [], construcoes: s.jogo.construcoes ?? c.ESCOLA_VAZIA, runasCompradas: s.jogo.runasCompradas ?? 0, expedicao: s.jogo.expedicao && { ...s.jogo.expedicao, construcoes: s.jogo.expedicao.construcoes ?? c.ESCOLA_VAZIA } }, velocidade: s.velocidade, andarEscolhido: null, guia: true } as Loja
       },
       partialize: ({ jogo, velocidade, andarEscolhido, guia }) => ({ jogo, velocidade, andarEscolhido, guia }),
     },

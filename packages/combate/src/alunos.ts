@@ -29,6 +29,13 @@ export const TRACOS: Record<Traco, { nome: string; descricao: string }> = {
   sereno: { nome: 'Sereno', descricao: '+20% de Controle.' },
 }
 
+/** Quanto cada matéria rende em cada papel: todos usam qualquer runa, mas cada um brilha no seu. */
+export const AFINIDADE: Record<Materia, { dano: number; cura: number; escudo: number }> = {
+  runas: { dano: 0.6, cura: 0.7, escudo: 1.7 },
+  elementos: { dano: 1.3, cura: 0.6, escudo: 0.6 },
+  alquimia: { dano: 0.6, cura: 1.6, escudo: 0.9 },
+}
+
 export const AURAS: Record<Materia, { nome: string; descricao: string }> = {
   runas: { nome: 'Aura de Runas', descricao: 'Todos começam a luta com escudo de 12% da vida.' },
   elementos: { nome: 'Aura de Elementos', descricao: 'Ataques do grupo têm 25% de chance de queimar.' },

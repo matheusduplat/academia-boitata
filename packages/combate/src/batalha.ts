@@ -1,8 +1,8 @@
-import { atributosDe, mestresPorPoder } from './alunos.ts'
+import { AFINIDADE, atributosDe, mestresPorPoder } from './alunos.ts'
 import { feiticoDasRunas } from './feiticos.ts'
 import { ESPECIES, poderDoAndar, vidaDoAndar } from './ruinas.ts'
 import { criarSorte } from './sorte.ts'
-import type { Aluno, Atributos, Elemento, EspecieInimigo, Evento, Feitico, Lutador, Materia, ResultadoBatalha } from './tipos.ts'
+import type { Aluno, Atributos, Elemento, EspecieInimigo, Evento, Feitico, Lutador, ResultadoBatalha } from './tipos.ts'
 
 const TICK = 0.22
 const MEDIDOR_CHEIO = 1000
@@ -34,9 +34,9 @@ export interface EntradaBatalha {
   curarAbaixoDe?: number
 }
 
-const AFINIDADE = { dano: { elementos: 1.2 }, cura: { alquimia: 1.3 }, escudo: { runas: 1.4 } } as Record<
-  'dano' | 'cura' | 'escudo', Partial<Record<Materia, number>>
->
+/** Corrupção fortalece os feitiços e, no que passa do Controle, faz com que falhem. */
+export const forcaDaCorrupcao = (corrupcao: number) => 1 + corrupcao / 100
+export const chanceDeFalha = (corrupcao: number, controle: number) => Math.min(0.6, Math.max(0, corrupcao - controle) / 100)
 
 /** Função pura: a mesma entrada gera sempre a mesma lista de eventos. */
 export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
@@ -98,7 +98,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     if (u.vida <= 0) return 0
     const especie = u.especie ? ESPECIES[u.especie] : undefined
     const imune = elemento !== 'neutro' && especie?.imune === elemento
-    let valor = imune ? 0 : Math.max(1, Math.round(bruto * (elemento !== 'neutro' && especie?.fraco === elemento ? 1.35 : 1)))
+    let valor = imune ? 0 : Math.max(1, Math.round(bruto * (elemento !== 'neutro' && especie?.fraco === elemento ? 1.25 : 1)))
     const total = valor
     const absorvido = Math.min(u.escudo, valor)
     u.escudo -= absorvido
@@ -131,14 +131,14 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
       : x.alvo === 'aliado' ? [maisFerido()] : [escolherInimigo(x.elemento)]
     eventos.push({ t: t(), tipo: 'acao', autor: u.id, nome: x.nome, feitico: true, elemento: x.elemento, alvos: alvos.map((y) => y.id) })
     // O descontrole nasce da corrupção que passa do Controle de quem lança.
-    if (sorte.chance(Math.min(0.5, Math.max(0, corrupcao - u.at.controle) / 100))) {
+    if (sorte.chance(chanceDeFalha(corrupcao, u.at.controle))) {
       eventos.push({ t: t(), tipo: 'descontrole', autor: u.id })
       ferir(u, u.at.poder * 0.8, 'sombra')
       return
     }
     corrupcao = Math.min(100, corrupcao + (x.corrupcao ?? 0))
-    const forcaMagica = reforco * (1 + corrupcao / 200)
-    const afim = (k: 'dano' | 'cura' | 'escudo') => AFINIDADE[k][u.materia!] ?? 1
+    const forcaMagica = reforco * forcaDaCorrupcao(corrupcao)
+    const afim = (k: 'dano' | 'cura' | 'escudo') => AFINIDADE[u.materia!][k]
     for (const alvo of alvos) {
       if (x.dano) {
         const total = atacar(u, alvo, x.dano * forcaMagica * afim('dano'), x.elemento, x.ignoraDefesa)

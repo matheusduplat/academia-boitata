@@ -16,10 +16,10 @@ export const ESPECIES: Record<EspecieInimigo, Especie> = {
   vela: { nome: 'Vela Perdida', base: a(56, 17, 2, 80), imune: 'fogo', fraco: 'agua' },
   caixote: { nome: 'Caixote Assombrado', base: a(125, 12, 16, 60), fraco: 'fogo' },
   zelador: { nome: 'Zelador Esquecido', base: a(260, 17, 8, 80), fraco: 'vida' },
-  boitata: { nome: 'Boitatá', base: a(640, 13, 9, 95, 8), imune: 'fogo', fraco: 'agua' },
-  'eco-runas': { nome: 'Eco da Muralha', base: a(560, 41, 14, 85) },
+  boitata: { nome: 'Boitatá', base: a(500, 25, 9, 95, 8), imune: 'fogo', fraco: 'agua' },
+  'eco-runas': { nome: 'Eco da Muralha', base: a(640, 46, 14, 85) },
   'eco-elementos': { nome: 'Eco da Tormenta', base: a(720, 32, 8, 90) },
-  'eco-alquimia': { nome: 'Eco do Veneno', base: a(520, 48, 8, 90) },
+  'eco-alquimia': { nome: 'Eco do Veneno', base: a(640, 62, 8, 90) },
 }
 
 export const ECO_DA_PROVA: Record<Materia, EspecieInimigo> = {
@@ -32,7 +32,7 @@ export const RUINA = {
   /** Depois deste andar o grupo descansa e recupera boa parte da vida. */
   descanso: 5,
   /** Poder do grupo sugerido por andar; estimado com scripts/recomendar.ts. */
-  recomendado: [1150, 1200, 1200, 1250, 1350, 1400, 1600, 1700, 2000, 2400],
+  recomendado: [1150, 1200, 1200, 1250, 1300, 1400, 1700, 1800, 2100, 2900],
   inimigos: [
     ['rato', 'rato'],
     ['rato', 'morcego', 'rato'],
@@ -47,7 +47,7 @@ export const RUINA = {
   ] satisfies EspecieInimigo[][] as EspecieInimigo[][],
 }
 
-export const vidaDoAndar = (andar: number) => 1 + 0.6 * (andar - 1)
-export const poderDoAndar = (andar: number) => 1 + 0.3 * (andar - 1)
+export const vidaDoAndar = (andar: number) => 1 + 0.62 * (andar - 1)
+export const poderDoAndar = (andar: number) => 1 + 0.38 * (andar - 1)
 export const xpDoAndar = (andar: number) => 14 + 6 * andar
 export const ouroDoAndar = (andar: number) => 8 + 4 * andar

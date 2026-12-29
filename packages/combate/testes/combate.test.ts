@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  andarParaRepetir, avancar, batalhaDaExpedicao, concluirBatalha, criarAluno, criarSorte, encaixarRuna, equipar, equiparMelhores, FEITICOS, feiticoDasRunas, gerarItem,
+  andarParaRepetir, avancar, comprarRuna, construir, corrupcaoAoChegar, custoConstrucao, custoRuna, melhorarEquipado, precoDe, batalhaDaExpedicao, concluirBatalha, criarAluno, criarSorte, encaixarRuna, equipar, equiparMelhores, FEITICOS, feiticoDasRunas, gerarItem,
   iniciarExpedicao, melhoriasNaMochila, metaAtual, novoJogo, poderDeCombate, receberMeta, receberOffline, recuar, RUINA, RUNAS, simularBatalha, vender,
   type Aluno, type EspacosDeRuna, type EstadoJogo, type Materia, type Runa,
 } from '../src/index.ts'
@@ -91,7 +91,7 @@ describe('jogo', () => {
     expect(batalhaDaExpedicao(e.expedicao!)).toEqual(antes)
   })
 
-  it('recuar guarda tudo; perder custa parte do loot', () => {
+  it('recuar guarda tudo; perder custa só metade do ouro', () => {
     let recuos = 0, derrotas = 0
     for (let s = 1; s < 80; s++) {
       let e = iniciarExpedicao(novoJogo(s, 0))
@@ -101,6 +101,9 @@ describe('jogo', () => {
         if (!n.expedicao) {
           expect(n.relatorio!.desfecho).toBe('derrota')
           expect(n.ouro).toBe(Math.floor(bolsa.ouro / 2))
+          expect(n.relatorio!.ouroPerdido).toBe(bolsa.ouro - n.ouro)
+          expect(n.itens).toEqual(bolsa.itens)
+          expect(n.relatorio!.runas).toEqual(bolsa.runas)
           derrotas++
           e = n
         } else if (s % 2 && n.expedicao.andar >= 2) {
@@ -163,6 +166,33 @@ describe('jogo', () => {
       expect([...d.itens, ...usados].map((i) => i!.id).sort()).toEqual(itens.map((i) => i.id).sort())
       expect(melhoriasNaMochila(d)).toBe(0)
     }
+  })
+
+  it('melhorar um item cobra, para em +5 e devolve metade na venda', () => {
+    const item = gerarItem('i', 6, criarSorte(4))
+    let e: EstadoJogo = equipar({ ...novoJogo(5, 0), ouro: 1e6, itens: [item] }, 'aluno-1', 'i')
+    let gasto = 0
+    for (let k = 0; k < 8; k++) { const antes = e.ouro; e = melhorarEquipado(e, 'aluno-1', item.tipo); gasto += antes - e.ouro }
+    const fim = e.alunos[0]!.equipamentos[item.tipo]!
+    expect(fim.melhoria).toBe(5)
+    for (const [k, v] of Object.entries(item.bonus)) expect(fim.bonus[k as 'vida']).toBeCloseTo(v * 1.6, 0)
+    expect(precoDe(fim)).toBe(Math.round(precoDe(item) + gasto / 2))
+    expect(melhorarEquipado({ ...e, ouro: 0 }, 'aluno-1', item.tipo).ouro).toBe(0)
+  })
+
+  it('construções e runas compradas cobram o preço e têm limite', () => {
+    let e: EstadoJogo = { ...novoJogo(5, 0), ouro: 1e6 }
+    for (let k = 0; k < 9; k++) e = construir(e, 'laboratorio')
+    expect(e.construcoes.laboratorio).toBe(5)
+    expect(custoConstrucao(e, 'laboratorio')).toBeNull()
+    expect(corrupcaoAoChegar(e.construcoes, 10)).toBeLessThan(corrupcaoAoChegar(novoJogo(5, 0).construcoes, 10))
+    expect(comprarRuna(e, 'sombra')).toBe(e)
+    const c = comprarRuna(e, 'agua')
+    expect(c.runas.agua).toBe(e.runas.agua + 1)
+    expect(c.ouro).toBe(e.ouro - custoRuna(e, 'agua'))
+    expect(custoRuna(c, 'agua')).toBeGreaterThan(custoRuna(e, 'agua'))
+    const pobre = { ...e, ouro: 0 }
+    expect(comprarRuna(pobre, 'agua')).toBe(pobre)
   })
 
   it('cada meta paga uma vez, e só depois de cumprida', () => {

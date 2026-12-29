@@ -1,5 +1,5 @@
 import {
-  ATRIBUTOS, atributosDe, AURAS, custoTreino, encaixarRuna, feiticoDasRunas, iniciarProva, NIVEL_MAXIMO, NOME_ATRIBUTO, NOME_RUNA, NOME_TIPO,
+  AFINIDADE, ATRIBUTOS, atributosDe, AURAS, custoMelhoria, custoTreino, encaixarRuna, feiticoDasRunas, iniciarProva, MELHORIA_MAXIMA, melhorarEquipado, NIVEL_MAXIMO, NOME_ATRIBUTO, NOME_MATERIA, NOME_RUNA, NOME_TIPO,
   podeFazerProva, RUNAS, TIPOS_ITEM, TRACOS, treinar, xpParaSubir, type Aluno, type Runa,
 } from '@boitata/combate'
 import { Plus } from 'lucide-react'
@@ -53,6 +53,12 @@ export function FichaAluno({ aluno }: { aluno: Aluno }) {
             {magia ? <><strong style={{ color: COR_ELEMENTO[magia.feitico.elemento] }}>{magia.feitico.nome}{magia.reforco > 1 && ' +20%'}</strong><br /><span className="text-muted-foreground">{magia.feitico.descricao}</span></> : 'Encaixe runas para formar um feitiço.'}
           </p>
         </div>
+        <ul className="mt-3 flex flex-wrap gap-2 text-sm" aria-label={`Afinidade de ${NOME_MATERIA[aluno.materia]}`}>
+          {([['dano', 'Dano'], ['escudo', 'Escudo'], ['cura', 'Cura']] as const).map(([k, nome]) => {
+            const v = Math.round((AFINIDADE[aluno.materia][k] - 1) * 100)
+            return <li key={k} className="rounded-md bg-muted px-2 py-1">{nome} <strong className="tabular-nums" style={{ color: v > 0 ? '#a9f57e' : '#ff9d9d' }}>{v > 0 ? '+' : ''}{v}%</strong></li>
+          })}
+        </ul>
         {espaco !== null && (
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Runas guardadas">
             {RUNAS.map((r) => (
@@ -74,13 +80,23 @@ export function FichaAluno({ aluno }: { aluno: Aluno }) {
         ))}
       </dl>
 
-      <ul className="flex flex-col gap-1 text-sm">
+      <ul className="flex flex-col gap-2 text-sm">
         {TIPOS_ITEM.map((t) => {
           const item = aluno.equipamentos[t]
+          const noMaximo = (item?.melhoria ?? 0) >= MELHORIA_MAXIMA
           return (
-            <li key={t} className="flex justify-between gap-3">
-              <span className="text-muted-foreground">{NOME_TIPO[t]}</span>
-              {item ? <span className="truncate font-medium" style={{ color: COR_RARIDADE[item.raridade] }}>{item.nome} nv. {item.nivel}</span> : <span className="text-muted-foreground">vazio</span>}
+            <li key={t} className="flex min-h-12 items-center justify-between gap-3 rounded-lg bg-muted px-3 py-1.5">
+              {item ? (
+                <>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold" style={{ color: COR_RARIDADE[item.raridade] }}>{item.nome}{!!item.melhoria && ` +${item.melhoria}`}</p>
+                    <p className="text-muted-foreground">{ATRIBUTOS.filter((a) => item.bonus[a]).map((a) => `${NOME_ATRIBUTO[a]} +${item.bonus[a]!.toLocaleString('pt-BR')}`).join(', ')}</p>
+                  </div>
+                  {noMaximo ? <span className="shrink-0 text-muted-foreground">No máximo</span> : (
+                    <Button variant="secondary" className="h-10 shrink-0" disabled={jogo.ouro < custoMelhoria(item)} onClick={() => aplicar((e) => melhorarEquipado(e, aluno.id, t))}>Melhorar, {numero(custoMelhoria(item))}</Button>
+                  )}
+                </>
+              ) : <span className="text-muted-foreground">Sem {NOME_TIPO[t].toLowerCase()}</span>}
             </li>
           )
         })}

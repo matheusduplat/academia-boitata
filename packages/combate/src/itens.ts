@@ -24,4 +24,21 @@ export function gerarItem(id: string, andar: number, sorte: Sorte, chefe = false
   return { id, nome: sorte.escolher(NOMES[tipo]), tipo, raridade, nivel: andar, bonus }
 }
 
-export const precoDe = (item: Item) => Math.round((6 + 3 * item.nivel) * FORCA[item.raridade] ** 2)
+export const MELHORIA_MAXIMA = 5
+const PASSO_MELHORIA = 0.12
+export const custoMelhoria = (item: Item) => Math.round((18 + 9 * item.nivel) * FORCA[item.raridade] * (1 + (item.melhoria ?? 0) * 0.7))
+
+export function melhorado(item: Item): Item {
+  const melhoria = (item.melhoria ?? 0) + 1
+  if (melhoria > MELHORIA_MAXIMA) return item
+  const original = item.original ?? item.bonus
+  const bonus = Object.fromEntries(Object.entries(original).map(([k, v]) => [k, Math.round(v * (1 + PASSO_MELHORIA * melhoria) * 10) / 10]))
+  return { ...item, melhoria, original, bonus }
+}
+
+/** Venda devolve metade do que foi gasto em melhorias, para trocar de item não doer tanto. */
+export function precoDe(item: Item) {
+  let gasto = 0
+  for (let m = 0; m < (item.melhoria ?? 0); m++) gasto += custoMelhoria({ ...item, melhoria: m })
+  return Math.round((6 + 3 * item.nivel) * FORCA[item.raridade] ** 2 + gasto / 2)
+}

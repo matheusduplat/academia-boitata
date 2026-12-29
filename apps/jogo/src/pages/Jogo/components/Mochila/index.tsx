@@ -48,7 +48,7 @@ export function Mochila() {
         {itens.map((item) => (
           <li key={item.id} className="rounded-xl border-2 bg-muted p-4" style={{ borderColor: `${COR_RARIDADE[item.raridade]}80` }}>
             <div className="flex items-baseline justify-between gap-3">
-              <strong style={{ color: COR_RARIDADE[item.raridade] }}>{item.nome}</strong>
+              <strong style={{ color: COR_RARIDADE[item.raridade] }}>{item.nome}{!!item.melhoria && ` +${item.melhoria}`}</strong>
               <span className="shrink-0 text-sm text-muted-foreground">{NOME_TIPO[item.tipo]} {NOME_RARIDADE[item.raridade].toLowerCase()}, nv. {item.nivel}</span>
             </div>
             <p className="text-sm">{ATRIBUTOS.filter((a) => item.bonus[a]).map((a) => `${NOME_ATRIBUTO[a]} +${item.bonus[a]!.toLocaleString('pt-BR')}`).join(', ')}</p>

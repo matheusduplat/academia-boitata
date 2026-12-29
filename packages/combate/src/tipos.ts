@@ -22,7 +22,12 @@ export interface Item {
   tipo: TipoItem
   raridade: Raridade
   nivel: number
+  /** Bônus atual, já com as melhorias. */
   bonus: Partial<Atributos>
+  /** Quantas vezes foi melhorado, de 0 a 5. */
+  melhoria?: number
+  /** Bônus original, guardado na primeira melhoria. */
+  original?: Partial<Atributos>
 }
 
 export type EspacosDeRuna = [Runa | null, Runa | null, Runa | null]

@@ -49,7 +49,7 @@ export function Controles() {
             <div>
               <h3 className="font-heading text-xl">Na bolsa</h3>
               <p className="mt-1 text-muted-foreground">
-                <strong className="text-foreground">{numero(x.bolsa.ouro)} de ouro</strong>, {x.bolsa.itens.length} {x.bolsa.itens.length === 1 ? 'item' : 'itens'} e {x.bolsa.runas.length} {x.bolsa.runas.length === 1 ? 'runa' : 'runas'}. Se todos caírem, parte disso se perde.
+                <strong className="text-foreground">{numero(x.bolsa.ouro)} de ouro</strong>, {x.bolsa.itens.length} {x.bolsa.itens.length === 1 ? 'item' : 'itens'} e {x.bolsa.runas.length} {x.bolsa.runas.length === 1 ? 'runa' : 'runas'}. Se todos caírem, metade do ouro fica no porão.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">

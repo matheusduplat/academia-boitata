@@ -1,8 +1,8 @@
 /** Joga partidas inteiras com um jogador automático e mede o ritmo do protótipo. */
 import {
-  andarParaRepetir, avancar, batalhaDaExpedicao, concluirBatalha, concluirProva, custoRecrutar, custoTreino,
+  andarParaRepetir, avancar, comprarRuna, construir, custoConstrucao, custoMelhoria, melhorarEquipado, TIPOS_ITEM, batalhaDaExpedicao, concluirBatalha, concluirProva, custoRecrutar,
   decisaoAutomatica, encaixarRuna, equiparMelhores, iniciarExpedicao, iniciarProva, metaAtual, metaCumprida, novoJogo, podeFazerProva,
-  receberMeta, recrutar, recuar, treinar, type EstadoJogo, type Runa,
+  receberMeta, recrutar, recuar, type EstadoJogo, type Runa,
 } from '../src/index.ts'
 
 const PARTIDAS = Number(process.argv[2] ?? 40)
@@ -29,9 +29,15 @@ function cuidarDaEscola(e: EstadoJogo): EstadoJogo {
       if (s.alunos[3]!.runas.every((x) => !x)) s = trocarRunas(s, 'aluno-4', r)
     }
   }
-  if (s.alunos.length > 3) {
-    const a = s.alunos.filter((x) => x.nivel < 10).sort((x, y) => x.nivel - y.nivel)[0]
-    if (a && s.ouro >= custoTreino(a)) s = treinar(s, a.id)
+  if (s.alunos.length > 3) for (let i = 0; i < 6; i++) {
+    // Gasta no mais barato: melhorar o que o grupo usa ou construir.
+    const opcoes = [
+      ...s.alunos.flatMap((a) => TIPOS_ITEM.flatMap((t) => { const it = a.equipamentos[t]; return it && (it.melhoria ?? 0) < 5 && it.nivel >= 4 ? [{ custo: custoMelhoria(it) * 1.3, fazer: (x: EstadoJogo) => melhorarEquipado(x, a.id, t) }] : [] })),
+      ...(['laboratorio', 'biblioteca', 'enfermaria'] as const).flatMap((c) => { const k = custoConstrucao(s, c); return k ? [{ custo: k, fazer: (x: EstadoJogo) => construir(x, c) }] : [] }),
+    ].sort((a, b) => a.custo - b.custo)
+    const antes = s
+    if (opcoes[0] && s.ouro >= opcoes[0].custo) s = opcoes[0].fazer(s)
+    if (s === antes) break
   }
   return s
 }
@@ -47,7 +53,10 @@ for (let p = 0; p < PARTIDAS; p++) {
   const marcar = (k: string) => { if (!feito.has(k)) { feito.add(k); marcos[k]!.push(seg / 60) } }
   while (seg < 4 * 3600 && !(feito.has('chefe') && feito.has('mestre'))) {
     // Aprendeu com a primeira derrota para o chefe: troca Fogo por Água.
-    if (e.maiorAndar >= 9 && !feito.has('chefe')) e = trocarRunas(e, 'aluno-2', ['agua', 'vento'])
+    if (e.maiorAndar >= 9 && !feito.has('chefe')) {
+      if (e.alunos[1]!.runas[0] !== 'agua' && e.runas.agua === 0) e = comprarRuna(e, 'agua')
+      e = trocarRunas(e, 'aluno-2', ['agua', 'vento'])
+    }
     e = iniciarExpedicao(e, andarParaRepetir(e))
     expedicoes++
     while (e.expedicao) {

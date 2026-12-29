@@ -21,6 +21,8 @@ export const METAS: readonly Meta[] = [
   { id: 'andar-5', titulo: 'Vença o Zelador no andar 5', onde: 'batalha', alvo: 5, atual: (e) => e.maiorAndar, premio: { ouro: 60, runa: 'fogo' } },
   { id: 'quarto-aluno', titulo: 'Matricule o quarto aluno', onde: 'escola', alvo: 4, atual: (e) => e.alunos.length, premio: { ouro: 50, runa: 'vida' } },
   { id: 'nivel-6', titulo: 'Leve um aluno ao nível 6', onde: 'alunos', alvo: 6, atual: maiorNivel, premio: { ouro: 80, runa: 'agua' } },
+  { id: 'construcao', titulo: 'Construa algo na escola', onde: 'escola', alvo: 1, atual: (e) => Object.values(e.construcoes).reduce((s, n) => s + n, 0), premio: { ouro: 60, runa: 'vida' } },
+  { id: 'melhoria-2', titulo: 'Melhore um item até +2', onde: 'alunos', alvo: 2, atual: (e) => Math.max(0, ...e.alunos.flatMap((a) => Object.values(a.equipamentos).map((i) => i?.melhoria ?? 0))), premio: { ouro: 80, runa: 'agua' } },
   { id: 'andar-9', titulo: 'Vença o andar 9', onde: 'batalha', alvo: 9, atual: (e) => e.maiorAndar, premio: { ouro: 100, runa: 'vento' } },
   { id: 'boitata', titulo: 'Vença o Boitatá', onde: 'batalha', alvo: 10, atual: (e) => e.maiorAndar, premio: { ouro: 200, runa: 'sombra' } },
   { id: 'mestre', titulo: 'Forme o primeiro Mestre', onde: 'alunos', alvo: 1, atual: (e) => e.alunos.filter((a) => a.mestre).length, premio: { ouro: 200, runa: 'sombra' } },
