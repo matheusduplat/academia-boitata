@@ -13,8 +13,15 @@ interface Ator {
   nome: Text
   barra: Graphics
   bolha: Graphics
+  /** Lugar na formação. */
   x: number
   y: number
+  /** Deslocamento de quem está chegando em cena. */
+  entrada: number
+  /** Solavanco ao levar um golpe. */
+  tranco: number
+  /** Conta os avanços, para um novo cancelar o anterior. */
+  vez: number
   altura: number
   vida: number
   escudo: number
@@ -24,8 +31,6 @@ interface Animacao { inicio: number; dura: number; passo: (p: number) => void; f
 
 /** Intervalo entre a ação e o impacto, para dar tempo de o golpe chegar. */
 const VIAGEM = 0.28
-/** Quem bate de perto começa a andar antes, para chegar bem na hora do golpe. */
-const CAMINHADA = 0.55
 /** Caminhada entre uma luta e outra: duração e quanto a parede corre. */
 const TRAVESSIA = 2.1
 const AVANCO = 240
@@ -52,13 +57,14 @@ export class CenaBatalha {
   private atores = new Map<string, Ator>()
   private animacoes: Animacao[] = []
   private tochas: { quadro: (t: number) => void; halo: Sprite }[] = []
-  private fila: { t: number; ev: Evento; andar?: boolean }[] = []
+  private fila: { t: number; ev: Evento }[] = []
   private relogio = 0
   private tempoTotal = 0
   private corAura: string | null = null
   private aoTerminar: (() => void) | null = null
   private largura = 960
   private centroAura = 0
+  private meiaAura = 0
   /** Avisa a interface quando a vida de um aluno muda, de 0 a 1. */
   aoMudarVida: ((id: string, fracao: number) => void) | null = null
   private readonly altura = 360
@@ -169,13 +175,13 @@ export class CenaBatalha {
       const forca = Math.min(1, Math.sin(p * Math.PI) * 1.8)
       const fase = k * AVANCO * 1.55 / 21
       grupo.forEach((a, i) => a.vida > 0 && a.desenho.passo?.(fase + i * 0.9, forca))
-      for (const a of caidos) a.raiz.x = a.x - k * AVANCO * ritmo(a) * 1.6
+      for (const a of caidos) a.entrada = -k * AVANCO * ritmo(a) * 1.6
       chegam.forEach((a, i) => {
-        a.raiz.x = a.x + (1 - k) * (AVANCO * ritmo(a) + 120)
+        a.entrada = (1 - k) * (AVANCO * ritmo(a) + 120)
         a.desenho.passo?.(p * 13 + i, forca * 0.8)
       })
     }, () => {
-      for (const a of this.atores.values()) if (a.vida > 0) { a.raiz.x = a.x; a.desenho.passo?.(0, 0) }
+      for (const a of this.atores.values()) if (a.vida > 0) { a.entrada = 0; a.desenho.passo?.(0, 0) }
       for (const a of caidos) a.raiz.visible = a.nome.visible = false
     })
   }
@@ -212,10 +218,12 @@ export class CenaBatalha {
       const bolha = new Graphics()
       const nome = new Text({ text: dados.nome, style: { fontFamily: 'Figtree Variable, sans-serif', fontSize: 13, fontWeight: '700', fill: '#eef6f1', stroke: { color: '#0a1218', width: 4, join: 'round' } }, resolution: 2 })
       nome.anchor.set(0.5, 0)
+      // Os inimigos comuns ficam juntos demais para ter nome; a prévia do andar já os apresenta.
+      nome.visible = dados.lado === 'grupo' || altura > 145
       this.textos.addChild(nome)
       raiz.addChild(figura, bolha, barra)
       this.camadaAtores.addChild(raiz)
-      const ator: Ator = { dados, raiz, figura, desenho, luz, nome, barra, bolha, x: 0, y: 0, altura, vida: dados.vida, escudo: 0, fase: i * 1.7 }
+      const ator: Ator = { dados, raiz, figura, desenho, luz, nome, barra, bolha, x: 0, y: 0, entrada: 0, tranco: 0, vez: 0, altura, vida: dados.vida, escudo: 0, fase: i * 1.7 }
       this.atores.set(dados.id, ator)
       if (dados.vida <= 0) this.derrubar(ator, true)
       this.desenharBarra(ator)
@@ -232,7 +240,6 @@ export class CenaBatalha {
     else if (!this.calmo) this.entrarEmCena()
     this.fila = r.eventos
       .map((ev) => ({ ev, t: ev.tipo === 'acao' || ev.tipo === 'aura' ? ev.t : ev.t + (ev.tipo === 'fim' ? 1.1 : VIAGEM) }))
-      .concat(r.eventos.filter((ev) => ev.tipo === 'acao' && !ev.feitico).map((ev) => ({ ev, t: ev.t - CAMINHADA, andar: true })) as never)
       .sort((a, b) => a.t - b.t)
     this.aoTerminar = aoTerminar
   }
@@ -245,7 +252,7 @@ export class CenaBatalha {
       this.animar(0.95, (p) => {
         const k = 1 - (1 - p) ** 1.7
         if (grupo) {
-          a.raiz.x = a.x - 170 * (1 - k)
+          a.entrada = -170 * (1 - k)
           a.desenho.passo?.(p * Math.PI * 5, p < 1 ? Math.min(1, (1 - p) * 2.5) : 0)
         }
         else a.raiz.alpha = k
@@ -287,26 +294,69 @@ export class CenaBatalha {
     this.app.ticker.remove(this.tick)
   }
 
+  /**
+   * O primeiro da fila segura a frente, perto do meio; os outros atacam de trás, sem sair do lugar.
+   * Guardiões de Runas vão à frente, porque atraem a maior parte dos golpes.
+   */
   private posicionar() {
     const L = this.largura
-    const lado = (l: Lutador['lado']) => [...this.atores.values()].filter((a) => a.dados.lado === l)
-    const linhas = [this.chao + 66, this.chao + 112]
-    const colocar = (lista: Ator[], x0: number, passo: number) =>
-      lista.forEach((a, i) => {
-        a.x = x0 + passo * i
-        a.y = lista.length === 1 ? this.chao + 92 : linhas[i % 2]!
-        a.raiz.position.set(a.x, a.y)
-        a.nome.position.set(a.x, a.y + 9)
-        a.raiz.zIndex = a.y
-      })
-    // Guardiões de Runas ficam na frente, porque atraem os golpes.
-    const grupo = lado('grupo').sort((a, b) => Number(b.dados.materia === 'runas') - Number(a.dados.materia === 'runas'))
-    const meio = L / 2
-    const passoG = Math.min(96, (meio - 105) / Math.max(1, grupo.length - 1))
-    colocar(grupo, meio - (grupo.length === 1 ? 140 : 64), -passoG)
-    this.centroAura = meio - 64 - (passoG * (grupo.length - 1)) / 2
-    const inimigos = lado('inimigos')
-    colocar(inimigos, inimigos.length === 1 ? Math.min(meio + 190, L - 125) : meio + 74, Math.min(112, (meio - 125) / Math.max(1, inimigos.length - 1)))
+    const grupo = [...this.atores.values()].filter((a) => a.dados.lado === 'grupo')
+      .sort((a, b) => Number(b.vida > 0) - Number(a.vida > 0) || Number(b.dados.materia === 'runas') - Number(a.dados.materia === 'runas'))
+    const frente = L / 2 - 34
+    const atras = frente - Math.min(172, L * 0.17)
+    const passo = Math.min(88, (atras - 42) / Math.max(1, grupo.length - 2))
+    grupo.forEach((a, i) => {
+      a.x = i === 0 ? frente : atras - passo * (i - 1)
+      a.y = this.chao + (i === 0 ? 86 : i % 2 ? 76 : 98)
+      a.raiz.zIndex = a.y
+    })
+    const ultimo = grupo[grupo.length - 1]
+    this.centroAura = ultimo ? (frente + ultimo.x) / 2 : frente
+    this.meiaAura = ultimo ? (frente - ultimo.x) / 2 + 62 : 80
+    for (const [a, x] of this.lugaresDosInimigos()) a.x = x
+    ;[...this.atores.values()].filter((a) => a.dados.lado === 'inimigos').forEach((a, i, todos) => {
+      a.y = this.chao + (todos.length === 1 ? 88 : i % 2 ? 98 : 78)
+      a.raiz.zIndex = a.y
+    })
+  }
+
+  /** Os inimigos vivos se juntam diante do aluno que estiver mais à frente. */
+  private lugaresDosInimigos(): Map<Ator, number> {
+    const vivos = [...this.atores.values()].filter((a) => a.vida > 0)
+    const alunos = vivos.filter((a) => a.dados.lado === 'grupo')
+    const inimigos = vivos.filter((a) => a.dados.lado === 'inimigos')
+    const lugares = new Map<Ator, number>()
+    if (!inimigos.length) return lugares
+    const frente = alunos.length ? alunos.reduce((x, y) => (y.x > x.x ? y : x)) : null
+    let x = (frente?.x ?? this.largura / 2) + (frente?.desenho.raio ?? 30) + 10
+    let anterior = 0
+    for (const a of inimigos) {
+      x += anterior * 1.08 + a.desenho.raio * (anterior ? 1.08 : 1)
+      lugares.set(a, x)
+      anterior = a.desenho.raio
+    }
+    // Em telas estreitas, aperta a fila para ninguém sair do palco.
+    const primeiro = lugares.get(inimigos[0]!)!
+    const sobra = x + anterior - (this.largura - 12)
+    if (sobra > 0 && x > primeiro) for (const [a, px] of lugares) lugares.set(a, primeiro + (px - primeiro) * Math.max(0.35, 1 - sobra / (x - primeiro)))
+    return lugares
+  }
+
+  /** Quando alguém cai, os inimigos que sobraram avançam para fechar o espaço. */
+  private avancarInimigos() {
+    for (const [a, para] of this.lugaresDosInimigos()) {
+      const de = a.x
+      if (Math.abs(para - de) < 4) continue
+      const dura = Math.min(1.1, 0.35 + Math.abs(para - de) / 320)
+      const vez = ++a.vez
+      const passadas = Math.max(1, Math.round(Math.abs(para - de) / 40)) * Math.PI
+      this.animar(dura, (p) => {
+        // Um avanço mais novo cancela este.
+        if (a.vida <= 0 || a.vez !== vez) return
+        a.x = de + (para - de) * p * p * (3 - 2 * p)
+        a.desenho.passo?.(p * passadas, Math.min(1, Math.sin(p * Math.PI) * 1.6))
+      }, () => { if (a.vez === vez) a.desenho.passo?.(0, 0) })
+    }
   }
 
   private desenharBarra(a: Ator) {
@@ -374,42 +424,25 @@ export class CenaBatalha {
     else this.animar(0.5, passo, () => { if (a.dados.lado === 'inimigos') a.raiz.visible = a.nome.visible = false })
   }
 
-  /** Vai até o alvo, golpeia e volta para o lugar. */
-  private investir(a: Ator, alvo: Ator) {
-    if (a.vida <= 0) return
+  /** Ataque comum, sem sair do lugar: golpe em quem está colado, disparo em quem está longe. */
+  private golpear(a: Ator, alvo: Ator) {
     const s = a.dados.lado === 'grupo' ? 1 : -1
-    const { braco, passo } = a.desenho
-    const grande = a.altura > 170
-    const dx = (alvo.x - s * (alvo.desenho.raio + a.desenho.raio + 4) - a.x) * (grande && s < 0 ? 0.6 : 1)
-    const dy = alvo.y - a.y
-    const total = CAMINHADA + VIAGEM + 0.12 + CAMINHADA
-    const chega = CAMINHADA / total
-    const sai = (CAMINHADA + VIAGEM + 0.12) / total
-    const passadas = Math.max(2, Math.round(Math.abs(dx) / 62)) * Math.PI
-    a.raiz.zIndex = Math.max(a.y, alvo.y) + 1
-    this.animar(total, (p) => {
-      // Quem cai no caminho fica onde caiu.
+    const { braco, raio } = a.desenho
+    const perto = Math.abs(alvo.x - a.x) < raio + alvo.desenho.raio + 46
+    if (!perto) this.efeitos.projetil(this.saida(a), this.centro(alvo), a.dados.especie === 'vela' ? 'fogo' : 'neutro', VIAGEM)
+    const impulso = perto ? (a.altura > 170 ? 26 : 16) : 5
+    // Recua um pouco, golpeia no instante do impacto e se recompõe.
+    this.animar(0.62, (p) => {
       if (a.vida <= 0) return
-      const ida = Math.min(1, p / chega)
-      const volta = Math.max(0, (p - sai) / (1 - sai))
-      const k = ida < 1 ? ida * ida * (3 - 2 * ida) : 1 - volta * volta * (3 - 2 * volta)
-      const andando = ida < 1 ? Math.sin(ida * Math.PI) : volta > 0 ? Math.sin(volta * Math.PI) : 0
-      a.figura.position.set(dx * k, dy * k)
-      a.figura.scale.x = volta > 0 && volta < 1 && passo ? -1 : 1
-      passo?.((ida + volta) * passadas, Math.min(1, andando * 1.6))
-      const g = Math.max(0, Math.min(1, (p - chega) / (sai - chega)))
-      // Arma para trás enquanto chega, golpe rápido e volta.
-      const golpe = ida < 1 ? -0.5 * ida : g < 0.35 ? -0.5 - g * 1.4 : g < 0.7 ? -0.99 + ((g - 0.35) / 0.35) * 2.3 : 1.31 * (1 - (g - 0.7) / 0.3)
-      if (braco) braco.rotation = golpe * (s > 0 ? 1 : -1) * (grande && s < 0 ? 0.5 : 1)
-      a.figura.rotation = g > 0.35 && g < 0.75 ? s * 0.12 : 0
+      const arma = p < 0.3 ? p / 0.3 : p < 0.46 ? 1 - ((p - 0.3) / 0.16) * 2 : -(1 - (p - 0.46) / 0.54)
+      a.figura.x = -s * arma * impulso * (arma > 0 ? 0.45 : 1)
+      a.figura.rotation = -s * arma * (perto ? 0.09 : 0.04)
+      if (braco) braco.rotation = -s * arma * (perto ? 0.95 : 0.5) * (a.altura > 170 ? 0.45 : 1)
     }, () => {
       if (a.vida <= 0) return
-      a.figura.position.set(0, 0)
+      a.figura.x = 0
       a.figura.rotation = 0
-      a.figura.scale.x = 1
-      passo?.(0, 0)
       if (braco) braco.rotation = 0
-      a.raiz.zIndex = a.y
     })
   }
 
@@ -440,7 +473,7 @@ export class CenaBatalha {
             a.figura.y = -k * 12
             if (braco) braco.rotation = (s > 0 ? -0.75 : 0.35) * k
           })
-        }
+        } else this.golpear(a, ator(ev.alvos[0]!))
         break
       }
       case 'dano': {
@@ -457,9 +490,9 @@ export class CenaBatalha {
         this.efeitos.impacto(c.x, c.y, ev.elemento, ev.critico, a.dados.lado === 'grupo' ? -1 : 1)
         if (ev.critico) this.tremer(6)
         this.animar(0.22, (p) => {
-          a.raiz.x = a.x + (this.calmo ? 0 : (a.dados.lado === 'grupo' ? -1 : 1) * Math.sin(p * Math.PI) * 9 + Math.sin(p * Math.PI * 5) * 3 * (1 - p))
+          a.tranco = (this.calmo ? 0 : (a.dados.lado === 'grupo' ? -1 : 1) * Math.sin(p * Math.PI) * 9 + Math.sin(p * Math.PI * 5) * 3 * (1 - p))
           a.figura.tint = p < 0.6 ? 0xff9a8a : 0xffffff
-        }, () => { a.raiz.x = a.x; a.figura.tint = 0xffffff })
+        }, () => { a.tranco = 0; a.figura.tint = 0xffffff })
         break
       }
       case 'cura': {
@@ -487,6 +520,7 @@ export class CenaBatalha {
       }
       case 'queda':
         this.derrubar(ator(ev.alvo))
+        this.avancarInimigos()
         break
       case 'fim': {
         this.anunciar(ev.vitoria ? 'Vitória!' : 'O grupo caiu', ev.vitoria ? '#ffe08a' : '#ff9d9d', 1.2)
@@ -509,11 +543,7 @@ export class CenaBatalha {
     const dt = Math.min(0.1, this.app.ticker.deltaMS / 1000) * this.velocidade
     this.tempoTotal += dt
     this.relogio += dt
-    while (this.fila.length && this.fila[0]!.t <= this.relogio) {
-      const { ev, andar } = this.fila.shift()!
-      if (andar && ev.tipo === 'acao') this.investir(this.atores.get(ev.autor)!, this.atores.get(ev.alvos[0]!)!)
-      else this.executar(ev)
-    }
+    while (this.fila.length && this.fila[0]!.t <= this.relogio) this.executar(this.fila.shift()!.ev)
 
     const ativas = this.animacoes
     this.animacoes = []
@@ -548,6 +578,7 @@ export class CenaBatalha {
     for (const a of this.atores.values()) {
       a.barra.position.copyFrom(a.figura.position)
       a.bolha.position.copyFrom(a.figura.position)
+      a.raiz.position.set(a.x + a.entrada + a.tranco, a.y)
       a.nome.position.set(a.raiz.x + a.figura.x, a.y + a.figura.y + 9)
     }
     this.desenharAura(t)
@@ -557,7 +588,7 @@ export class CenaBatalha {
     this.aura.clear()
     if (this.corAura) {
       const pulso = this.calmo ? 0 : Math.sin(t * 2) * 0.05
-      const [x, y, w] = [this.centroAura, this.chao + 92, Math.min(215, this.largura * 0.23)]
+      const [x, y, w] = [this.centroAura, this.chao + 88, this.meiaAura]
       this.aura.ellipse(x, y, w, 48).fill({ color: this.corAura, alpha: 0.13 + pulso }).stroke({ width: 3, color: this.corAura, alpha: 0.65 + pulso })
     }
   }
