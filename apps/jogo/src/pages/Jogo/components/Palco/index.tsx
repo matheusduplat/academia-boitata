@@ -11,7 +11,7 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
   const alvo = useRef<HTMLDivElement>(null)
   const [cena, setCena] = useState<CenaBatalha | null>(null)
   const [erro, setErro] = useState(false)
-  const { jogo, velocidade, aba, definir } = useJogo()
+  const { jogo, velocidade, aba, andarEscolhido, definir } = useJogo()
   const { expedicao, prova } = jogo
   const naEscola = !expedicao && !prova
   const corrupcao = Math.round(expedicao?.corrupcao ?? 0)
@@ -98,7 +98,7 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
       <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2 sm:inset-x-3 sm:top-3">
         <div className="rounded-lg bg-[#0a1d22e0] px-3 py-1.5">
           <h2 className="text-sm font-bold sm:text-base">
-            {prova ? `Prova de ${prova.aluno.nome}` : expedicao ? `Andar ${expedicao.andar} de ${RUINA.andares}` : 'Na escola'}
+            {prova ? `Prova de ${prova.aluno.nome}` : expedicao ? `Andar ${expedicao.andar} de ${RUINA.andares}` : `${RUINA.nome}, andar ${andarEscolhido ?? jogo.parada}`}
           </h2>
           {expedicao && corrupcao > 0 && <p className="text-xs text-[#d9c4ff] max-sm:hidden">Feitiços {corrupcao}% mais fortes, mas podem falhar</p>}
           {expedicao && (
