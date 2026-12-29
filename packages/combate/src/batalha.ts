@@ -1,0 +1,240 @@
+import { atributosDe, mestresPorPoder } from './alunos.ts'
+import { feiticoDasRunas } from './feiticos.ts'
+import { ESPECIES, poderDoAndar, vidaDoAndar } from './ruinas.ts'
+import { criarSorte } from './sorte.ts'
+import type { Aluno, Atributos, Elemento, EspecieInimigo, Evento, Feitico, Lutador, Materia, ResultadoBatalha } from './tipos.ts'
+
+const TICK = 0.22
+const MEDIDOR_CHEIO = 1000
+/** A partir daqui os inimigos ficam mais fortes a cada tick, para nenhuma luta ser eterna. */
+const TICK_FURIA = 260
+const TICK_LIMITE = 900
+const RECARGA = 2
+
+interface Unidade extends Lutador {
+  at: Atributos
+  escudo: number
+  medidor: number
+  recarga: number
+  acoes: number
+  queima: { dano: number; turnos: number }
+  lento: number
+  vulneravel: number
+  magia: { feitico: Feitico; reforco: number } | null
+  corajoso: boolean
+}
+
+export interface EntradaBatalha {
+  grupo: Aluno[]
+  inimigos: EspecieInimigo[]
+  andar: number
+  semente: number
+  vidas?: Record<string, number>
+  corrupcao?: number
+  curarAbaixoDe?: number
+}
+
+const AFINIDADE = { dano: { elementos: 1.2 }, cura: { alquimia: 1.3 }, escudo: { runas: 1.4 } } as Record<
+  'dano' | 'cura' | 'escudo', Partial<Record<Materia, number>>
+>
+
+/** Função pura: a mesma entrada gera sempre a mesma lista de eventos. */
+export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
+  const { grupo, inimigos, andar, semente, vidas = {}, curarAbaixoDe = 70 } = entrada
+  const sorte = criarSorte(semente)
+  const eventos: Evento[] = []
+  let corrupcao = entrada.corrupcao ?? 0
+  let tick = 0
+  const t = () => Math.round(tick * TICK * 100) / 100
+
+  const nova = (l: Lutador, at: Atributos, extra: Partial<Unidade> = {}): Unidade => ({
+    ...l, at, escudo: 0, medidor: sorte.entre(0, 500), recarga: 0, acoes: 0,
+    queima: { dano: 0, turnos: 0 }, lento: 0, vulneravel: 0, magia: null, corajoso: false, ...extra,
+  })
+
+  const aliados = grupo.map((al) => {
+    const at = atributosDe(al)
+    const vidaMaxima = Math.round(at.vida)
+    return nova(
+      { id: al.id, nome: al.nome, lado: 'grupo', materia: al.materia, mestre: al.mestre, vida: Math.round(vidaMaxima * (vidas[al.id] ?? 1)), vidaMaxima },
+      at, { magia: feiticoDasRunas(al.runas), corajoso: al.traco === 'corajoso' },
+    )
+  })
+  const oponentes = inimigos.map((especie, i) => {
+    const { nome, base } = ESPECIES[especie]
+    const at = { ...base, vida: base.vida * vidaDoAndar(andar), poder: base.poder * poderDoAndar(andar), defesa: base.defesa * (1 + (andar - 1) * 0.1) }
+    const vidaMaxima = Math.round(at.vida)
+    return nova({ id: `${especie}-${i}`, nome, lado: 'inimigos', especie, vida: vidaMaxima, vidaMaxima }, at)
+  })
+  const todos = [...aliados, ...oponentes]
+  const lutadores: Lutador[] = todos.map(({ id, nome, lado, materia, especie, mestre, vida, vidaMaxima }) => ({ id, nome, lado, materia, especie, mestre, vida, vidaMaxima }))
+
+  const vivos = (us: Unidade[]) => us.filter((u) => u.vida > 0)
+  const fracao = (u: Unidade) => u.vida / u.vidaMaxima
+  const maisFerido = () => vivos(aliados).reduce((x, y) => (fracao(y) < fracao(x) ? y : x))
+
+  const ordemMestres = mestresPorPoder(grupo).map((m) => m.id)
+  let lider: Unidade | null = null
+  const atualizarAura = () => {
+    const novo = ordemMestres.map((id) => aliados.find((u) => u.id === id)!).find((u) => u.vida > 0) ?? null
+    if (novo === lider) return
+    lider = novo
+    eventos.push({ t: t(), tipo: 'aura', lider: novo?.id ?? null, materia: novo?.materia ?? null })
+  }
+  const aura = () => (lider as Unidade | null)?.materia ?? null
+
+  const proteger = (u: Unidade, valor: number) => {
+    // O teto impede que escudos se acumulem sem limite.
+    u.escudo = Math.min(Math.round(u.escudo + valor), Math.round(u.vidaMaxima * 0.5))
+    eventos.push({ t: t(), tipo: 'escudo', alvo: u.id, escudo: u.escudo })
+  }
+  const curar = (u: Unidade, valor: number) => {
+    const real = Math.min(Math.round(valor), u.vidaMaxima - u.vida)
+    if (real <= 0) return
+    u.vida += real
+    eventos.push({ t: t(), tipo: 'cura', alvo: u.id, valor: real, vida: u.vida })
+  }
+  const ferir = (u: Unidade, bruto: number, elemento: Elemento, critico = false) => {
+    if (u.vida <= 0) return 0
+    const especie = u.especie ? ESPECIES[u.especie] : undefined
+    const imune = elemento !== 'neutro' && especie?.imune === elemento
+    let valor = imune ? 0 : Math.max(1, Math.round(bruto * (elemento !== 'neutro' && especie?.fraco === elemento ? 1.35 : 1)))
+    const total = valor
+    const absorvido = Math.min(u.escudo, valor)
+    u.escudo -= absorvido
+    valor -= absorvido
+    u.vida = Math.max(0, u.vida - valor)
+    eventos.push({ t: t(), tipo: 'dano', alvo: u.id, valor: total, critico, imune, vida: u.vida, escudo: u.escudo, elemento })
+    if (u.vida === 0) {
+      eventos.push({ t: t(), tipo: 'queda', alvo: u.id })
+      if (u.lado === 'grupo') atualizarAura()
+    }
+    return total
+  }
+  const atacar = (autor: Unidade, alvo: Unidade, mult: number, elemento: Elemento, ignoraDefesa = false) => {
+    const critico = sorte.chance(autor.at.critico / 100)
+    let d = autor.at.poder * mult * sorte.entre(0.9, 1.1) * (critico ? 1.6 : 1)
+    if (!ignoraDefesa) d *= 50 / (50 + alvo.at.defesa)
+    if (alvo.vulneravel > 0) d *= 1.25
+    if (autor.corajoso && fracao(autor) < 0.5) d *= 1.2
+    if (autor.lado === 'inimigos' && tick > TICK_FURIA) d *= 1 + (tick - TICK_FURIA) * 0.01
+    const total = ferir(alvo, d, elemento, critico)
+    if (autor.lado === 'grupo' && total > 0 && alvo.vida > 0 && aura() === 'elementos' && sorte.chance(0.25)) {
+      alvo.queima = { dano: Math.max(alvo.queima.dano, autor.at.poder * 0.2), turnos: 3 }
+    }
+    return total
+  }
+
+  const lancar = (u: Unidade, { feitico: x, reforco }: NonNullable<Unidade['magia']>) => {
+    const ofensivo = x.alvo === 'inimigo' || x.alvo === 'inimigos'
+    const alvos = x.alvo === 'inimigos' ? vivos(oponentes) : x.alvo === 'aliados' ? vivos(aliados)
+      : x.alvo === 'aliado' ? [maisFerido()] : [escolherInimigo(x.elemento)]
+    eventos.push({ t: t(), tipo: 'acao', autor: u.id, nome: x.nome, feitico: true, elemento: x.elemento, alvos: alvos.map((y) => y.id) })
+    // O descontrole nasce da corrupção que passa do Controle de quem lança.
+    if (sorte.chance(Math.min(0.5, Math.max(0, corrupcao - u.at.controle) / 100))) {
+      eventos.push({ t: t(), tipo: 'descontrole', autor: u.id })
+      ferir(u, u.at.poder * 0.8, 'sombra')
+      return
+    }
+    corrupcao = Math.min(100, corrupcao + (x.corrupcao ?? 0))
+    const forcaMagica = reforco * (1 + corrupcao / 200)
+    const afim = (k: 'dano' | 'cura' | 'escudo') => AFINIDADE[k][u.materia!] ?? 1
+    for (const alvo of alvos) {
+      if (x.dano) {
+        const total = atacar(u, alvo, x.dano * forcaMagica * afim('dano'), x.elemento, x.ignoraDefesa)
+        if (x.dreno && total > 0 && u.vida > 0) curar(u, total * x.dreno)
+        if (alvo.vida > 0 && total > 0) {
+          if (x.queima) alvo.queima = { dano: u.at.poder * x.queima * forcaMagica, turnos: 3 }
+          if (x.lento) alvo.lento = 2
+          if (x.vulneravel) alvo.vulneravel = 2
+        }
+      }
+      if (!ofensivo && x.cura) curar(alvo, u.at.poder * x.cura * forcaMagica * afim('cura'))
+      if (!ofensivo && x.escudo) proteger(alvo, u.at.poder * x.escudo * forcaMagica * afim('escudo'))
+    }
+  }
+
+  /** Foca o inimigo com menos vida, evitando os imunes ao elemento quando há opção. */
+  const escolherInimigo = (elemento: Elemento) => {
+    const v = vivos(oponentes)
+    const atingiveis = v.filter((o) => elemento === 'neutro' || ESPECIES[o.especie!].imune !== elemento)
+    return (atingiveis.length ? atingiveis : v).reduce((x, y) => (y.vida < x.vida ? y : x))
+  }
+
+  const valeLancar = (x: Feitico) => {
+    if (x.dano) return vivos(oponentes).some((o) => ESPECIES[o.especie!].imune !== x.elemento)
+    if (x.cura && fracao(maisFerido()) * 100 < curarAbaixoDe) return true
+    return !!x.escudo && vivos(aliados).some((u) => u.escudo < u.vidaMaxima * 0.15)
+  }
+
+  const agirGrupo = (u: Unidade) => {
+    if (u.magia && u.recarga <= 0 && valeLancar(u.magia.feitico)) {
+      u.recarga = RECARGA
+      lancar(u, u.magia)
+      return
+    }
+    const alvo = escolherInimigo('neutro')
+    eventos.push({ t: t(), tipo: 'acao', autor: u.id, nome: 'Ataque', feitico: false, elemento: 'neutro', alvos: [alvo.id] })
+    atacar(u, alvo, 0.8, 'neutro')
+  }
+
+  const agirInimigo = (u: Unidade) => {
+    const v = vivos(aliados)
+    const especial =
+      u.especie === 'boitata' && u.acoes % 3 === 0 ? { nome: 'Olhos de Brasa', elemento: 'fogo' as const, mult: fracao(u) < 0.5 ? 1.15 : 0.85, queima: 0.12 }
+      : u.especie === 'zelador' && u.acoes % 4 === 0 ? { nome: 'Molho de Chaves', elemento: 'neutro' as const, mult: 0.8, queima: 0 }
+      : null
+    if (especial) {
+      eventos.push({ t: t(), tipo: 'acao', autor: u.id, nome: especial.nome, feitico: true, elemento: especial.elemento, alvos: v.map((y) => y.id) })
+      for (const alvo of v) {
+        atacar(u, alvo, especial.mult, especial.elemento)
+        if (especial.queima && alvo.vida > 0) alvo.queima = { dano: u.at.poder * especial.queima, turnos: 3 }
+      }
+      return
+    }
+    // Guardiões de Runas atraem a maior parte dos golpes.
+    const guardioes = v.filter((y) => y.materia === 'runas')
+    const alvo = guardioes.length && sorte.chance(0.6) ? sorte.escolher(guardioes) : sorte.escolher(v)
+    const elemento: Elemento = u.especie === 'vela' || u.especie === 'boitata' ? 'fogo' : 'neutro'
+    eventos.push({ t: t(), tipo: 'acao', autor: u.id, nome: 'Golpe', feitico: false, elemento, alvos: [alvo.id] })
+    atacar(u, alvo, 1, elemento)
+  }
+
+  const agir = (u: Unidade) => {
+    u.acoes++
+    if (u.queima.turnos > 0) {
+      u.queima.turnos--
+      ferir(u, u.queima.dano, 'fogo')
+      if (u.vida <= 0) return
+    }
+    if (u.lado === 'grupo') agirGrupo(u)
+    else agirInimigo(u)
+    u.recarga--
+    u.lento--
+    u.vulneravel--
+  }
+
+  const acabou = () => vivos(aliados).length === 0 || vivos(oponentes).length === 0
+
+  atualizarAura()
+  if (aura() === 'runas') for (const u of vivos(aliados)) proteger(u, u.vidaMaxima * 0.12)
+
+  while (!acabou() && tick < TICK_LIMITE) {
+    tick++
+    for (const u of todos) {
+      if (u.vida <= 0) continue
+      u.medidor += u.at.velocidade * (u.lento > 0 ? 0.7 : 1)
+      if (u.medidor < MEDIDOR_CHEIO) continue
+      u.medidor -= MEDIDOR_CHEIO
+      agir(u)
+      if (acabou()) break
+    }
+  }
+
+  const vitoria = vivos(oponentes).length === 0 && vivos(aliados).length > 0
+  eventos.push({ t: t(), tipo: 'fim', vitoria })
+  return {
+    lutadores, eventos, vitoria, corrupcao, duracao: t(),
+    vidas: Object.fromEntries(aliados.map((u) => [u.id, fracao(u)])),
+  }
+}

@@ -1,0 +1,475 @@
+import type { Evento, Lutador, ResultadoBatalha } from '@boitata/combate'
+import { Application, Container, Graphics, Sprite, Text } from 'pixi.js'
+import { COR_ELEMENTO, COR_MATERIA } from '@/utility/enumsAndObject/visual'
+import { desenharAluno, desenharCenario, desenharInimigo, desenharTocha, quantosArcos, type Figura } from './desenhos'
+import { brilho, Efeitos, vinheta } from './efeitos'
+import { TelaPixel } from './pixel'
+
+interface Ator {
+  dados: Lutador
+  raiz: Container
+  figura: Container
+  desenho: Figura
+  luz: Sprite | null
+  nome: Text
+  barra: Graphics
+  bolha: Graphics
+  x: number
+  y: number
+  altura: number
+  vida: number
+  escudo: number
+  fase: number
+}
+interface Animacao { inicio: number; dura: number; passo: (p: number) => void; fim?: () => void }
+
+/** Intervalo entre a ação e o impacto, para dar tempo de o golpe chegar. */
+const VIAGEM = 0.28
+
+/** Só exibe: recebe a lista de eventos pronta e a anima. Nenhuma regra do jogo mora aqui. */
+export class CenaBatalha {
+  private mundo = new Container()
+  private camadaAtores = new Container({ sortableChildren: true })
+  private camadaEfeitos = new Container()
+  private camadaSolo = new Container()
+  /** Textos ficam fora do mundo para continuarem nítidos no estilo pixel. */
+  private textos = new Container()
+  private pixel: TelaPixel | null = null
+  private medida = { l: 0, a: 0 }
+  private efeitos: Efeitos
+  private origem = { x: 0, y: 0 }
+  private tremor = 0
+  private poeira: { s: Sprite; x: number; y: number; v: number }[] = []
+  private aura = new Graphics()
+  private atores = new Map<string, Ator>()
+  private animacoes: Animacao[] = []
+  private tochas: { quadro: (t: number) => void; halo: Sprite }[] = []
+  private fila: { t: number; ev: Evento }[] = []
+  private relogio = 0
+  private tempoTotal = 0
+  private corAura: string | null = null
+  private aoTerminar: (() => void) | null = null
+  private largura = 960
+  private centroAura = 0
+  /** Avisa a interface quando a vida de um aluno muda, de 0 a 1. */
+  aoMudarVida: ((id: string, fracao: number) => void) | null = null
+  private readonly altura = 360
+  private readonly chao = 214
+  velocidade = 1
+  private readonly calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  constructor(private app: Application) {
+    this.efeitos = new Efeitos(this.camadaEfeitos, this.camadaSolo, (d, p, f) => this.animar(d, p, f), this.calmo)
+    app.stage.addChild(this.mundo, this.textos)
+    app.ticker.add(this.tick)
+  }
+
+  /** Ajusta a cena ao espaço disponível; telas estreitas usam um palco mais curto. */
+  redimensionar(l: number, a: number) {
+    this.largura = Math.max(560, (l / a) * this.altura)
+    const escala = Math.min(l / this.largura, a / this.altura)
+    this.medida = { l, a }
+    this.mundo.scale.set(escala)
+    this.textos.scale.set(escala)
+    this.pixel?.ajustar(l, a, this.ladoDoPixel())
+    this.origem = { x: (l - this.largura * escala) / 2, y: (a - this.altura * escala) / 2 }
+    this.mundo.position.set(this.origem.x, this.origem.y)
+    this.textos.position.set(this.origem.x, this.origem.y)
+    this.montarCenario()
+    this.posicionar()
+  }
+
+  private ladoDoPixel() {
+    return this.medida.l < 600 ? 1.5 : 2
+  }
+
+  definirEstilo(estilo: 'desenho' | 'pixel') {
+    if ((estilo === 'pixel') === !!this.pixel) return
+    if (estilo === 'pixel') {
+      this.pixel = new TelaPixel(this.ladoDoPixel())
+      this.pixel.ajustar(this.medida.l, this.medida.a, this.ladoDoPixel())
+      this.app.stage.addChildAt(this.pixel.sprite, 0)
+    } else {
+      this.app.stage.addChildAt(this.mundo, 0)
+      this.pixel?.destruir()
+      this.pixel = null
+    }
+  }
+
+  private montarCenario() {
+    this.camadaAtores.removeFromParent()
+    this.camadaEfeitos.removeFromParent()
+    this.camadaSolo.removeFromParent()
+    this.aura.removeFromParent()
+    for (const f of this.mundo.removeChildren()) f.destroy({ children: true })
+    this.tochas = []
+    this.poeira = []
+    const { largura: L, altura: A, chao } = this
+    this.mundo.addChild(desenharCenario(L, A, chao))
+    const arcos = quantosArcos(L)
+    const luzes = new Container()
+    for (let i = 0; i < arcos; i++) {
+      const fundo = brilho('#5fd0d8', 190, 0.2)
+      fundo.position.set((L * (i + 0.5)) / arcos, chao - 70)
+      luzes.addChild(fundo)
+    }
+    for (let i = 1; i < arcos; i++) {
+      const x = (L * i) / arcos
+      const { tocha, quadro } = desenharTocha()
+      tocha.position.set(x, 122)
+      const halo = brilho('#ff9a4c', 330, 0.5)
+      halo.position.set(x, 104)
+      const noChao = brilho('#ff9a4c', 260, 0.34)
+      noChao.position.set(x, chao + 34)
+      noChao.height = 90
+      this.tochas.push({ quadro, halo })
+      this.mundo.addChild(tocha)
+      luzes.addChild(halo, noChao)
+    }
+    this.mundo.addChild(luzes, this.aura, this.camadaSolo, this.camadaAtores, vinheta(L, A), this.camadaEfeitos)
+    if (!this.calmo) for (let i = 0; i < 26; i++) {
+      const s = brilho(i % 3 ? '#ffd9a0' : '#a8f0ee', 5 + Math.random() * 7, 0.6)
+      this.poeira.push({ s, x: Math.random() * L, y: Math.random() * A, v: 5 + Math.random() * 10 })
+      luzes.addChild(s)
+    }
+  }
+
+  mostrar(lutadores: Lutador[]) {
+    this.fila = []
+    this.aoTerminar = null
+    // Um efeito interrompido não pode continuar mexendo em figuras já removidas.
+    this.animacoes = []
+    this.corAura = null
+    for (const f of this.camadaAtores.removeChildren()) f.destroy({ children: true })
+    for (const f of this.camadaEfeitos.removeChildren()) f.destroy({ children: true })
+    for (const f of this.camadaSolo.removeChildren()) f.destroy({ children: true })
+    for (const f of this.textos.removeChildren()) f.destroy()
+    this.tremor = 0
+    this.atores.clear()
+    lutadores.forEach((dados, i) => {
+      const desenho = dados.materia ? desenharAluno(dados.materia, dados.id, dados.nome, !!dados.mestre) : desenharInimigo(dados.especie!)
+      const { raiz: figura, altura } = desenho
+      const luz = dados.materia ? brilho(COR_MATERIA[dados.materia], 74, 0.6) : dados.especie === 'vela' ? brilho('#ff9a4c', 150, 0.6) : dados.especie === 'boitata' ? brilho('#ff7a2e', 420, 0.34) : null
+      if (luz) {
+        luz.position.set(desenho.ponta.x, desenho.ponta.y)
+        figura.addChild(luz)
+      }
+      desenho.quadro?.(i)
+      const raiz = new Container()
+      const barra = new Graphics()
+      const bolha = new Graphics()
+      const nome = new Text({ text: dados.nome, style: { fontFamily: 'Figtree Variable, sans-serif', fontSize: 13, fontWeight: '700', fill: '#eef6f1', stroke: { color: '#0a1218', width: 4, join: 'round' } }, resolution: 2 })
+      nome.anchor.set(0.5, 0)
+      this.textos.addChild(nome)
+      raiz.addChild(figura, bolha, barra)
+      this.camadaAtores.addChild(raiz)
+      const ator: Ator = { dados, raiz, figura, desenho, luz, nome, barra, bolha, x: 0, y: 0, altura, vida: dados.vida, escudo: 0, fase: i * 1.7 }
+      this.atores.set(dados.id, ator)
+      if (dados.vida <= 0) this.derrubar(ator, true)
+      this.desenharBarra(ator)
+    })
+    this.posicionar()
+  }
+
+  tocar(r: ResultadoBatalha, aoTerminar: () => void, titulo?: string) {
+    this.mostrar(r.lutadores)
+    this.relogio = titulo ? -1.1 : -0.6
+    if (titulo) this.anunciar(titulo, '#ffe08a', 1.3)
+    if (!this.calmo) this.entrarEmCena()
+    this.fila = r.eventos
+      .map((ev) => ({ ev, t: ev.tipo === 'acao' || ev.tipo === 'aura' ? ev.t : ev.t + (ev.tipo === 'fim' ? 1.1 : VIAGEM) }))
+      .sort((a, b) => a.t - b.t)
+    this.aoTerminar = aoTerminar
+  }
+
+  /** O grupo entra pela esquerda e os inimigos surgem do escuro. */
+  private entrarEmCena() {
+    for (const a of this.atores.values()) {
+      const grupo = a.dados.lado === 'grupo'
+      if (!grupo) a.raiz.alpha = 0
+      this.animar(0.55, (p) => {
+        const k = 1 - (1 - p) ** 3
+        if (grupo) a.raiz.x = a.x - 130 * (1 - k)
+        else a.raiz.alpha = k
+      })
+    }
+  }
+
+  /** Texto grande no alto do palco. */
+  anunciar(texto: string, cor: string, dura = 1.1) {
+    const t = new Text({ text: texto, style: { fontFamily: 'Caprasimo, Georgia, serif', fontSize: 44, fill: cor, stroke: { color: '#0a1d22', width: 8, join: 'round' } }, resolution: 2 })
+    t.anchor.set(0.5)
+    t.scale.set(Math.min(1, (this.largura * 0.9) / t.width))
+    const escala = t.scale.x
+    t.position.set(this.largura / 2, 58)
+    this.textos.addChild(t)
+    this.animar(dura, (p) => {
+      if (!this.calmo) t.scale.set(escala * (p < 0.15 ? 0.7 + p * 2 : 1))
+      t.alpha = p > 0.75 ? (1 - p) * 4 : 1
+    }, () => t.destroy())
+  }
+
+  /** Mostra o que o andar rendeu, uma linha por achado. */
+  mostrarAchados(linhas: { texto: string; cor: string }[]) {
+    linhas.forEach(({ texto, cor }, i) => {
+      const t = new Text({ text: texto, style: { fontFamily: 'Figtree Variable, sans-serif', fontSize: 24, fontWeight: '800', fill: cor, stroke: { color: '#0a1d22', width: 6 } }, resolution: 2 })
+      t.anchor.set(0.5)
+      const y = 112 + i * 30
+      t.position.set(this.largura / 2, y)
+      this.textos.addChild(t)
+      this.animar(1.5, (p) => {
+        if (!this.calmo) t.y = y + 16 * (1 - Math.min(1, p * 6))
+        t.alpha = Math.min(1, p * 8, (1 - p) * 4)
+      }, () => t.destroy())
+    })
+  }
+
+  destruir() {
+    this.pixel?.destruir()
+    this.pixel = null
+    this.aoTerminar = null
+    this.app.ticker.remove(this.tick)
+  }
+
+  private posicionar() {
+    const L = this.largura
+    const lado = (l: Lutador['lado']) => [...this.atores.values()].filter((a) => a.dados.lado === l)
+    const linhas = [this.chao + 66, this.chao + 112]
+    const colocar = (lista: Ator[], x0: number, passo: number) =>
+      lista.forEach((a, i) => {
+        a.x = x0 + passo * i
+        a.y = lista.length === 1 ? this.chao + 92 : linhas[i % 2]!
+        a.raiz.position.set(a.x, a.y)
+        a.nome.position.set(a.x, a.y + 9)
+        a.raiz.zIndex = a.y
+      })
+    // Guardiões de Runas ficam na frente, porque atraem os golpes.
+    const grupo = lado('grupo').sort((a, b) => Number(b.dados.materia === 'runas') - Number(a.dados.materia === 'runas'))
+    const meio = L / 2
+    const passoG = Math.min(96, (meio - 105) / Math.max(1, grupo.length - 1))
+    colocar(grupo, meio - (grupo.length === 1 ? 140 : 64), -passoG)
+    this.centroAura = meio - 64 - (passoG * (grupo.length - 1)) / 2
+    const inimigos = lado('inimigos')
+    colocar(inimigos, inimigos.length === 1 ? Math.min(meio + 190, L - 125) : meio + 74, Math.min(112, (meio - 125) / Math.max(1, inimigos.length - 1)))
+  }
+
+  private desenharBarra(a: Ator) {
+    const chefe = a.altura > 160
+    const w = chefe ? 170 : 58
+    const y = -a.altura - 14
+    const f = Math.max(0, a.vida / a.dados.vidaMaxima)
+    if (a.dados.lado === 'grupo') this.aoMudarVida?.(a.dados.id, f)
+    a.barra.clear()
+    if (a.vida <= 0) return
+    a.barra.roundRect(-w / 2 - 2, y - 2, w + 4, 11, 5).fill('#0a1d22')
+    if (f > 0) a.barra.roundRect(-w / 2, y, Math.max(4, w * f), 7, 3).fill(a.dados.lado === 'grupo' ? (f < 0.35 ? '#ffd35c' : '#8fe07a') : '#ff6d6d')
+    if (a.escudo > 0) a.barra.roundRect(-w / 2, y - 6, w * Math.min(1, (a.escudo / a.dados.vidaMaxima) * 2), 4, 2).fill('#8fd0ff')
+    a.bolha.clear()
+    if (a.escudo > 0) a.bolha.ellipse(2, -a.altura / 2 + 2, 42, a.altura / 2 + 8).fill({ color: '#8fd0ff', alpha: 0.1 }).stroke({ width: 2, color: '#bfe6ff', alpha: 0.42 }).moveTo(-24, -a.altura * 0.72).quadraticCurveTo(-20, -a.altura * 0.92, -2, -a.altura * 0.97).stroke({ width: 3.5, color: '#ffffff', alpha: 0.4, cap: 'round' })
+  }
+
+  private animar(dura: number, passo: (p: number) => void, fim?: () => void) {
+    this.animacoes.push({ inicio: this.tempoTotal, dura, passo, fim })
+  }
+
+  private flutuar(a: Ator, texto: string, cor: string, tamanho = 20, titulo = false) {
+    const t = new Text({ text: texto, style: { fontFamily: 'Figtree Variable, sans-serif', fontSize: tamanho, fontWeight: '800', fill: cor, stroke: { color: '#0a1d22', width: 5 } }, resolution: 2 })
+    t.anchor.set(0.5)
+    // O nome do feitiço sobe acima da barra de vida, para não cobrir o rosto.
+    const x = Math.max(t.width / 2 + 6, Math.min(this.largura - t.width / 2 - 6, a.x + (titulo ? 0 : (Math.random() - 0.5) * 34)))
+    const y = Math.max(titulo ? 62 : 40, a.y - a.altura - (titulo ? 30 : -a.altura * 0.25))
+    t.position.set(x, y)
+    this.textos.addChild(t)
+    this.animar(0.95, (p) => {
+      t.y = y - (titulo ? 16 : 46) * (1 - (1 - p) ** 2)
+      t.alpha = p > 0.65 ? (1 - p) / 0.35 : 1
+    }, () => t.destroy())
+  }
+
+  private centro(a: Ator) {
+    return { x: a.x + (a.altura > 160 ? -24 : 0), y: a.y - a.altura * 0.5 }
+  }
+
+  private saida(a: Ator) {
+    return { x: a.x + a.desenho.ponta.x, y: a.y + a.desenho.ponta.y }
+  }
+
+  private tremer(forca: number) {
+    if (!this.calmo) this.tremor = Math.max(this.tremor, forca)
+  }
+
+  private derrubar(a: Ator, jaCaido = false) {
+    const s = a.dados.lado === 'grupo' ? -1 : 1
+    const passo = (p: number) => {
+      if (a.dados.lado === 'grupo') {
+        a.figura.rotation = s * p * 1.45
+        a.figura.alpha = 1 - p * 0.45
+      } else {
+        a.figura.alpha = 1 - p
+        a.figura.scale.set(1 - p * 0.3)
+      }
+    }
+    a.vida = 0
+    a.escudo = 0
+    this.desenharBarra(a)
+    if (a.luz) a.luz.visible = false
+    if (!jaCaido && a.dados.lado === 'inimigos') this.efeitos.fumaca(a.x, a.y - a.altura * 0.4, Math.min(80, a.altura * 0.6))
+    if (jaCaido) passo(1)
+    else this.animar(0.5, passo, () => { if (a.dados.lado === 'inimigos') a.raiz.visible = a.nome.visible = false })
+  }
+
+  private executar(ev: Evento) {
+    const ator = (id: string) => this.atores.get(id)!
+    switch (ev.tipo) {
+      case 'aura':
+        this.corAura = ev.materia ? COR_MATERIA[ev.materia] : null
+        break
+      case 'acao': {
+        const a = ator(ev.autor)
+        const s = a.dados.lado === 'grupo' ? 1 : -1
+        const alvo = ator(ev.alvos[0]!)
+        const braco = a.desenho.braco
+        if (ev.feitico) {
+          this.flutuar(a, ev.nome, COR_ELEMENTO[ev.elemento], 16, true)
+          this.efeitos.circulo(a.x, a.y, ev.elemento)
+          const alvos = ev.alvos.map(ator)
+          const outros = alvos.filter((x) => x !== a)
+          if (ev.alvos.length > 1) {
+            const xs = alvos.map((x) => x.x)
+            this.efeitos.area(Math.min(...xs) - 50, Math.max(...xs) + 50, this.chao + 90, ev.elemento)
+            if (a.altura > 160) this.tremer(5)
+          }
+          // Em área, um só raio parte de quem lança; o resto cai do alto.
+          if (outros[0]) for (const x of ev.alvos.length > 1 ? outros.slice(0, 1) : outros) this.efeitos.projetil(this.saida(a), this.centro(x), ev.elemento, VIAGEM)
+          this.animar(0.55, (p) => {
+            const k = Math.sin(p * Math.PI)
+            a.figura.y = -k * 12
+            if (braco) braco.rotation = (s > 0 ? -0.75 : 0.35) * k
+          })
+        } else if (a.dados.lado === 'grupo') {
+          this.efeitos.projetil(this.saida(a), this.centro(alvo), 'neutro', VIAGEM)
+          this.animar(0.34, (p) => {
+            const k = Math.sin(p * Math.PI)
+            a.figura.x = k * 14
+            if (braco) braco.rotation = 0.5 * k
+          })
+        } else {
+          // Inimigos recuam, correm até o alvo, batem e voltam.
+          const dx = (alvo.x + 46 - a.x) * (a.altura > 160 ? 0.45 : 0.92)
+          const dy = alvo.y - a.y
+          a.raiz.zIndex = alvo.y + 1
+          this.animar(0.66, (p) => {
+            const k = p < 0.12 ? -p * 0.6 : p < 0.43 ? ((p - 0.12) / 0.31) ** 2 : 1 - ((p - 0.43) / 0.57) ** 0.8
+            a.figura.position.set(dx * k, dy * k - Math.max(0, Math.sin(k * Math.PI)) * 16)
+            a.figura.rotation = p > 0.3 && p < 0.55 ? -0.16 : 0
+          }, () => {
+            a.figura.position.set(0, 0)
+            a.figura.rotation = 0
+            a.raiz.zIndex = a.y
+          })
+        }
+        break
+      }
+      case 'dano': {
+        const a = ator(ev.alvo)
+        a.vida = ev.vida
+        a.escudo = ev.escudo
+        this.desenharBarra(a)
+        if (ev.imune) {
+          this.flutuar(a, 'Imune', '#c9d8d4', 17)
+          break
+        }
+        this.flutuar(a, ev.critico ? `${ev.valor}!` : `${ev.valor}`, a.dados.lado === 'grupo' ? '#ff9d9d' : ev.critico ? '#ffe08a' : '#ffffff', ev.critico ? 30 : 21)
+        const c = this.centro(a)
+        this.efeitos.impacto(c.x, c.y, ev.elemento, ev.critico, a.dados.lado === 'grupo' ? -1 : 1)
+        if (ev.critico) this.tremer(6)
+        this.animar(0.22, (p) => {
+          a.raiz.x = a.x + (this.calmo ? 0 : (a.dados.lado === 'grupo' ? -1 : 1) * Math.sin(p * Math.PI) * 9 + Math.sin(p * Math.PI * 5) * 3 * (1 - p))
+          a.figura.tint = p < 0.6 ? 0xff9a8a : 0xffffff
+        }, () => { a.raiz.x = a.x; a.figura.tint = 0xffffff })
+        break
+      }
+      case 'cura': {
+        const a = ator(ev.alvo)
+        a.vida = ev.vida
+        this.desenharBarra(a)
+        this.flutuar(a, `+${ev.valor}`, '#a9f57e')
+        this.efeitos.clarao(a.x, a.y - a.altura / 2, COR_ELEMENTO.vida, 140, 0.5, 0.45)
+        this.efeitos.graos(a.x, a.y - a.altura * 0.4, 'vida', 8, 0.5)
+        break
+      }
+      case 'escudo': {
+        const a = ator(ev.alvo)
+        a.escudo = ev.escudo
+        this.desenharBarra(a)
+        this.efeitos.anel(a.x, a.y - a.altura / 2, '#bfe6ff', 46)
+        break
+      }
+      case 'descontrole': {
+        const a = ator(ev.autor)
+        this.flutuar(a, 'Descontrole!', COR_ELEMENTO.sombra, 19)
+        this.efeitos.impacto(a.x, a.y - a.altura / 2, 'sombra', true, 1)
+        this.tremer(4)
+        break
+      }
+      case 'queda':
+        this.derrubar(ator(ev.alvo))
+        break
+      case 'fim': {
+        this.anunciar(ev.vitoria ? 'Vitória!' : 'O grupo caiu', ev.vitoria ? '#ffe08a' : '#ff9d9d', 1.2)
+        const fim = this.aoTerminar
+        this.aoTerminar = null
+        fim?.()
+      }
+    }
+  }
+
+  private tick = () => {
+    // Teto de 0,1 s: ao voltar para a aba, a luta continua de onde parou.
+    const dt = Math.min(0.1, this.app.ticker.deltaMS / 1000) * this.velocidade
+    this.tempoTotal += dt
+    this.relogio += dt
+    while (this.fila.length && this.fila[0]!.t <= this.relogio) this.executar(this.fila.shift()!.ev)
+
+    const ativas = this.animacoes
+    this.animacoes = []
+    for (const an of ativas) {
+      const p = Math.min(1, (this.tempoTotal - an.inicio) / an.dura)
+      an.passo(p)
+      if (p >= 1) an.fim?.()
+      else this.animacoes.push(an)
+    }
+
+    const t = this.tempoTotal
+    if (!this.calmo) {
+      this.tochas.forEach(({ quadro, halo }, i) => {
+        quadro(t + i * 3)
+        halo.alpha = 0.46 + Math.sin(t * 7 + i * 2) * 0.05 + Math.sin(t * 13 + i) * 0.03
+      })
+      for (const a of this.atores.values()) {
+        if (a.vida <= 0) continue
+        a.desenho.quadro?.(t + a.fase)
+        a.figura.scale.y = 1 + Math.sin(t * 2.6 + a.fase) * 0.014
+        if (a.luz) a.luz.alpha = (a.altura > 160 ? 0.3 : 0.55) + Math.sin(t * 4 + a.fase) * 0.08
+      }
+      for (const m of this.poeira) {
+        const y = this.altura - ((m.v * t + m.y) % this.altura)
+        m.s.position.set(m.x + Math.sin(t * 0.6 + m.y) * 16, y)
+      }
+    }
+    this.tremor = this.tremor < 0.3 ? 0 : this.tremor * Math.exp(-dt * 9)
+    this.mundo.position.set(this.origem.x + (Math.random() - 0.5) * this.tremor, this.origem.y + (Math.random() - 0.5) * this.tremor)
+
+    this.desenharAura(t)
+    this.pixel?.desenhar(this.app.renderer, this.mundo)
+  }
+
+  private desenharAura(t: number) {
+    this.aura.clear()
+    if (this.corAura) {
+      const pulso = this.calmo ? 0 : Math.sin(t * 2) * 0.05
+      const [x, y, w] = [this.centroAura, this.chao + 92, Math.min(215, this.largura * 0.23)]
+      this.aura.ellipse(x, y, w, 48).fill({ color: this.corAura, alpha: 0.13 + pulso }).stroke({ width: 3, color: this.corAura, alpha: 0.65 + pulso })
+    }
+  }
+}

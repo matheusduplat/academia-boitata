@@ -1,0 +1,46 @@
+import { MATERIAS } from './alunos.ts'
+import { FEITICOS } from './feiticos.ts'
+import type { EstadoJogo } from './jogo.ts'
+import type { Runa } from './tipos.ts'
+
+export interface Meta {
+  id: string
+  titulo: string
+  /** Onde o jogador resolve esta meta. */
+  onde: 'batalha' | 'alunos' | 'escola'
+  alvo: number
+  atual: (e: EstadoJogo) => number
+  premio: { ouro: number; runa?: Runa }
+}
+
+const maiorNivel = (e: EstadoJogo) => Math.max(...e.alunos.map((a) => a.nivel))
+
+export const METAS: readonly Meta[] = [
+  { id: 'andar-3', titulo: 'Vença o andar 3', onde: 'batalha', alvo: 3, atual: (e) => e.maiorAndar, premio: { ouro: 30, runa: 'agua' } },
+  { id: 'feiticos-5', titulo: 'Descubra 5 feitiços trocando runas', onde: 'alunos', alvo: 5, atual: (e) => e.descobertos.length, premio: { ouro: 40, runa: 'vento' } },
+  { id: 'andar-5', titulo: 'Vença o Zelador no andar 5', onde: 'batalha', alvo: 5, atual: (e) => e.maiorAndar, premio: { ouro: 60, runa: 'fogo' } },
+  { id: 'quarto-aluno', titulo: 'Matricule o quarto aluno', onde: 'escola', alvo: 4, atual: (e) => e.alunos.length, premio: { ouro: 50, runa: 'vida' } },
+  { id: 'nivel-6', titulo: 'Leve um aluno ao nível 6', onde: 'alunos', alvo: 6, atual: maiorNivel, premio: { ouro: 80, runa: 'agua' } },
+  { id: 'andar-9', titulo: 'Vença o andar 9', onde: 'batalha', alvo: 9, atual: (e) => e.maiorAndar, premio: { ouro: 100, runa: 'vento' } },
+  { id: 'boitata', titulo: 'Vença o Boitatá', onde: 'batalha', alvo: 10, atual: (e) => e.maiorAndar, premio: { ouro: 200, runa: 'sombra' } },
+  { id: 'mestre', titulo: 'Forme o primeiro Mestre', onde: 'alunos', alvo: 1, atual: (e) => e.alunos.filter((a) => a.mestre).length, premio: { ouro: 200, runa: 'sombra' } },
+  { id: 'feiticos-15', titulo: 'Descubra 15 feitiços', onde: 'alunos', alvo: 15, atual: (e) => e.descobertos.length, premio: { ouro: 250, runa: 'sombra' } },
+  { id: 'tres-mestres', titulo: 'Forme um Mestre de cada matéria', onde: 'alunos', alvo: 3, atual: (e) => MATERIAS.filter((m) => e.alunos.some((a) => a.mestre && a.materia === m)).length, premio: { ouro: 400 } },
+  { id: 'feiticos-todos', titulo: 'Complete o grimório', onde: 'alunos', alvo: FEITICOS.length, atual: (e) => e.descobertos.length, premio: { ouro: 600 } },
+]
+
+export const metaCumprida = (e: EstadoJogo, m: Meta) => m.atual(e) >= m.alvo
+
+/** A meta em destaque: primeiro as que já podem ser recebidas, depois a próxima da lista. */
+export function metaAtual(e: EstadoJogo): Meta | null {
+  const abertas = METAS.filter((m) => !e.metas.includes(m.id))
+  return abertas.find((m) => metaCumprida(e, m)) ?? abertas[0] ?? null
+}
+
+export function receberMeta(e: EstadoJogo, id: string): EstadoJogo {
+  const m = METAS.find((x) => x.id === id)
+  if (!m || e.metas.includes(id) || !metaCumprida(e, m)) return e
+  const runas = { ...e.runas }
+  if (m.premio.runa) runas[m.premio.runa]++
+  return { ...e, runas, ouro: e.ouro + m.premio.ouro, metas: [...e.metas, id] }
+}
