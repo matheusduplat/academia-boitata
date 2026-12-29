@@ -1,7 +1,6 @@
 import { batalhaDaExpedicao, batalhaDaProva, grupoAtual, NOME_RUNA, RUINA, vidaMaximaDe, type Lutador } from '@boitata/combate'
 import { Application } from 'pixi.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { COR_ELEMENTO, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
 import { CenaBatalha } from '@/utility/cena/CenaBatalha'
@@ -11,7 +10,7 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
   const alvo = useRef<HTMLDivElement>(null)
   const [cena, setCena] = useState<CenaBatalha | null>(null)
   const [erro, setErro] = useState(false)
-  const { jogo, velocidade, aba, andarEscolhido, definir } = useJogo()
+  const { jogo, aba, andarEscolhido, definir } = useJogo()
   const { expedicao, prova } = jogo
   const naEscola = !expedicao && !prova
   const corrupcao = Math.round(expedicao?.corrupcao ?? 0)
@@ -86,10 +85,6 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
     if (cena && parados) cena.descansar(parados)
   }, [cena, parados])
 
-  useEffect(() => {
-    if (cena) cena.velocidade = velocidade
-  }, [cena, velocidade])
-
   return (
     <section className="moldura relative overflow-hidden" aria-label="Batalha">
       <div ref={alvo} className={cn('relative w-full', aba === 'batalha' ? 'h-[222px] sm:h-[360px]' : 'h-[180px] sm:h-[250px]')} role="img" aria-label={lutando ? 'Seu grupo está lutando' : 'Seu grupo está parado no porão'}>
@@ -111,7 +106,6 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
             </div>
           )}
         </div>
-        <Button variant="secondary" className="pointer-events-auto h-10 min-w-11 text-base" aria-label={`Velocidade ${velocidade}x; trocar`} onClick={() => definir({ velocidade: velocidade === 1 ? 2 : 1 })}>{velocidade}x</Button>
       </div>
     </section>
   )

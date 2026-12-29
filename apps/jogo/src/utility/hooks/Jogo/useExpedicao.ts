@@ -5,7 +5,7 @@ import { useJogo } from './useJogo'
 
 /** Liga o fim da animação às regras do jogo e executa as táticas automáticas. */
 export function useExpedicao() {
-  const { jogo, velocidade, andarEscolhido, recuarDepois, aplicar, definir } = useJogo()
+  const { jogo, andarEscolhido, recuarDepois, aplicar, definir } = useJogo()
   const { expedicao, relatorio, taticas } = jogo
 
   const terminouLuta = useCallback(() => {
@@ -27,9 +27,9 @@ export function useExpedicao() {
     }
     const decisao = decisaoAutomatica(useJogo.getState().jogo)
     if (!decisao) return
-    const espera = setTimeout(() => aplicar(decisao === 'avancar' ? avancar : recuar), 900 / velocidade)
+    const espera = setTimeout(() => aplicar(decisao === 'avancar' ? avancar : recuar), 900)
     return () => clearTimeout(espera)
-  }, [expedicao, recuarDepois, taticas, velocidade, aplicar])
+  }, [expedicao, recuarDepois, taticas, aplicar])
 
   useEffect(() => {
     if (!expedicao && recuarDepois) definir({ recuarDepois: false })
@@ -42,9 +42,9 @@ export function useExpedicao() {
 
   useEffect(() => {
     if (!relatorio || !taticas.repetirExpedicao || expedicao) return
-    const espera = setTimeout(() => aplicar((e) => iniciarExpedicao(e, andarEscolhido ?? andarParaRepetir(e))), 3000 / velocidade)
+    const espera = setTimeout(() => aplicar((e) => iniciarExpedicao(e, andarEscolhido ?? andarParaRepetir(e))), 3000)
     return () => clearTimeout(espera)
-  }, [relatorio, taticas.repetirExpedicao, expedicao, andarEscolhido, velocidade, aplicar])
+  }, [relatorio, taticas.repetirExpedicao, expedicao, andarEscolhido, aplicar])
 
   return { terminouLuta }
 }

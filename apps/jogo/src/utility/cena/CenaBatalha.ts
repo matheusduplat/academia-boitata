@@ -69,7 +69,6 @@ export class CenaBatalha {
   aoMudarVida: ((id: string, fracao: number) => void) | null = null
   private readonly altura = 360
   private readonly chao = 214
-  velocidade = 1
   private readonly calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   constructor(private app: Application) {
@@ -540,7 +539,7 @@ export class CenaBatalha {
 
   private tick = () => {
     // Teto de 0,1 s: ao voltar para a aba, a luta continua de onde parou.
-    const dt = Math.min(0.1, this.app.ticker.deltaMS / 1000) * this.velocidade
+    const dt = Math.min(0.1, this.app.ticker.deltaMS / 1000)
     this.tempoTotal += dt
     this.relogio += dt
     while (this.fila.length && this.fila[0]!.t <= this.relogio) this.executar(this.fila.shift()!.ev)
