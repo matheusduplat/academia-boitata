@@ -25,6 +25,8 @@ interface Animacao { inicio: number; dura: number; passo: (p: number) => void; f
 
 /** Intervalo entre a ação e o impacto, para dar tempo de o golpe chegar. */
 const VIAGEM = 0.28
+/** Quem bate de perto começa a andar antes, para chegar bem na hora do golpe. */
+const CAMINHADA = 0.55
 
 /** Só exibe: recebe a lista de eventos pronta e a anima. Nenhuma regra do jogo mora aqui. */
 export class CenaBatalha {
@@ -44,7 +46,7 @@ export class CenaBatalha {
   private atores = new Map<string, Ator>()
   private animacoes: Animacao[] = []
   private tochas: { quadro: (t: number) => void; halo: Sprite }[] = []
-  private fila: { t: number; ev: Evento }[] = []
+  private fila: { t: number; ev: Evento; andar?: boolean }[] = []
   private relogio = 0
   private tempoTotal = 0
   private corAura: string | null = null
@@ -178,6 +180,7 @@ export class CenaBatalha {
     if (!this.calmo) this.entrarEmCena()
     this.fila = r.eventos
       .map((ev) => ({ ev, t: ev.tipo === 'acao' || ev.tipo === 'aura' ? ev.t : ev.t + (ev.tipo === 'fim' ? 1.1 : VIAGEM) }))
+      .concat(r.eventos.filter((ev) => ev.tipo === 'acao' && !ev.feitico).map((ev) => ({ ev, t: ev.t - CAMINHADA, andar: true })) as never)
       .sort((a, b) => a.t - b.t)
     this.aoTerminar = aoTerminar
   }
@@ -187,9 +190,12 @@ export class CenaBatalha {
     for (const a of this.atores.values()) {
       const grupo = a.dados.lado === 'grupo'
       if (!grupo) a.raiz.alpha = 0
-      this.animar(0.55, (p) => {
-        const k = 1 - (1 - p) ** 3
-        if (grupo) a.raiz.x = a.x - 130 * (1 - k)
+      this.animar(0.95, (p) => {
+        const k = 1 - (1 - p) ** 1.7
+        if (grupo) {
+          a.raiz.x = a.x - 170 * (1 - k)
+          a.desenho.passo?.(p * Math.PI * 5, p < 1 ? Math.min(1, (1 - p) * 2.5) : 0)
+        }
         else a.raiz.alpha = k
       })
     }
@@ -276,7 +282,7 @@ export class CenaBatalha {
     const t = new Text({ text: texto, style: { fontFamily: 'Figtree Variable, sans-serif', fontSize: tamanho, fontWeight: '800', fill: cor, stroke: { color: '#0a1d22', width: 5 } }, resolution: 2 })
     t.anchor.set(0.5)
     // O nome do feitiço sobe acima da barra de vida, para não cobrir o rosto.
-    const x = Math.max(t.width / 2 + 6, Math.min(this.largura - t.width / 2 - 6, a.x + (titulo ? 0 : (Math.random() - 0.5) * 34)))
+    const x = Math.max(t.width / 2 + 6, Math.min(this.largura - t.width / 2 - 6, a.x + a.figura.x + (titulo ? 0 : (Math.random() - 0.5) * 34)))
     const y = Math.max(titulo ? 62 : 40, a.y - a.altura - (titulo ? 30 : -a.altura * 0.25))
     t.position.set(x, y)
     this.textos.addChild(t)
@@ -287,11 +293,11 @@ export class CenaBatalha {
   }
 
   private centro(a: Ator) {
-    return { x: a.x + (a.altura > 160 ? -24 : 0), y: a.y - a.altura * 0.5 }
+    return { x: a.x + a.figura.x + (a.altura > 160 ? -24 : 0), y: a.y + a.figura.y - a.altura * 0.5 }
   }
 
   private saida(a: Ator) {
-    return { x: a.x + a.desenho.ponta.x, y: a.y + a.desenho.ponta.y }
+    return { x: a.x + a.figura.x + a.desenho.ponta.x, y: a.y + a.figura.y + a.desenho.ponta.y }
   }
 
   private tremer(forca: number) {
@@ -318,6 +324,45 @@ export class CenaBatalha {
     else this.animar(0.5, passo, () => { if (a.dados.lado === 'inimigos') a.raiz.visible = a.nome.visible = false })
   }
 
+  /** Vai até o alvo, golpeia e volta para o lugar. */
+  private investir(a: Ator, alvo: Ator) {
+    if (a.vida <= 0) return
+    const s = a.dados.lado === 'grupo' ? 1 : -1
+    const { braco, passo } = a.desenho
+    const grande = a.altura > 170
+    const dx = (alvo.x - s * (alvo.desenho.raio + a.desenho.raio + 4) - a.x) * (grande && s < 0 ? 0.6 : 1)
+    const dy = alvo.y - a.y
+    const total = CAMINHADA + VIAGEM + 0.12 + CAMINHADA
+    const chega = CAMINHADA / total
+    const sai = (CAMINHADA + VIAGEM + 0.12) / total
+    const passadas = Math.max(2, Math.round(Math.abs(dx) / 62)) * Math.PI
+    a.raiz.zIndex = Math.max(a.y, alvo.y) + 1
+    this.animar(total, (p) => {
+      // Quem cai no caminho fica onde caiu.
+      if (a.vida <= 0) return
+      const ida = Math.min(1, p / chega)
+      const volta = Math.max(0, (p - sai) / (1 - sai))
+      const k = ida < 1 ? ida * ida * (3 - 2 * ida) : 1 - volta * volta * (3 - 2 * volta)
+      const andando = ida < 1 ? Math.sin(ida * Math.PI) : volta > 0 ? Math.sin(volta * Math.PI) : 0
+      a.figura.position.set(dx * k, dy * k)
+      a.figura.scale.x = volta > 0 && volta < 1 && passo ? -1 : 1
+      passo?.((ida + volta) * passadas, Math.min(1, andando * 1.6))
+      const g = Math.max(0, Math.min(1, (p - chega) / (sai - chega)))
+      // Arma para trás enquanto chega, golpe rápido e volta.
+      const golpe = ida < 1 ? -0.5 * ida : g < 0.35 ? -0.5 - g * 1.4 : g < 0.7 ? -0.99 + ((g - 0.35) / 0.35) * 2.3 : 1.31 * (1 - (g - 0.7) / 0.3)
+      if (braco) braco.rotation = golpe * (s > 0 ? 1 : -1) * (grande && s < 0 ? 0.5 : 1)
+      a.figura.rotation = g > 0.35 && g < 0.75 ? s * 0.12 : 0
+    }, () => {
+      if (a.vida <= 0) return
+      a.figura.position.set(0, 0)
+      a.figura.rotation = 0
+      a.figura.scale.x = 1
+      passo?.(0, 0)
+      if (braco) braco.rotation = 0
+      a.raiz.zIndex = a.y
+    })
+  }
+
   private executar(ev: Evento) {
     const ator = (id: string) => this.atores.get(id)!
     switch (ev.tipo) {
@@ -327,7 +372,6 @@ export class CenaBatalha {
       case 'acao': {
         const a = ator(ev.autor)
         const s = a.dados.lado === 'grupo' ? 1 : -1
-        const alvo = ator(ev.alvos[0]!)
         const braco = a.desenho.braco
         if (ev.feitico) {
           this.flutuar(a, ev.nome, COR_ELEMENTO[ev.elemento], 16, true)
@@ -345,27 +389,6 @@ export class CenaBatalha {
             const k = Math.sin(p * Math.PI)
             a.figura.y = -k * 12
             if (braco) braco.rotation = (s > 0 ? -0.75 : 0.35) * k
-          })
-        } else if (a.dados.lado === 'grupo') {
-          this.efeitos.projetil(this.saida(a), this.centro(alvo), 'neutro', VIAGEM)
-          this.animar(0.34, (p) => {
-            const k = Math.sin(p * Math.PI)
-            a.figura.x = k * 14
-            if (braco) braco.rotation = 0.5 * k
-          })
-        } else {
-          // Inimigos recuam, correm até o alvo, batem e voltam.
-          const dx = (alvo.x + 46 - a.x) * (a.altura > 160 ? 0.45 : 0.92)
-          const dy = alvo.y - a.y
-          a.raiz.zIndex = alvo.y + 1
-          this.animar(0.66, (p) => {
-            const k = p < 0.12 ? -p * 0.6 : p < 0.43 ? ((p - 0.12) / 0.31) ** 2 : 1 - ((p - 0.43) / 0.57) ** 0.8
-            a.figura.position.set(dx * k, dy * k - Math.max(0, Math.sin(k * Math.PI)) * 16)
-            a.figura.rotation = p > 0.3 && p < 0.55 ? -0.16 : 0
-          }, () => {
-            a.figura.position.set(0, 0)
-            a.figura.rotation = 0
-            a.raiz.zIndex = a.y
           })
         }
         break
@@ -417,6 +440,13 @@ export class CenaBatalha {
         break
       case 'fim': {
         this.anunciar(ev.vitoria ? 'Vitória!' : 'O grupo caiu', ev.vitoria ? '#ffe08a' : '#ff9d9d', 1.2)
+        if (ev.vitoria && !this.calmo) for (const a of this.atores.values()) {
+          if (a.dados.lado !== 'grupo' || a.vida <= 0) continue
+          this.animar(0.9, (p) => {
+            a.figura.y = -Math.abs(Math.sin(p * Math.PI * 2)) * 16
+            if (a.desenho.braco) a.desenho.braco.rotation = -Math.sin(p * Math.PI) * 0.7
+          })
+        }
         const fim = this.aoTerminar
         this.aoTerminar = null
         fim?.()
@@ -429,7 +459,11 @@ export class CenaBatalha {
     const dt = Math.min(0.1, this.app.ticker.deltaMS / 1000) * this.velocidade
     this.tempoTotal += dt
     this.relogio += dt
-    while (this.fila.length && this.fila[0]!.t <= this.relogio) this.executar(this.fila.shift()!.ev)
+    while (this.fila.length && this.fila[0]!.t <= this.relogio) {
+      const { ev, andar } = this.fila.shift()!
+      if (andar && ev.tipo === 'acao') this.investir(this.atores.get(ev.autor)!, this.atores.get(ev.alvos[0]!)!)
+      else this.executar(ev)
+    }
 
     const ativas = this.animacoes
     this.animacoes = []
@@ -460,6 +494,12 @@ export class CenaBatalha {
     this.tremor = this.tremor < 0.3 ? 0 : this.tremor * Math.exp(-dt * 9)
     this.mundo.position.set(this.origem.x + (Math.random() - 0.5) * this.tremor, this.origem.y + (Math.random() - 0.5) * this.tremor)
 
+    // Barra, escudo e nome acompanham quem anda.
+    for (const a of this.atores.values()) {
+      a.barra.position.copyFrom(a.figura.position)
+      a.bolha.position.copyFrom(a.figura.position)
+      a.nome.position.set(a.raiz.x + a.figura.x, a.y + a.figura.y + 9)
+    }
     this.desenharAura(t)
     this.pixel?.desenhar(this.app.renderer, this.mundo)
   }

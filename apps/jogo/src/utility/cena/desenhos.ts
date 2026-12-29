@@ -1,139 +1,245 @@
 import type { EspecieInimigo, Materia } from '@boitata/combate'
-import { Container, Graphics } from 'pixi.js'
-import { aparencia, COR_MATERIA } from '@/utility/enumsAndObject/visual'
+import { Container, FillGradient, Graphics } from 'pixi.js'
+import { aparencia, COR_MATERIA, TRAJE } from '@/utility/enumsAndObject/visual'
 
 export interface Figura {
   raiz: Container
   altura: number
+  /** Meia largura, para saber onde parar ao chegar perto. */
+  raio: number
   /** De onde saem os feitiços e onde fica o brilho. */
   ponta: { x: number; y: number }
-  /** Parte que se ergue ao lançar um feitiço. */
+  /** Parte que golpeia ou se ergue ao lançar um feitiço. */
   braco?: Container
   /** Movimento próprio da figura, chamado a cada quadro. */
   quadro?: (t: number) => void
+  /** Passada: `fase` em radianos e `forca` de 0 (parado) a 1. */
+  passo?: (fase: number, forca: number) => void
 }
 
 const TINTA = '#150f1c'
 const traco = (width = 2.6) => ({ width, color: TINTA, join: 'round', cap: 'round' }) as const
-const sombra = (g: Graphics, r: number) => g.ellipse(0, 0, r, r * 0.2).fill({ color: 0x000000, alpha: 0.38 })
+const sombra = (r: number, x = 0) => new Graphics().ellipse(x, 0, r, r * 0.2).fill({ color: 0x000000, alpha: 0.38 })
 
-function montar(partes: Container[], escala: number, altura: number, ponta: { x: number; y: number }, extra: Partial<Figura> = {}): Figura {
+const degrades = new Map<string, FillGradient>()
+/** Degradê vertical, guardado para não recriar a mesma textura a cada figura. */
+function grad(topo: string, base: string) {
+  const chave = topo + base
+  let g = degrades.get(chave)
+  if (!g) {
+    g = new FillGradient({ type: 'linear', start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, textureSpace: 'local', colorStops: [{ offset: 0, color: topo }, { offset: 1, color: base }] })
+    degrades.set(chave, g)
+  }
+  return g
+}
+
+function montar(partes: Container[], escala: number, altura: number, raio: number, ponta: { x: number; y: number }, extra: Partial<Figura> = {}): Figura {
   const raiz = new Container()
   const dentro = new Container({ scale: escala })
   dentro.addChild(...partes)
   raiz.addChild(dentro)
-  return { raiz, altura: altura * escala, ponta: { x: ponta.x * escala, y: ponta.y * escala }, ...extra }
+  return { raiz, altura: altura * escala, raio: raio * escala, ponta: { x: ponta.x * escala, y: ponta.y * escala }, ...extra }
 }
+
+const membro = (g: Graphics, pontos: readonly number[], w: number, cor: string) => {
+  for (const [largura, c] of [[w + 5, TINTA], [w, cor]] as const) {
+    g.moveTo(pontos[0]!, pontos[1]!)
+    for (let i = 2; i < pontos.length; i += 2) g.lineTo(pontos[i]!, pontos[i + 1]!)
+    g.stroke({ width: largura, color: c, cap: 'round', join: 'round' })
+  }
+  return g
+}
+
+/** Perna presa ao quadril; `lado` é 1 para quem olha à direita e -1 à esquerda. */
+function perna(x: number, y: number, comprimento: number, w: number, calca: string, bota: string, lado: number) {
+  const g = new Graphics({ position: { x, y } })
+  membro(g, [0, 0, 0, comprimento - 6], w, calca)
+  g.moveTo(-w * 0.75, comprimento - 12).lineTo(w * 0.75, comprimento - 12).lineTo(w * 0.8, comprimento - 6)
+  if (lado > 0) g.quadraticCurveTo(w * 1.9, comprimento - 5, w * 1.75, comprimento).lineTo(-w * 0.85, comprimento)
+  else g.lineTo(w * 0.85, comprimento).lineTo(-w * 1.75, comprimento).quadraticCurveTo(-w * 1.9, comprimento - 5, -w * 0.8, comprimento - 6)
+  g.closePath().fill(bota).stroke(traco(2.2))
+  return g
+}
+
+const pernadas = (a: Container, b: Container, resto?: (fase: number, forca: number) => void) => (fase: number, forca: number) => {
+  a.rotation = Math.sin(fase) * 0.7 * forca
+  b.rotation = -Math.sin(fase) * 0.7 * forca
+  resto?.(fase, forca)
+}
+
+const chama = (g: Graphics, x: number, y: number, h: number, vento: number, cor: string) =>
+  g.moveTo(x - h * 0.32, y).quadraticCurveTo(x - h * 0.36, y - h * 0.5, x + vento, y - h).quadraticCurveTo(x + h * 0.4, y - h * 0.45, x + h * 0.32, y).quadraticCurveTo(x, y + h * 0.16, x - h * 0.32, y).fill(cor)
 
 // ── Alunos ───────────────────────────────────────────────────────────────────
 
-function cabelo(g: Graphics, cor: string, estilo: number, atras: boolean) {
-  if (atras) {
-    if (estilo === 0) g.moveTo(-16, -78).quadraticCurveTo(-26, -56, -19, -40).quadraticCurveTo(-8, -36, 2, -46).lineTo(8, -84).closePath()
-    else if (estilo === 1) for (const [x, y, r] of [[-15, -72, 10], [-13, -86, 11], [0, -93, 12], [13, -88, 10], [-8, -62, 8]] as const) g.circle(x, y, r)
-    else if (estilo === 2) g.moveTo(-17, -66).quadraticCurveTo(-22, -92, 2, -93).lineTo(4, -70).closePath()
-    else g.moveTo(-14, -80).quadraticCurveTo(-28, -64, -20, -48).quadraticCurveTo(-25, -40, -18, -32).quadraticCurveTo(-11, -40, -13, -50).lineTo(0, -80).closePath()
-    g.fill(cor).stroke(traco())
-    if (estilo === 1) for (const [x, y, r] of [[-14, -73, 9], [-12, -85, 10], [0, -91, 11], [11, -86, 9]] as const) g.circle(x, y, r).fill(cor)
+function cabeloAtras(g: Graphics, cor: string, claro: string, estilo: number) {
+  const c = grad(claro, cor)
+  if (estilo === 1) {
+    for (const [x, y, r] of [[-17, -78, 11], [-15, -92, 12], [-3, -101, 13], [12, -97, 11], [-13, -66, 9]] as const) g.circle(x, y, r + 1.4)
+    g.fill(TINTA)
+    for (const [x, y, r] of [[-17, -78, 10], [-15, -92, 11], [-3, -101, 12], [12, -97, 10], [-13, -66, 8]] as const) g.circle(x, y, r)
+    g.fill(cor)
     return
   }
+  if (estilo === 0) g.moveTo(-14, -92).quadraticCurveTo(-32, -72, -25, -46).quadraticCurveTo(-26, -36, -18, -34).quadraticCurveTo(-16, -40, -13, -38).quadraticCurveTo(-8, -34, -2, -44).lineTo(6, -92).closePath()
+  else if (estilo === 2) g.moveTo(-18, -70).quadraticCurveTo(-25, -86, -19, -96).lineTo(-23, -101).quadraticCurveTo(-12, -106, 0, -104).lineTo(2, -74).quadraticCurveTo(-8, -62, -15, -60).closePath()
+  else g.moveTo(-14, -88).quadraticCurveTo(-24, -80, -21, -70).quadraticCurveTo(-29, -64, -22, -56).quadraticCurveTo(-29, -49, -21, -42).quadraticCurveTo(-24, -34, -16, -28).quadraticCurveTo(-11, -36, -14, -42).quadraticCurveTo(-7, -49, -13, -56).quadraticCurveTo(-6, -64, -10, -72).lineTo(0, -88).closePath()
+  g.fill(c).stroke(traco())
+  if (estilo === 3) g.roundRect(-22, -40, 9, 5, 2).fill('#ffd76a').stroke(traco(1.6))
+}
+
+function cabeloFrente(g: Graphics, cor: string, claro: string, estilo: number) {
   if (estilo === 1) {
-    for (const [x, y, r] of [[-9, -85, 8], [2, -88, 9], [12, -84, 7]] as const) g.circle(x, y, r)
+    for (const [x, y, r] of [[-9, -94, 9], [3, -97, 10], [14, -92, 8]] as const) g.circle(x, y, r)
     g.fill(cor)
-  } else {
-    g.moveTo(-17, -66).quadraticCurveTo(-21, -92, 2, -92).quadraticCurveTo(20, -92, 19, -76)
-    if (estilo === 2) g.quadraticCurveTo(8, -84, -6, -80).quadraticCurveTo(-12, -76, -11, -66)
-    else g.quadraticCurveTo(12, -78, 6, -84).quadraticCurveTo(-2, -76, -11, -74).lineTo(-12, -62)
-    g.closePath().fill(cor).stroke(traco(2))
+    for (const [x, y] of [[-8, -98], [4, -102], [14, -96], [-16, -86]] as const) g.moveTo(x - 4, y).arc(x, y, 4, Math.PI, Math.PI * 1.7).stroke({ width: 2, color: claro, cap: 'round' })
+    return
   }
-  g.moveTo(-8, -88).quadraticCurveTo(0, -92, 8, -88).stroke({ width: 2.5, color: '#ffffff', alpha: 0.16, cap: 'round' })
+  g.moveTo(-18, -72).quadraticCurveTo(-24, -103, 2, -103).quadraticCurveTo(24, -102, 21, -82)
+  if (estilo === 0) g.quadraticCurveTo(17, -84, 14, -91).quadraticCurveTo(8, -82, -4, -82).quadraticCurveTo(-11, -80, -12, -66).closePath()
+  else if (estilo === 2) g.lineTo(15, -88).lineTo(12, -81).lineTo(5, -89).lineTo(0, -81).lineTo(-6, -88).lineTo(-9, -78).lineTo(-13, -68).closePath()
+  else g.quadraticCurveTo(10, -92, 2, -92).quadraticCurveTo(-8, -88, -12, -68).closePath()
+  g.fill(grad(claro, cor)).stroke(traco(2.2))
+  g.moveTo(-9, -97).quadraticCurveTo(1, -101, 11, -96).stroke({ width: 2.6, color: '#ffffff', alpha: 0.22, cap: 'round' })
 }
 
 /** A base fica em y = 0 e a figura olha para a direita. */
 export function desenharAluno(materia: Materia, id: string, nome: string, mestre: boolean): Figura {
-  const { pele, cabelo: corCabelo, penteado } = aparencia(id, nome)
+  const { pele, cabelo, mecha, penteado } = aparencia(id, nome)
   const cor = COR_MATERIA[materia]
-  const barra = mestre ? '#ffd76a' : cor
+  const [claro, escuro, calca] = TRAJE[materia]
+  const metal = mestre ? '#ffd76a' : '#d9e3e6'
 
-  const chao = sombra(new Graphics(), 28)
+  const pernaT = perna(-6, -27, 27, 9, calca, '#3b2418', 1)
+  const pernaF = perna(7, -27, 27, 9, calca, '#5a3826', 1)
+  pernaT.tint = 0xb9b9c8
 
-  const costas = new Container()
-  const capa = new Graphics().moveTo(-6, -56).quadraticCurveTo(-32, -34, -33, -5).quadraticCurveTo(-22, -1, -12, -4).lineTo(4, -54).closePath().fill(cor).stroke(traco())
-  capa.moveTo(-8, -50).quadraticCurveTo(-25, -30, -26, -6).lineTo(-12, -5).lineTo(2, -50).closePath().fill({ color: '#000000', alpha: 0.28 })
+  const capa = new Graphics({ position: { x: -4, y: -60 } })
+  capa.moveTo(-3, 0).quadraticCurveTo(-24, 20, -27, 50).lineTo(-20, 47).lineTo(-15, 53).lineTo(-9, 47).lineTo(-3, 50).lineTo(8, 2).closePath().fill(grad(cor, escuro)).stroke(traco())
+  capa.moveTo(-7, 10).quadraticCurveTo(-18, 26, -19, 44).moveTo(-1, 12).quadraticCurveTo(-9, 28, -9, 42).stroke({ width: 2, color: TINTA, alpha: 0.35, cap: 'round' })
 
-  const corpo = new Graphics()
-  corpo.ellipse(-7, -2, 8, 5).ellipse(10, -2, 9, 5).fill('#4a3022').stroke(traco(2))
-  corpo.moveTo(-20, -6).quadraticCurveTo(-18, -40, -9, -56).lineTo(11, -56).quadraticCurveTo(20, -38, 23, -6).quadraticCurveTo(2, 2, -20, -6).fill('#34507f').stroke(traco())
-  corpo.moveTo(5, -55).lineTo(11, -55).quadraticCurveTo(19, -38, 22, -7).quadraticCurveTo(16, -4, 8, -3).quadraticCurveTo(11, -32, 5, -55).fill('#4a6ca6')
-  corpo.moveTo(-17, -8).quadraticCurveTo(-15, -30, -10, -44).moveTo(-6, -5).lineTo(-4, -26).stroke({ width: 2, color: '#22365c', cap: 'round' })
-  corpo.moveTo(-20, -9).quadraticCurveTo(2, -1, 23, -9).stroke({ width: 4, color: barra, cap: 'round' })
-  corpo.moveTo(-15, -33).quadraticCurveTo(2, -26, 18, -34).lineTo(19, -28).quadraticCurveTo(2, -19, -16, -27).closePath().fill('#5b3a26').stroke(traco(1.8))
-  corpo.roundRect(1, -32, 8, 8, 2).fill('#ffd76a').stroke(traco(1.5))
-  corpo.moveTo(-10, -56).lineTo(3, -42).lineTo(13, -56).closePath().fill(cor).stroke(traco(1.8))
-
-  // A cabeça gira pelo pescoço.
-  const cabeca = new Container({ pivot: { x: 1, y: -56 }, position: { x: 1, y: -56 } })
-  const nuca = new Graphics()
-  cabelo(nuca, corCabelo, penteado, true)
-  const rosto = new Graphics()
-  rosto.roundRect(-4, -62, 10, 9, 3).fill(pele).circle(-13, -70, 5).fill(pele).stroke(traco(2))
-  rosto.moveTo(-14, -74).quadraticCurveTo(-13, -90, 3, -90).quadraticCurveTo(19, -89, 19, -72).quadraticCurveTo(18, -56, 3, -55).quadraticCurveTo(-13, -56, -14, -74).fill(pele).stroke(traco())
-  rosto.moveTo(-12, -68).quadraticCurveTo(-9, -57, 3, -56).quadraticCurveTo(-3, -62, -5, -74).closePath().fill({ color: '#000000', alpha: 0.12 })
-  rosto.ellipse(5, -72, 3.4, 5).ellipse(14, -72, 3, 5).fill('#ffffff').ellipse(6, -71.500, 2.4, 4).ellipse(14.800, -71.500, 2.2, 4).fill(TINTA).circle(7, -73.500, 1.1).circle(15.600, -73.500, 1).fill('#ffffff')
-  rosto.moveTo(1, -80).quadraticCurveTo(5, -82, 8, -80).moveTo(12, -80).quadraticCurveTo(15, -82, 17, -80).stroke({ width: 2, color: corCabelo, cap: 'round' })
-  rosto.moveTo(8, -62).quadraticCurveTo(11, -60, 14, -63).stroke({ width: 1.8, color: '#4a1f16', cap: 'round' })
-  rosto.circle(2, -65, 2.6).circle(16, -65, 2).fill({ color: '#ff7a6a', alpha: 0.3 })
-  const frente = new Graphics()
-  if (materia !== 'alquimia') cabelo(frente, corCabelo, penteado, false)
+  const tronco = new Container()
+  const t = new Graphics()
+  // casaco com abas
+  t.moveTo(-12, -60).quadraticCurveTo(-18, -38, -20, -19).lineTo(-11, -14).lineTo(-3, -19).lineTo(4, -14).lineTo(12, -19).lineTo(21, -15).quadraticCurveTo(20, -40, 13, -60).closePath().fill(grad(claro, escuro)).stroke(traco())
+  t.moveTo(8, -58).lineTo(13, -58).quadraticCurveTo(19, -40, 20, -17).lineTo(13, -20).quadraticCurveTo(14, -42, 8, -58).fill({ color: '#ffffff', alpha: 0.16 })
+  t.moveTo(-19, -20).lineTo(-11, -15).lineTo(-3, -20).lineTo(4, -15).lineTo(12, -20).lineTo(20, -16).stroke({ width: 3, color: mestre ? '#ffd76a' : cor, join: 'round' })
+  t.moveTo(4, -54).lineTo(4, -20).stroke({ width: 2, color: TINTA, alpha: 0.5 })
   if (materia === 'runas') {
-    frente.moveTo(-16, -80).quadraticCurveTo(2, -88, 20, -80).lineTo(20, -75).quadraticCurveTo(2, -83, -16, -74).closePath().fill(barra).stroke(traco(1.8))
-    frente.moveTo(9, -87).lineTo(13, -81).lineTo(9, -75).lineTo(5, -81).closePath().fill('#ffffff').stroke(traco(1.5))
-  } else if (materia === 'alquimia') {
-    frente.moveTo(-14, -80).quadraticCurveTo(-13, -106, -25, -112).quadraticCurveTo(4, -118, 19, -82).closePath().fill('#2f7a6a').stroke(traco())
-    frente.moveTo(3, -108).quadraticCurveTo(14, -100, 18, -83).lineTo(8, -82).quadraticCurveTo(10, -98, 3, -108).fill('#46a08a')
-    frente.moveTo(-14, -84).quadraticCurveTo(3, -90, 18, -84).lineTo(19, -79).quadraticCurveTo(3, -85, -15, -78).closePath().fill(barra).stroke(traco(1.6))
-    frente.moveTo(-25, -76).quadraticCurveTo(2, -90, 30, -77).quadraticCurveTo(2, -70, -25, -76).fill('#27665a').stroke(traco())
-  }
-  if (mestre && materia !== 'alquimia') frente.moveTo(-9, -92).lineTo(-9, -103).lineTo(-3, -97).lineTo(2, -106).lineTo(7, -97).lineTo(13, -103).lineTo(13, -92).quadraticCurveTo(2, -96, -9, -92).fill('#ffd76a').stroke(traco(2))
-  cabeca.addChild(nuca, rosto, frente)
-
-  // Braço da frente, com o objeto de cada matéria; gira pelo ombro.
-  const braco = new Container({ position: { x: 11, y: -47 } })
-  const b = new Graphics()
-  const cajado = (g: Graphics, x: number) => g.moveTo(x, 44).lineTo(x + 2, -34).stroke({ width: 7.5, color: TINTA, cap: 'round' }).moveTo(x, 44).lineTo(x + 2, -34).stroke({ width: 4, color: '#8a5a38', cap: 'round' })
-  let ponta = { x: 0, y: 0 }
-  if (materia === 'runas') {
-    const g = cajado(new Graphics(), -34)
-    g.position.set(11, -47)
-    g.roundRect(-41, -50, 18, 18, 4).fill('#8fa3b5').stroke(traco()).moveTo(-32, -47).lineTo(-32, -35).moveTo(-36, -43).lineTo(-32, -47).lineTo(-28, -43).stroke({ width: 2.4, color: cor, cap: 'round' })
-    costas.addChild(g)
-    b.moveTo(0, 0).lineTo(12, 12).stroke({ width: 13, color: TINTA, cap: 'round' }).moveTo(0, 0).lineTo(12, 12).stroke({ width: 8.5, color: '#4a6ca6', cap: 'round' })
-    b.moveTo(3, -8).lineTo(29, -8).quadraticCurveTo(31, 22, 16, 32).quadraticCurveTo(1, 22, 3, -8).fill('#e9efe8').stroke(traco(3))
-    b.moveTo(7, -4).lineTo(25, -4).quadraticCurveTo(26, 18, 16, 26).quadraticCurveTo(6, 18, 7, -4).fill('#2f63b8')
-    b.moveTo(16, 0).lineTo(16, 20).moveTo(10, 7).lineTo(16, 0).lineTo(22, 7).moveTo(11, 14).lineTo(21, 14).stroke({ width: 2.6, color: '#d6ecff', cap: 'round', join: 'round' })
-    ponta = { x: 27, y: -40 }
+    t.moveTo(-9, -57).lineTo(13, -57).quadraticCurveTo(16, -46, 12, -36).lineTo(2, -32).lineTo(-9, -36).closePath().fill(grad('#f1f6f8', '#8d9fb0')).stroke(traco(2))
+    t.moveTo(2, -53).lineTo(2, -39).moveTo(-3, -48).lineTo(2, -53).lineTo(7, -48).stroke({ width: 2.4, color: '#2f7be0', cap: 'round', join: 'round' })
+  } else if (materia === 'elementos') {
+    t.moveTo(-10, -60).lineTo(3, -40).lineTo(13, -60).closePath().fill('#ffe2ba').stroke(traco(1.8))
+    for (const y of [-34, -27]) t.circle(8, y, 1.9).fill('#ffd76a')
+    t.moveTo(-14, -46).quadraticCurveTo(-9, -40, -12, -32).quadraticCurveTo(-17, -36, -14, -46).fill('#ffb347')
   } else {
-    cajado(b, 17)
-    b.moveTo(0, 0).lineTo(14, 12).stroke({ width: 13, color: TINTA, cap: 'round' }).moveTo(0, 0).lineTo(14, 12).stroke({ width: 8.5, color: '#4a6ca6', cap: 'round' })
-    b.circle(18, 13, 5).fill(pele).stroke(traco(2))
-    if (materia === 'elementos') {
-      b.moveTo(10, -32).quadraticCurveTo(6, -46, 13, -50).moveTo(28, -32).quadraticCurveTo(32, -46, 25, -50).stroke({ width: 6, color: TINTA, cap: 'round' }).moveTo(10, -32).quadraticCurveTo(6, -46, 13, -50).moveTo(28, -32).quadraticCurveTo(32, -46, 25, -50).stroke({ width: 3, color: '#ffd76a', cap: 'round' })
-      b.moveTo(19, -60).lineTo(27, -46).lineTo(19, -32).lineTo(11, -46).closePath().fill('#ff7a4c').stroke(traco(2.2)).moveTo(19, -60).lineTo(27, -46).lineTo(19, -46).closePath().fill('#ffc48a')
-      ponta = { x: 30, y: -93 }
-    } else {
-      b.roundRect(15, -56, 9, 10, 2).fill('#cfe6dd').stroke(traco(2)).circle(19.500, -40, 11).fill('#d6f0e4').stroke(traco(2.4))
-      b.moveTo(9.500, -40).quadraticCurveTo(19, -36, 29.500, -41).arc(19.500, -40, 9.500, 0, Math.PI).closePath().fill('#8fe04f').circle(16, -45, 2.5).fill('#ffffff')
-      ponta = { x: 31, y: -87 }
-    }
+    t.moveTo(-8, -55).lineTo(12, -55).lineTo(15, -20).quadraticCurveTo(3, -15, -11, -20).closePath().fill(grad('#c99561', '#7d5232')).stroke(traco(2))
+    t.roundRect(-3, -48, 11, 8, 2).fill('#a37143').stroke(traco(1.4))
+    for (const [x, c] of [[-7, '#ff7ab0'], [2, '#7ad7ff'], [11, '#c6f36a']] as const) t.roundRect(x - 2.6, -36, 5.6, 9, 2).fill(c).stroke(traco(1.5)).rect(x - 1.4, -39, 3.2, 3).fill('#e8d9b8')
   }
+  t.moveTo(-17, -33).quadraticCurveTo(2, -28, 18, -33).stroke({ width: 7.5, color: TINTA }).moveTo(-17, -33).quadraticCurveTo(2, -28, 18, -33).stroke({ width: 4, color: '#6b432b' })
+  t.roundRect(-1, -35, 9, 8, 2).fill('#ffd76a').stroke(traco(1.6))
+  tronco.addChild(t)
+
+  const cabeca = new Container({ pivot: { x: 1, y: -60 }, position: { x: 1, y: -60 } })
+  const atras = new Graphics()
+  cabeloAtras(atras, cabelo, mecha, penteado)
+  const r = new Graphics()
+  r.roundRect(-4, -66, 11, 10, 3).fill(pele).stroke(traco(2)).circle(-15, -77, 5).fill(pele).stroke(traco(2.2)).circle(-15, -77, 2).fill({ color: '#000000', alpha: 0.2 })
+  r.moveTo(-17, -82).quadraticCurveTo(-16, -101, 3, -101).quadraticCurveTo(22, -100, 22, -80).quadraticCurveTo(22, -67, 12, -61).quadraticCurveTo(5, -58, -3, -61).quadraticCurveTo(-16, -67, -17, -82).fill(pele).stroke(traco())
+  r.moveTo(-15, -76).quadraticCurveTo(-12, -63, 2, -60.5).quadraticCurveTo(-6, -68, -8, -84).closePath().fill({ color: '#000000', alpha: 0.14 })
+  r.circle(1, -68.5, 3.2).circle(18, -69, 2.6).fill({ color: '#ff6a5a', alpha: 0.32 })
+  r.moveTo(13.5, -73).quadraticCurveTo(16, -72, 14, -70.5).stroke({ width: 1.6, color: '#000000', alpha: 0.4, cap: 'round' })
+  r.moveTo(7, -66).quadraticCurveTo(11, -63, 15, -67).stroke({ width: 2, color: '#4a1f16', cap: 'round' })
+  r.moveTo(1, -87.500).quadraticCurveTo(5, -91, 10, -88.500).moveTo(14.500, -88.500).quadraticCurveTo(17.500, -90.500, 20, -88).stroke({ width: 2.6, color: cabelo, cap: 'round' })
+  const olhos = new Container({ pivot: { x: 0, y: -78 }, position: { x: 0, y: -78 } })
+  const o = new Graphics()
+  const iris = { runas: '#3f8ff0', elementos: '#e0582c', alquimia: '#4fae3a' }[materia]
+  for (const [x, w] of [[5.500, 4.600], [17, 3.600]] as const) {
+    o.ellipse(x, -78, w, 6).fill('#ffffff').ellipse(x + 0.8, -77.500, w * 0.72, 5).fill(iris).ellipse(x + 1, -77, w * 0.42, 3.400).fill(TINTA).circle(x + 2, -80, 1.500).fill('#ffffff')
+    o.moveTo(x - w - 0.5, -81).quadraticCurveTo(x, -86.500, x + w + 0.5, -81).stroke({ width: 2.6, color: TINTA, cap: 'round' })
+  }
+  olhos.addChild(o)
+  const f = new Graphics()
+  if (materia !== 'alquimia') cabeloFrente(f, cabelo, mecha, penteado)
+  if (materia === 'runas') {
+    f.moveTo(-18, -90).quadraticCurveTo(2, -99, 23, -90).lineTo(23, -84).quadraticCurveTo(2, -93, -18, -83).closePath().fill(grad('#ffffff', '#93a7b8')).stroke(traco(2))
+    f.moveTo(11, -101).lineTo(16, -92).lineTo(11, -83).lineTo(6, -92).closePath().fill(grad('#9fd2ff', '#2f7be0')).stroke(traco(1.8))
+  } else if (materia === 'elementos') {
+    f.moveTo(-15, -92).lineTo(-7, -99).lineTo(-6, -90).closePath().fill('#ffb347').stroke(traco(1.6)).circle(-9, -93, 2.2).fill('#ff5a2c')
+  } else {
+    f.moveTo(-17, -90).quadraticCurveTo(-18, -114, -31, -122).quadraticCurveTo(-24, -128, -14, -124).quadraticCurveTo(16, -122, 21, -92).closePath().fill(grad('#46a07c', '#1d5a49')).stroke(traco())
+    f.moveTo(-14, -110).lineTo(-8, -114).lineTo(-5, -107).lineTo(-11, -103).closePath().fill('#c99561').stroke(traco(1.4)).moveTo(-12, -112).lineTo(-7, -105).stroke({ width: 1.3, color: TINTA })
+    f.moveTo(-17, -95).quadraticCurveTo(3, -102, 21, -95).lineTo(22, -89).quadraticCurveTo(3, -96, -18, -88).closePath().fill('#6b432b').stroke(traco(1.8))
+    f.moveTo(-30, -86).quadraticCurveTo(0, -102, 34, -87).quadraticCurveTo(2, -80, -30, -86).fill(grad('#3f9674', '#1d5a49')).stroke(traco())
+    for (const x of [-2, 13]) f.circle(x, -97, 7).fill('#c99561').stroke(traco(2)).circle(x, -97, 4.300).fill(grad('#e9fbff', '#6fc3dd')).circle(x - 1.500, -98.500, 1.300).fill('#ffffff')
+  }
+  if (mestre) {
+    const y = materia === 'alquimia' ? -121 : -101
+    f.moveTo(-9, y).lineTo(-11, y - 13).lineTo(-3, y - 7).lineTo(3, y - 17).lineTo(9, y - 7).lineTo(17, y - 13).lineTo(15, y).quadraticCurveTo(3, y - 4, -9, y).fill(grad('#fff0b0', '#f0a92e')).stroke(traco(2)).circle(3, y - 5, 2).fill('#e0453a')
+  }
+  cabeca.addChild(atras, r, olhos, f)
+
+  // Braço de trás e braço da frente giram pelos ombros.
+  const bracoT = new Container({ position: { x: -8, y: -53 } })
+  const bt = new Graphics()
+  const braco = new Container({ position: { x: materia === 'runas' ? -11 : 9, y: -52 } })
+  const b = new Graphics()
+  const cabo = (g: Graphics, x: number, y0: number, y1: number) => membro(g, [x, y0, x, y1], 4.5, '#8a5a38')
+  let ponta: { x: number; y: number }
+  if (materia === 'runas') {
+    membro(bt, [0, 0, 16, 14], 9, claro)
+    bt.moveTo(12, -8).lineTo(40, -8).quadraticCurveTo(43, 26, 26, 38).quadraticCurveTo(9, 26, 12, -8).fill(grad('#f4f8fa', '#8b9cac')).stroke(traco(3))
+    bt.moveTo(16, -4).lineTo(36, -4).quadraticCurveTo(38, 22, 26, 32).quadraticCurveTo(14, 22, 16, -4).fill(grad('#5ea8f5', '#1d4fa0'))
+    bt.moveTo(26, 1).lineTo(26, 25).moveTo(19, 9).lineTo(26, 1).lineTo(33, 9).moveTo(20, 17).lineTo(32, 17).stroke({ width: 3, color: '#e3f3ff', cap: 'round', join: 'round' })
+    for (const [x, y] of [[15, -5], [37, -5], [26, 34]] as const) bt.circle(x, y, 1.8).fill(metal)
+    b.rotation = -0.62
+    membro(b, [0, 0, -2, 17], 9, claro)
+    cabo(b, -2, 30, -40)
+    b.roundRect(-20, -62, 36, 24, 5).fill(grad('#eef4f8', '#76889a')).stroke(traco()).rect(-19, -52, 34, 4).fill(metal)
+    b.moveTo(-7, -58).lineTo(3, -42).moveTo(3, -58).lineTo(-7, -42).stroke({ width: 2, color: '#2f7be0', cap: 'round' })
+    b.circle(-2, 18, 5.4).fill('#6b432b').stroke(traco(2)).ellipse(0, -1, 10, 8).fill(grad('#ffffff', '#8b9cac')).stroke(traco(2.2))
+    ponta = { x: 22, y: -42 }
+  } else {
+    membro(bt, [0, 0, 8, 15], 8, escuro)
+    bt.circle(9, 17, 4.6).fill(pele).stroke(traco(2))
+    membro(b, [0, 0, 5, 12, 15, 13], 8.5, claro)
+    cabo(b, 17, 46, -34)
+    if (materia === 'elementos') {
+      b.moveTo(9, -34).quadraticCurveTo(0, -48, 9, -58).moveTo(25, -34).quadraticCurveTo(34, -48, 25, -58).stroke({ width: 8, color: TINTA, cap: 'round' }).moveTo(9, -34).quadraticCurveTo(0, -48, 9, -58).moveTo(25, -34).quadraticCurveTo(34, -48, 25, -58).stroke({ width: 4.4, color: '#ffd76a', cap: 'round' })
+      b.moveTo(17, -66).lineTo(26, -50).lineTo(17, -34).lineTo(8, -50).closePath().fill(grad('#ffe08a', '#ff4d2c')).stroke(traco(2.2)).moveTo(17, -66).lineTo(17, -34).lineTo(8, -50).closePath().fill({ color: '#ffffff', alpha: 0.28 })
+      ponta = { x: 26, y: -102 }
+    } else {
+      b.moveTo(7, -30).quadraticCurveTo(17, -24, 27, -30).stroke({ width: 7, color: TINTA, cap: 'round' }).moveTo(7, -30).quadraticCurveTo(17, -24, 27, -30).stroke({ width: 3.6, color: '#d9a94c', cap: 'round' })
+      b.roundRect(12, -64, 10, 12, 2).fill('#dff3ea').stroke(traco(2)).roundRect(11, -69, 12, 6, 2).fill('#a37143').stroke(traco(1.8)).circle(17, -44, 13).fill('#dff3ea').stroke(traco(2.4))
+      b.moveTo(5.500, -45).quadraticCurveTo(12, -49, 17, -45).quadraticCurveTo(23, -41, 28.500, -45).arc(17, -44, 11.500, 0, Math.PI).closePath().fill(grad('#d8ff7a', '#4fae3a')).circle(13, -39, 2).circle(20, -37, 1.500).fill('#f2ffd0').circle(12, -51, 3).fill('#ffffff')
+      ponta = { x: 26, y: -96 }
+    }
+    b.circle(17, 13, 5.2).fill(pele).stroke(traco(2))
+  }
+  bracoT.addChild(bt)
   braco.addChild(b)
   const fase = id.length + nome.charCodeAt(0)
-  return montar([chao, capa, costas, corpo, cabeca, braco], 1.12, mestre ? 108 : materia === 'alquimia' ? 112 : 98, ponta, {
+  let andando = 0
+  const partes = materia === 'runas' ? [sombra(27), capa, pernaT, pernaF, braco, tronco, cabeca, bracoT] : [sombra(27), capa, bracoT, pernaT, pernaF, tronco, cabeca, braco]
+  return montar(partes, 1.1, mestre ? 118 : materia === 'alquimia' ? 122 : 106, 30, ponta, {
     braco,
-    quadro: (t) => {
-      capa.skew.x = Math.sin(t * 1.9 + fase) * 0.05
-      cabeca.rotation = Math.sin(t * 1.5 + fase) * 0.035
-      cabeca.y = -56 + Math.sin(t * 2.6 + fase) * 0.9
+    passo: pernadas(pernaT, pernaF, (k, forca) => {
+      andando = forca
+      const sobe = -Math.abs(Math.cos(k)) * 3 * forca
+      tronco.y = sobe
+      bracoT.y = -53 + sobe
+      braco.y = -52 + sobe
+      bracoT.rotation = Math.sin(k) * 0.25 * forca
+      tronco.rotation = 0.07 * forca
+    }),
+    quadro: (tempo) => {
+      const s = Math.sin(tempo * 2.4 + fase)
+      capa.skew.x = Math.sin(tempo * (1.8 + andando * 7) + fase) * (0.05 + andando * 0.06) + andando * 0.42
+      cabeca.y = -60 + s * 0.8 + tronco.y
+      cabeca.x = 1 + andando * 3
+      cabeca.rotation = Math.sin(tempo * 1.4 + fase) * 0.03
+      olhos.scale.y = (tempo + fase * 0.7) % 3.7 < 0.12 ? 0.12 : 1
     },
   })
 }
@@ -145,205 +251,302 @@ const bezier = (p: readonly number[], t: number) => {
   const [a, b, c, d] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]
   return { x: a * p[0]! + b * p[2]! + c * p[4]! + d * p[6]!, y: a * p[1]! + b * p[3]! + c * p[5]! + d * p[7]! }
 }
-const chama = (g: Graphics, x: number, y: number, h: number, vento: number, cor: string) =>
-  g.moveTo(x - h * 0.32, y).quadraticCurveTo(x - h * 0.36, y - h * 0.5, x + vento, y - h).quadraticCurveTo(x + h * 0.4, y - h * 0.45, x + h * 0.32, y).quadraticCurveTo(x, y + h * 0.16, x - h * 0.32, y).fill(cor)
+
+/** Olho bravo que brilha, usado por quase todos os monstros. */
+const olho = (g: Graphics, x: number, y: number, r: number, cor: string, pupila = 0.36) =>
+  g.circle(x, y, r).fill(cor).stroke(traco(1.8)).ellipse(x - r * 0.25, y, r * pupila * 0.7, r * 0.72).fill(TINTA).circle(x + r * 0.2, y - r * 0.4, r * 0.24).fill('#ffffff')
+
+function desenharRato(): Figura {
+  const pernaT = perna(6, -20, 20, 8, '#3f3750', '#d98f95', -1)
+  const pernaF = perna(-7, -20, 20, 8, '#5a5070', '#f0a9ad', -1)
+  const cauda = new Graphics({ position: { x: 13, y: -18 } })
+  cauda.moveTo(0, 0).bezierCurveTo(22, 10, 36, -2, 30, -26).bezierCurveTo(28, -34, 20, -30, 22, -24)
+  cauda.stroke({ width: 8.5, color: TINTA, cap: 'round' }).moveTo(0, 0).bezierCurveTo(22, 10, 36, -2, 30, -26).bezierCurveTo(28, -34, 20, -30, 22, -24).stroke({ width: 4.4, color: '#e39aa0', cap: 'round' })
+  const corpo = new Graphics()
+  corpo.moveTo(-12, -48).quadraticCurveTo(-24, -26, -16, -14).quadraticCurveTo(0, -6, 17, -14).quadraticCurveTo(24, -30, 11, -50).closePath().fill(grad('#7d7196', '#443a58')).stroke(traco())
+  corpo.ellipse(-7, -24, 9, 12).fill('#b3a6c4')
+  corpo.moveTo(-15, -40).quadraticCurveTo(-3, -34, -4, -14).lineTo(15, -14).quadraticCurveTo(22, -30, 12, -48).lineTo(-9, -48).closePath().fill(grad('#8f5f3c', '#54341f')).stroke(traco(2))
+  corpo.moveTo(2, -40).lineTo(9, -34).moveTo(9, -40).lineTo(2, -34).stroke({ width: 2, color: '#d9b48a', cap: 'round' })
+  const cab = new Container({ position: { x: -4, y: -46 } })
+  const c = new Graphics()
+  for (const [x, y, k] of [[13, -28, 13], [-11, -30, 12]] as const) c.circle(x, y, k).fill(grad('#7d7196', '#51466a')).stroke(traco()).circle(x - 1, y + 1, k * 0.6).fill('#f0a9ad')
+  c.moveTo(16, -14).quadraticCurveTo(14, -34, -6, -31).quadraticCurveTo(-18, -28, -36, -8).quadraticCurveTo(-40, -2, -33, 0).quadraticCurveTo(-12, 8, 9, 2).quadraticCurveTo(17, -2, 16, -14).fill(grad('#8a7da5', '#51466a')).stroke(traco())
+  for (const x of [-1, 5, 11]) c.moveTo(x - 4, -29).lineTo(x + 3, -39).lineTo(x + 5, -27).closePath().fill('#51466a').stroke(traco(1.8))
+  c.circle(-36, -5, 4.6).fill('#ff8f9a').stroke(traco(2)).circle(-37.500, -6.500, 1.300).fill('#ffffff')
+  olho(c, -13, -14, 5.600, '#ffe14f')
+  c.moveTo(-22, -21).lineTo(-6, -19).stroke({ width: 3.4, color: TINTA, cap: 'round' })
+  c.moveTo(-30, 0).lineTo(-29, 8).lineTo(-24, 8).lineTo(-23, 1).closePath().fill('#fff6df').stroke(traco(1.6)).moveTo(-26.500, 1).lineTo(-26.500, 7.500).stroke({ width: 1, color: TINTA })
+  c.moveTo(-28, -5).lineTo(-46, -13).moveTo(-28, -2).lineTo(-47, 0).moveTo(-26, 1).lineTo(-43, 9).stroke({ width: 1.4, color: '#d8cee6', cap: 'round' })
+  cab.addChild(c)
+  const lenco = new Graphics().moveTo(-17, -46).quadraticCurveTo(-2, -38, 15, -47).lineTo(17, -39).quadraticCurveTo(-2, -29, -18, -38).closePath().fill(grad('#ef5a4a', '#a3261f')).stroke(traco(2))
+  lenco.moveTo(14, -42).lineTo(30, -36).lineTo(24, -31).lineTo(29, -25).lineTo(13, -36).closePath().fill('#c93a30').stroke(traco(2))
+  const braco = new Container({ position: { x: -8, y: -36 } })
+  const b = new Graphics()
+  membro(b, [0, 0, -14, 8], 7, '#7d7196')
+  b.moveTo(-17, 3).lineTo(-34, -14).quadraticCurveTo(-34, -21, -28, -20).lineTo(-12, -3).closePath().fill(grad('#f4f8fa', '#9fb0bc')).stroke(traco(2)).moveTo(-20, 5).lineTo(-9, -5).stroke({ width: 6.5, color: TINTA, cap: 'round' }).moveTo(-20, 5).lineTo(-9, -5).stroke({ width: 3.4, color: '#d9a94c', cap: 'round' })
+  b.circle(-13, 8, 4.8).fill('#f0a9ad').stroke(traco(2))
+  braco.addChild(b)
+  return montar([sombra(28), cauda, pernaT, pernaF, corpo, cab, lenco, braco], 1.02, 88, 28, { x: -36, y: -50 }, {
+    braco,
+    passo: pernadas(pernaT, pernaF, (k, f) => { corpo.y = lenco.y = -Math.abs(Math.cos(k)) * 2.5 * f }),
+    quadro: (t) => { cauda.rotation = Math.sin(t * 3.4) * 0.2; cab.rotation = Math.sin(t * 2.6) * 0.05; cab.y = -46 + Math.sin(t * 5) * 1 + corpo.y },
+  })
+}
+
+function desenharMorcego(): Figura {
+  const voo = new Container()
+  const asa = (s: number) => {
+    const a = new Graphics({ position: { x: s * 11, y: -6 } })
+    a.moveTo(0, 2).quadraticCurveTo(s * 14, -36, s * 34, -40).quadraticCurveTo(s * 58, -30, s * 64, -2).quadraticCurveTo(s * 52, -6, s * 48, 10).quadraticCurveTo(s * 38, -2, s * 30, 15).quadraticCurveTo(s * 20, 2, s * 4, 16).closePath().fill(grad(s < 0 ? '#b06ad0' : '#8a4bab', '#43205e')).stroke(traco(2.8))
+    a.moveTo(0, 2).quadraticCurveTo(s * 14, -36, s * 34, -40).lineTo(s * 48, 10).moveTo(s * 34, -40).lineTo(s * 30, 15).stroke({ width: 2.6, color: '#2f1445', cap: 'round', join: 'round' })
+    a.moveTo(s * 34, -40).lineTo(s * 36, -50).stroke({ width: 5, color: TINTA, cap: 'round' }).moveTo(s * 34, -40).lineTo(s * 36, -49).stroke({ width: 2.4, color: '#fff3d6', cap: 'round' })
+    return a
+  }
+  const [e, d] = [asa(-1), asa(1)]
+  const c = new Graphics()
+  for (const s of [-1, 1]) c.moveTo(s * 15, -14).quadraticCurveTo(s * 24, -34, s * 18, -48).quadraticCurveTo(s * 6, -38, s * 3, -20).closePath().fill(grad('#b06ad0', '#6b3a88')).stroke(traco()).moveTo(s * 14, -18).quadraticCurveTo(s * 18, -30, s * 16, -39).quadraticCurveTo(s * 9, -32, s * 8, -20).closePath().fill('#f2a6c8')
+  for (const x of [-6, 6]) c.moveTo(x - 4, 19).lineTo(x - 5, 28).lineTo(x - 1, 23).lineTo(x + 1, 29).lineTo(x + 3, 19).closePath().fill('#e2b45c').stroke(traco(1.6))
+  c.ellipse(0, 0, 21, 22).fill(grad('#b775d6', '#6b3a88')).stroke(traco(2.8))
+  c.moveTo(-14, 6).lineTo(-9, 13).lineTo(-5, 8).lineTo(0, 15).lineTo(5, 8).lineTo(9, 13).lineTo(14, 6).quadraticCurveTo(12, 19, 0, 20).quadraticCurveTo(-12, 19, -14, 6).fill('#ead0f5')
+  olho(c, -9, -5, 7, '#ffe14f')
+  olho(c, 7, -5, 7, '#ffe14f')
+  c.moveTo(-18, -14).lineTo(-4, -9).moveTo(16, -14).lineTo(2, -9).stroke({ width: 3.4, color: TINTA, cap: 'round' })
+  c.moveTo(-9, 4).quadraticCurveTo(-1, 9, 8, 4).quadraticCurveTo(-1, 14, -9, 4).fill('#4a0c24').stroke(traco(1.6)).moveTo(-7, 5).lineTo(-5, 13).lineTo(-2, 7).closePath().moveTo(1, 7).lineTo(4, 13).lineTo(6, 5).closePath().fill('#ffffff').stroke(traco(1.2))
+  voo.addChild(e, d, c)
+  return montar([sombra(22), voo], 1, 118, 34, { x: -14, y: -66 }, {
+    quadro: (t) => { const f = Math.sin(t * 12); e.rotation = f * 0.5; d.rotation = -f * 0.5; e.scale.y = d.scale.y = 0.88 + f * 0.14; voo.y = -64 - f * 4 + Math.sin(t * 2) * 5; voo.rotation = Math.sin(t * 1.5) * 0.05 },
+  })
+}
+
+function desenharVela(): Figura {
+  const pernaT = perna(7, -17, 17, 6, '#a97a35', '#7d5626', -1)
+  const pernaF = perna(-7, -17, 17, 6, '#d6a24a', '#a97a35', -1)
+  const g = new Graphics()
+  g.moveTo(26, -20).quadraticCurveTo(44, -24, 37, -38).quadraticCurveTo(30, -42, 28, -30).stroke({ width: 9, color: TINTA, cap: 'round' }).moveTo(26, -20).quadraticCurveTo(44, -24, 37, -38).quadraticCurveTo(30, -42, 28, -30).stroke({ width: 4.6, color: '#e2b45c', cap: 'round' })
+  g.moveTo(-32, -26).quadraticCurveTo(-28, -13, 0, -12).quadraticCurveTo(28, -13, 32, -26).closePath().fill(grad('#ffd98a', '#a8742c')).stroke(traco()).ellipse(0, -26, 32, 8).fill('#f3c469').stroke(traco(2.2))
+  g.moveTo(-18, -27).lineTo(-18, -74).quadraticCurveTo(-18, -83, 0, -83).quadraticCurveTo(18, -83, 18, -74).lineTo(18, -27).quadraticCurveTo(0, -20, -18, -27).fill(grad('#fffaf0', '#dcbf8f')).stroke(traco())
+  g.moveTo(9, -81).quadraticCurveTo(17, -80, 17, -73).lineTo(17, -27).quadraticCurveTo(12, -25, 7, -24).closePath().fill({ color: '#a87b46', alpha: 0.35 })
+  g.moveTo(-18, -72).quadraticCurveTo(-26, -56, -19, -46).quadraticCurveTo(-13, -42, -12, -54).quadraticCurveTo(-10, -64, -5, -63).quadraticCurveTo(0, -62, 1, -66).quadraticCurveTo(6, -72, 9, -58).quadraticCurveTo(11, -46, 16, -52).quadraticCurveTo(21, -60, 18, -74).quadraticCurveTo(0, -90, -18, -72).fill('#ffffff').stroke(traco(2))
+  olho(g, -9, -50, 5.600, '#ffcf4a')
+  olho(g, 6, -50, 5.600, '#ffcf4a')
+  g.moveTo(-16, -58).lineTo(-4, -54).moveTo(13, -58).lineTo(1, -54).stroke({ width: 3, color: TINTA, cap: 'round' })
+  g.moveTo(-8, -39).quadraticCurveTo(-1, -43, 6, -39).quadraticCurveTo(5, -30, -1, -30).quadraticCurveTo(-7, -30, -8, -39).fill('#6b1414').stroke(traco(1.8)).moveTo(-6, -39).lineTo(-4, -35).lineTo(-2, -40).moveTo(1, -40).lineTo(3, -35).lineTo(5, -39).fill('#ffffff')
+  const braco = new Container({ position: { x: -17, y: -42 } })
+  const b = new Graphics()
+  membro(b, [0, 0, -13, 9], 6, '#f3e2c0')
+  membro(b, [-14, 34, -14, -30], 4, '#8a5a38')
+  b.moveTo(-24, -28).lineTo(-4, -28).lineTo(-10, -48).lineTo(-18, -48).closePath().fill(grad('#ffe9a8', '#c08a35')).stroke(traco(2.2)).circle(-14, -51, 3.5).fill('#ffd98a').stroke(traco(1.8)).circle(-14, 9, 4.8).fill('#fff3dc').stroke(traco(2))
+  braco.addChild(b)
+  const fogo = new Graphics()
+  return montar([sombra(28), pernaT, pernaF, fogo, g, braco], 0.96, 124, 30, { x: 0, y: -98 }, {
+    braco,
+    passo: pernadas(pernaT, pernaF, (k, f) => { g.y = -Math.abs(Math.cos(k)) * 2.5 * f; g.rotation = Math.sin(k) * 0.05 * f }),
+    quadro: (t) => {
+      fogo.clear()
+      fogo.y = g.y
+      const v = Math.sin(t * 6) * 5
+      chama(fogo, 0, -80, 50 + Math.sin(t * 10) * 5, v, TINTA)
+      chama(fogo, 0, -81, 43 + Math.sin(t * 10) * 5, v, '#ff6a24')
+      chama(fogo, 0, -81, 30 + Math.sin(t * 12) * 4, v * 0.7, '#ffb347')
+      chama(fogo, 0, -81, 17 + Math.sin(t * 14) * 2, v * 0.4, '#fff6cf')
+    },
+  })
+}
+
+function desenharCaixote(): Figura {
+  const pata = (x: number, cor: string) => {
+    const p = new Graphics({ position: { x, y: -16 } })
+    membro(p, [0, 0, 0, 9], 10, cor)
+    p.moveTo(-14, 16).quadraticCurveTo(-12, 5, 0, 5).quadraticCurveTo(9, 6, 9, 16).closePath().fill(cor).stroke(traco(2.2))
+    for (const d of [-11, -4, 3]) p.moveTo(d - 3, 16).lineTo(d - 1, 10).lineTo(d + 3, 16).closePath().fill('#fff3d6').stroke(traco(1.3))
+    return p
+  }
+  const pernaT = pata(20, '#7a3a5a')
+  const pernaF = pata(-20, '#a8527c')
+  const g = new Graphics()
+  g.roundRect(-41, -64, 82, 52, 5).fill(grad('#b07848', '#66401f')).stroke(traco(3)).rect(16, -62, 23, 48).fill({ color: '#2a1408', alpha: 0.28 })
+  for (const y of [-47, -30]) g.moveTo(-39, y).lineTo(39, y).stroke({ width: 2.6, color: '#4b2c18' }).moveTo(-39, y + 2.5).lineTo(39, y + 2.5).stroke({ width: 1.2, color: '#d9a36a', alpha: 0.6 })
+  for (const [x, y] of [[-20, -40], [8, -23], [22, -55]] as const) g.ellipse(x, y, 5, 2).stroke({ width: 1.4, color: '#4b2c18' })
+  for (const x of [-37, 28]) g.rect(x, -64, 9, 52).fill(grad('#dfe8ea', '#7d8d93')).stroke(traco(2)).circle(x + 4.500, -56, 1.8).circle(x + 4.500, -19, 1.8).fill(TINTA)
+  g.roundRect(-9, -52, 18, 20, 4).fill(grad('#ffe08a', '#b87f22')).stroke(traco(2.2)).circle(0, -44, 3.2).fill(TINTA).rect(-1.500, -44, 3, 8).fill(TINTA)
+  const boca = new Graphics().moveTo(-40, -64).lineTo(40, -64).lineTo(37, -94).lineTo(-36, -100).closePath().fill('#2a0714')
+  boca.ellipse(4, -66, 28, 7).fill('#ffb43a').ellipse(4, -66, 18, 4).fill('#ffe9a0')
+  const olhos = new Graphics()
+  for (const [x, y] of [[-16, -86], [9, -87]] as const) { membro(olhos, [x + 4, -66, x, y], 4, '#a8527c'); olho(olhos, x, y, 8, '#c8ff6a') }
+  const lingua = new Graphics({ position: { x: -12, y: -64 } }).moveTo(-9, -2).quadraticCurveTo(-34, -2, -38, 24).quadraticCurveTo(-34, 40, -24, 30).quadraticCurveTo(-18, 14, 7, 6).closePath().fill(grad('#ff8aa8', '#c93a62')).stroke(traco(2.4))
+  lingua.moveTo(-6, 2).quadraticCurveTo(-26, 4, -30, 24).stroke({ width: 2, color: '#8a1c3c', cap: 'round' })
+  const dentes = new Graphics()
+  for (let i = 0; i < 6; i++) dentes.moveTo(-37 + i * 13, -63).lineTo(-31 + i * 13, -76 - (i % 2) * 3).lineTo(-25 + i * 13, -63).closePath().fill(grad('#ffffff', '#e0c998')).stroke(traco(1.6))
+  const tampa = new Graphics({ position: { x: 41, y: -76 } })
+  for (let i = 0; i < 6; i++) tampa.moveTo(-78 + i * 13, -3).lineTo(-72 + i * 13, 9 + (i % 2) * 3).lineTo(-66 + i * 13, -3).closePath().fill('#fff3d6').stroke(traco(1.6))
+  tampa.moveTo(-86, -2).lineTo(-84, -16).quadraticCurveTo(-42, -32, 2, -16).lineTo(4, -2).closePath().fill(grad('#c98c57', '#7a4c28')).stroke(traco(3)).moveTo(-82, -9).quadraticCurveTo(-42, -23, 0, -9).stroke({ width: 2, color: '#4b2c18' })
+  for (const x of [-76, -13]) tampa.moveTo(x, -2).lineTo(x + 1, -20).lineTo(x + 10, -22).lineTo(x + 9, -2).closePath().fill(grad('#dfe8ea', '#7d8d93')).stroke(traco(2))
+  const corpo = new Container()
+  corpo.addChild(g, boca, olhos, lingua, dentes, tampa)
+  return montar([sombra(48), pernaT, pernaF, corpo], 0.94, 134, 44, { x: -32, y: -70 }, {
+    braco: tampa,
+    passo: pernadas(pernaT, pernaF, (k, f) => { corpo.y = -Math.abs(Math.cos(k)) * 4 * f; corpo.rotation = Math.sin(k) * 0.05 * f }),
+    quadro: (t) => { lingua.rotation = Math.sin(t * 3) * 0.12; olhos.y = Math.sin(t * 2.4) * 2; dentes.y = Math.sin(t * 2.3) * 0.6; tampa.y = -92 - Math.abs(Math.sin(t * 2.3)) * 6; tampa.rotation = 0.1 },
+  })
+}
+
+function desenharZelador(): Figura {
+  const corpo = new Container()
+  const manto = new Graphics()
+  const c = new Graphics()
+  // gola, colete e lampião no peito
+  c.moveTo(-26, -100).lineTo(32, -100).lineTo(26, -58).quadraticCurveTo(4, -48, -20, -58).closePath().fill(grad('#3a5a78', '#1d3148')).stroke(traco(2.6))
+  c.moveTo(3, -98).lineTo(3, -54).stroke({ width: 2, color: TINTA })
+  for (const y of [-86, -74, -63]) c.circle(9, y, 2.8).fill('#ffd35c').stroke(traco(1.4))
+  c.moveTo(-30, -106).lineTo(4, -84).lineTo(37, -106).lineTo(34, -92).lineTo(5, -74).lineTo(-26, -92).closePath().fill(grad('#8fb7bd', '#4d7681')).stroke(traco(2.4))
+  // cabeça
+  c.moveTo(-26, -132).quadraticCurveTo(-28, -164, 4, -164).quadraticCurveTo(36, -164, 34, -130).quadraticCurveTo(33, -104, 4, -98).quadraticCurveTo(-24, -104, -26, -132).fill(grad('#d9f2ec', '#8dbcba')).stroke(traco(3))
+  c.moveTo(14, -162).quadraticCurveTo(35, -158, 33, -130).quadraticCurveTo(31, -108, 12, -101).quadraticCurveTo(28, -130, 14, -162).fill({ color: '#3f7a86', alpha: 0.35 })
+  c.ellipse(-12, -131, 9, 10).ellipse(12, -131, 8, 10).fill('#12222b')
+  c.circle(-13, -130, 5).circle(11, -130, 5).fill('#ff4a3a').circle(-14, -131, 2.2).circle(10, -131, 2.2).fill('#ffe0b0')
+  c.moveTo(-24, -146).lineTo(-3, -139).moveTo(25, -146).lineTo(5, -139).stroke({ width: 6.5, color: TINTA, cap: 'round' }).moveTo(-24, -146).lineTo(-3, -139).moveTo(25, -146).lineTo(5, -139).stroke({ width: 3.4, color: '#f4fbf8', cap: 'round' })
+  c.moveTo(-6, -124).quadraticCurveTo(-14, -118, -7, -116).lineTo(2, -117).stroke({ width: 2.4, color: '#5a8f92', cap: 'round' })
+  c.moveTo(-24, -106).quadraticCurveTo(-20, -120, -2, -117).quadraticCurveTo(4, -121, 10, -117).quadraticCurveTo(26, -120, 32, -107).quadraticCurveTo(20, -110, 12, -108).quadraticCurveTo(4, -106, -4, -108).quadraticCurveTo(-14, -110, -24, -106).fill('#f4fbf8').stroke(traco(2))
+  // chapéu
+  c.moveTo(-40, -152).quadraticCurveTo(4, -170, 48, -150).quadraticCurveTo(48, -143, 40, -143).quadraticCurveTo(4, -158, -34, -144).quadraticCurveTo(-42, -146, -40, -152).fill('#22384f').stroke(traco(2.8))
+  c.moveTo(-22, -158).lineTo(-26, -194).quadraticCurveTo(4, -202, 34, -193).lineTo(30, -157).quadraticCurveTo(4, -166, -22, -158).fill(grad('#4a6f92', '#22384f')).stroke(traco(2.8)).moveTo(-22, -162).quadraticCurveTo(4, -170, 30, -161).stroke({ width: 6, color: '#ffd35c' })
+  c.moveTo(18, -193).lineTo(25, -184).lineTo(20, -178).stroke({ width: 2.4, color: TINTA, cap: 'round' })
+  const braco = new Container({ position: { x: -24, y: -84 } })
+  const b = new Graphics()
+  membro(b, [0, 0, -20, 20, -40, 12], 16, '#5f8d97')
+  b.circle(-46, 10, 10).fill(grad('#d9f2ec', '#8dbcba')).stroke(traco(2.4))
+  const chaves = new Graphics({ position: { x: -48, y: 14 } })
+  chaves.circle(0, 16, 16).stroke({ width: 9, color: TINTA }).circle(0, 16, 16).stroke({ width: 4.6, color: '#ffd35c' })
+  for (const r of [-0.5, 0, 0.5]) {
+    const [x, y] = [Math.sin(r) * 28, 18 + Math.cos(r) * 15]
+    membro(chaves, [x, y, x * 1.7, y + 32], 4.6, r ? '#e2b45c' : '#ffd35c')
+    membro(chaves, [x * 1.7, y + 31, x * 1.7 + 8, y + 30], 3.4, '#ffd35c')
+    membro(chaves, [x * 1.55, y + 23, x * 1.55 + 7, y + 22], 3.4, '#ffd35c')
+  }
+  braco.addChild(chaves, b)
+  const outro = new Container({ position: { x: 32, y: -84 } })
+  const l = new Graphics()
+  membro(l, [0, 0, 12, 18], 14, '#446a75')
+  l.circle(14, 22, 8).fill('#a9d3cf').stroke(traco(2.2)).moveTo(14, 26).lineTo(14, 34).stroke({ width: 3, color: TINTA })
+  l.roundRect(3, 34, 22, 6, 2).fill('#7d8d93').stroke(traco(2)).roundRect(5, 40, 18, 24, 3).fill(grad('#fff0b0', '#ff9a3c')).stroke(traco(2.2)).roundRect(3, 63, 22, 6, 2).fill('#7d8d93').stroke(traco(2)).moveTo(14, 40).lineTo(14, 63).stroke({ width: 2, color: TINTA })
+  outro.addChild(l)
+  corpo.addChild(manto, c, outro, braco)
+  return montar([sombra(52), corpo], 0.92, 206, 46, { x: 46, y: -36 }, {
+    braco,
+    quadro: (t) => {
+      corpo.y = -8 + Math.sin(t * 1.8) * 5
+      corpo.rotation = Math.sin(t * 1.2) * 0.015
+      chaves.rotation = Math.sin(t * 2.6) * 0.2
+      outro.rotation = Math.sin(t * 1.9) * 0.08
+      manto.clear().moveTo(-42, -4)
+      for (let i = 0; i < 6; i++) manto.quadraticCurveTo(-35 + i * 15.500, 11 + Math.sin(t * 4 + i) * 6, -26 + i * 15.500, -8 + Math.sin(t * 4 + i * 1.4) * 5)
+      manto.quadraticCurveTo(54, -60, 34, -100).lineTo(-26, -100).quadraticCurveTo(-48, -60, -42, -4).fill('#6d99a2').stroke(traco(3))
+      manto.moveTo(18, -98).lineTo(33, -98).quadraticCurveTo(50, -60, 48, -10).lineTo(32, -8).quadraticCurveTo(36, -54, 18, -98).fill('#4d7681')
+      manto.moveTo(-20, -62).quadraticCurveTo(-28, -36, -26, -14).moveTo(-2, -52).lineTo(-3, -12).moveTo(18, -56).quadraticCurveTo(24, -34, 22, -12).stroke({ width: 2.6, color: '#3f646e', cap: 'round' })
+    },
+  })
+}
 
 function desenharBoitata(): Figura {
-  const curvas = [[118, -12, 60, 20, -44, 6, -22, -38], [-22, -38, -4, -74, 100, -46, 80, -98], [80, -98, 62, -140, 4, -136, -34, -138]] as const
-  const base = Array.from({ length: 40 }, (_, i) => {
-    const s = (i / 39) * 2.999
+  const curvas = [[124, -10, 62, 24, -52, 8, -26, -42], [-26, -42, -4, -82, 108, -48, 86, -106], [86, -106, 66, -150, 2, -142, -34, -148]] as const
+  const N = 46
+  const base = Array.from({ length: N }, (_, i) => {
+    const s = (i / (N - 1)) * 2.999
     return bezier(curvas[Math.floor(s)]!, s % 1)
   })
-  const chao = new Graphics().ellipse(30, -2, 104, 20).fill({ color: 0x000000, alpha: 0.4 })
   const corpo = new Graphics()
   const cabeca = new Container()
   const crina = new Graphics()
   const h = new Graphics()
-  h.moveTo(22, -26).quadraticCurveTo(-20, -44, -58, -8).quadraticCurveTo(-72, 4, -66, 10).quadraticCurveTo(-30, 14, 20, 28).quadraticCurveTo(38, 0, 22, -26).fill('#e8431f').stroke(traco(3.4))
-  h.moveTo(20, -22).quadraticCurveTo(-18, -38, -54, -6).quadraticCurveTo(-20, -12, 24, -4).closePath().fill('#ff8a3a')
-  h.moveTo(-10, -33).quadraticCurveTo(-4, -56, 16, -58).quadraticCurveTo(8, -44, 14, -30).closePath().fill('#ffd35c').stroke(traco(2.6))
-  h.circle(-58, 0, 2.4).fill(TINTA)
-  h.circle(-16, -12, 13).fill('#fffbe0').stroke(traco(3)).circle(8, -12, 7).fill('#fffbe0').stroke(traco(2.4))
-  h.ellipse(-19, -11, 4, 9).ellipse(6, -12, 2.4, 5).fill('#b3120c').ellipse(-19.500, -11, 1.8, 7).fill(TINTA).circle(-14, -17, 3).fill('#ffffff')
-  h.moveTo(-34, -22).lineTo(-6, -29).stroke({ width: 5, color: TINTA, cap: 'round' })
-  const queixo = new Graphics()
-  queixo.moveTo(-56, 10).quadraticCurveTo(-46, 30, -14, 30).quadraticCurveTo(12, 34, 20, 22).lineTo(16, 12).closePath().fill('#b3261e').stroke(traco(3))
-  queixo.moveTo(-50, 12).quadraticCurveTo(-30, 24, 4, 20).lineTo(6, 12).closePath().fill('#4a0c14')
-  for (const x of [-44, -30, -16]) queixo.moveTo(x - 4, 14).lineTo(x, 4).lineTo(x + 4, 15).closePath().fill('#fff3d6').stroke(traco(1.4))
+  // chifres
+  for (const [x, k, cor] of [[24, 0.86, '#c9853c'], [8, 1, '#ffd98a']] as const) h.moveTo(x - 8 * k, -34).quadraticCurveTo(x - 2, -62 * k, x + 30 * k, -72 * k).quadraticCurveTo(x + 14 * k, -52 * k, x + 12 * k, -28).closePath().fill(grad('#fff3cf', cor)).stroke(traco(2.8))
+  h.moveTo(34, -28).quadraticCurveTo(4, -50, -24, -30).quadraticCurveTo(-46, -26, -70, -6).quadraticCurveTo(-80, 6, -70, 12).quadraticCurveTo(-34, 14, 24, 32).quadraticCurveTo(48, 2, 34, -28).fill(grad('#ff8a3a', '#c9241a')).stroke(traco(3.6))
+  h.moveTo(26, -28).quadraticCurveTo(2, -43, -22, -25).quadraticCurveTo(-44, -20, -64, -4).quadraticCurveTo(-30, -14, 22, -12).closePath().fill({ color: '#ffd35c', alpha: 0.6 })
+  for (const [x, y] of [[14, 2], [24, 8], [20, -6], [30, -4], [10, 12]] as const) h.moveTo(x + Math.cos(0.3) * 5, y + Math.sin(0.3) * 5).arc(x, y, 5, 0.3, Math.PI - 0.3).stroke({ width: 2, color: '#8a1410', cap: 'round' })
+  h.ellipse(-66, -1, 3.5, 2.4).fill(TINTA).moveTo(-52, -9).quadraticCurveTo(-44, -14, -38, -10).stroke({ width: 2.4, color: '#8a1410', cap: 'round' })
+  h.circle(-14, -11, 15).fill('#fffbe0').stroke(traco(3.2)).circle(-15, -11, 9.500).fill(grad('#ffe14f', '#ff5a1c')).ellipse(-16, -11, 2.8, 8.500).fill(TINTA).circle(-9, -17, 3.600).fill('#ffffff')
+  h.moveTo(-36, -22).quadraticCurveTo(-16, -34, 6, -24).lineTo(4, -17).quadraticCurveTo(-14, -26, -34, -14).closePath().fill('#8a1410').stroke(traco(2.4))
+  const queixo = new Graphics({ pivot: { x: 18, y: 16 }, position: { x: 18, y: 16 } })
+  queixo.moveTo(-62, 12).quadraticCurveTo(-54, 36, -18, 36).quadraticCurveTo(14, 42, 26, 26).lineTo(18, 10).closePath().fill(grad('#d9381e', '#7a120f')).stroke(traco(3.2))
+  queixo.moveTo(-56, 13).quadraticCurveTo(-34, 29, 8, 24).lineTo(10, 10).closePath().fill('#4a0c14').moveTo(-40, 18).quadraticCurveTo(-24, 14, 2, 20).quadraticCurveTo(-20, 28, -40, 18).fill('#ff7a8a')
+  for (const [x, a] of [[-52, 13], [-38, 10], [-24, 9], [-10, 8]] as const) queixo.moveTo(x - 4.500, 17).lineTo(x - 1, 17 - a).lineTo(x + 4.500, 18).closePath().fill('#fff3d6').stroke(traco(1.6))
   const presas = new Graphics()
-  for (const [x, a] of [[-56, 15], [-40, 11], [-24, 10], [-8, 8]] as const) presas.moveTo(x - 5, 8).lineTo(x, 8 + a).lineTo(x + 5, 9).closePath().fill('#fff3d6').stroke(traco(1.6))
+  for (const [x, a] of [[-62, 21], [-46, 13], [-32, 12], [-18, 11], [-4, 9]] as const) presas.moveTo(x - 5.500, 8).quadraticCurveTo(x - 3, 8 + a * 0.6, x + 1, 9 + a).quadraticCurveTo(x + 4, 8 + a * 0.6, x + 5.500, 10).closePath().fill(grad('#ffffff', '#e8cf98')).stroke(traco(1.8))
   cabeca.addChild(crina, queixo, h, presas)
 
-  return montar([chao, corpo, cabeca], 1, 206, { x: -60, y: -138 }, {
+  return montar([sombra(112, 32), corpo, cabeca], 0.96, 226, 84, { x: -66, y: -142 }, {
     braco: queixo,
     quadro: (t) => {
-      const pts = base.map((p, i) => ({ x: p.x + Math.sin(t * 2 + i * 0.32) * 4, y: p.y + (i > 8 ? Math.sin(t * 1.7 + i * 0.28) * 3.5 : 0), r: Math.min(25, 7 + i * 1.5) }))
+      const pts = base.map((p, i) => ({ x: p.x + Math.sin(t * 2 + i * 0.3) * 4, y: p.y + (i > 9 ? Math.sin(t * 1.7 + i * 0.26) * 3.5 : 0), r: Math.min(27, 6 + i * 1.35) }))
       corpo.clear()
-      for (let i = 10; i < 38; i += 3) {
+      for (let i = 8; i < N - 2; i += 2) {
         const p = pts[i]!
-        chama(corpo, p.x + (i < 14 ? -6 : 6), p.y - p.r * 0.7, 30 + Math.sin(t * 9 + i) * 8, Math.sin(t * 6 + i) * 6 + 5, '#ff7a2e')
+        const k = 24 + (i % 4) * 5 + Math.sin(t * 9 + i) * 7
+        chama(corpo, p.x + (i < 14 ? -7 : 7), p.y - p.r * 0.72, k + 6, Math.sin(t * 6 + i) * 6 + 6, TINTA)
+        chama(corpo, p.x + (i < 14 ? -7 : 7), p.y - p.r * 0.7, k, Math.sin(t * 6 + i) * 6 + 6, i % 4 ? '#ff8a2e' : '#ffc24a')
       }
-      for (const p of pts) corpo.circle(p.x, p.y, p.r + 3.4)
+      for (const p of pts) corpo.circle(p.x, p.y, p.r + 3.6)
       corpo.fill(TINTA)
       for (const p of pts) corpo.circle(p.x, p.y, p.r)
-      corpo.fill('#c9301b')
-      for (const p of pts) corpo.circle(p.x - 1, p.y - p.r * 0.16, p.r * 0.8)
-      corpo.fill('#ff6d2c')
-      for (const p of pts) corpo.circle(p.x - 1, p.y - p.r * 0.34, p.r * 0.46)
-      corpo.fill('#ffb347')
+      corpo.fill('#a81f16')
+      for (const p of pts) corpo.circle(p.x - 1, p.y - p.r * 0.1, p.r * 0.86)
+      corpo.fill('#e8461f')
+      for (const p of pts) corpo.circle(p.x - 1, p.y - p.r * 0.3, p.r * 0.6)
+      corpo.fill('#ff7a2c')
+      for (const p of pts) corpo.circle(p.x - 1, p.y - p.r * 0.48, p.r * 0.3)
+      corpo.fill('#ffc24a')
+      // escamas ao longo do lado de baixo
+      for (let i = 5; i < N - 3; i++) { const p = pts[i]!; const k = p.r * 0.3; corpo.moveTo(p.x + Math.cos(0.2) * k, p.y + p.r * 0.5 + Math.sin(0.2) * k).arc(p.x, p.y + p.r * 0.5, k, 0.2, Math.PI - 0.2).stroke({ width: 1.8, color: '#7a120f', alpha: 0.75, cap: 'round' }) }
       // A lenda diz que ele brilha com a luz dos olhos que comeu.
-      for (let i = 6; i < 36; i += 4) {
+      for (let i = 7; i < N - 5; i += 4) {
         const p = pts[i]!
-        const pisca = Math.sin(t * 1.3 + i * 2.1) > 0.96 ? 0.15 : 1
-        corpo.ellipse(p.x, p.y, p.r * 0.32, p.r * 0.32 * pisca).fill('#fffbe0').stroke(traco(1.8)).circle(p.x - 1.5, p.y, p.r * 0.13 * pisca).fill(TINTA)
+        const pisca = Math.sin(t * 1.3 + i * 2.1) > 0.96 ? 0.12 : 1
+        const k = p.r * 0.36
+        corpo.ellipse(p.x, p.y - 1, k, k * pisca).fill('#fffbe0').stroke(traco(2)).ellipse(p.x - 1, p.y - 1, k * 0.6, k * 0.6 * pisca).fill('#ff9a2c').circle(p.x - 1.500, p.y - 1, k * 0.3 * pisca).fill(TINTA)
       }
-      const fim = pts[39]!
-      cabeca.position.set(fim.x - 6, fim.y)
+      const fim = pts[N - 1]!
+      cabeca.position.set(fim.x - 8, fim.y)
       cabeca.rotation = Math.sin(t * 1.6) * 0.05
       crina.clear()
-      for (const [x, y, k] of [[24, -22, 46], [34, -8, 40], [36, 8, 34], [6, -32, 30]] as const) chama(crina, x, y, k + Math.sin(t * 8 + x) * 9, 14 + Math.sin(t * 5 + y) * 7, '#ff8a2e')
-      for (const [x, y, k] of [[24, -22, 27], [34, -6, 23]] as const) chama(crina, x, y, k + Math.sin(t * 9 + x) * 6, 9, '#ffe08a')
+      const juba = [[22, -28, 50], [36, -16, 52], [44, 2, 46], [38, 20, 36], [2, -34, 32]] as const
+      for (const [x, y, k] of juba) chama(crina, x, y, k + 7 + Math.sin(t * 8 + x) * 8, 18 + Math.sin(t * 5 + y) * 7, TINTA)
+      for (const [x, y, k] of juba) chama(crina, x, y, k + Math.sin(t * 8 + x) * 8, 18 + Math.sin(t * 5 + y) * 7, '#ff6a24')
+      for (const [x, y, k] of juba) chama(crina, x, y, (k + Math.sin(t * 9 + x) * 6) * 0.6, 11, '#ffd35c')
+    },
+  })
+}
+
+function desenharEco(materia: Materia): Figura {
+  const cor = COR_MATERIA[materia]
+  const corpo = new Graphics()
+  const roda = new Graphics({ position: { x: 0, y: -80 } })
+  for (const [r, w, a] of [[64, 3.5, 0.9], [54, 1.8, 0.6]] as const) roda.circle(0, 0, r).stroke({ width: w, color: cor, alpha: a })
+  for (let i = 0; i < 12; i++) { const r = (i * Math.PI) / 6; roda.moveTo(Math.cos(r) * 54, Math.sin(r) * 54).lineTo(Math.cos(r + 0.17) * 64, Math.sin(r + 0.17) * 64).stroke({ width: 3, color: cor }) }
+  return montar([sombra(40), roda, corpo], 1.04, 160, 42, { x: -24, y: -84 }, {
+    quadro: (t) => {
+      roda.rotation = t * 0.5
+      const y = Math.sin(t * 2) * 4 - 4
+      corpo.clear().moveTo(-36, y)
+      for (let i = 0; i < 5; i++) corpo.quadraticCurveTo(-29 + i * 14.5, y + 9 + Math.sin(t * 5 + i) * 5, -21 + i * 14.5, y - 5)
+      corpo.quadraticCurveTo(42, y - 58, 22, y - 92).quadraticCurveTo(34, y - 142, 0, y - 146).quadraticCurveTo(-34, y - 142, -22, y - 92).quadraticCurveTo(-42, y - 58, -36, y).fill('#1b2a3d').stroke({ width: 4, color: cor, join: 'round' })
+      corpo.moveTo(-17, y - 98).quadraticCurveTo(-18, y - 132, 0, y - 134).quadraticCurveTo(18, y - 132, 17, y - 98).quadraticCurveTo(0, y - 88, -17, y - 98).fill('#0a121d')
+      corpo.ellipse(-8, y - 114, 5, 7).ellipse(7, y - 114, 5, 7).fill(cor).ellipse(-8, y - 114, 2.4, 4).ellipse(7, y - 114, 2.4, 4).fill('#ffffff')
+      corpo.moveTo(-18, y - 82).quadraticCurveTo(0, y - 70, 18, y - 82).moveTo(-22, y - 40).quadraticCurveTo(-24, y - 20, -22, y - 12).moveTo(20, y - 40).quadraticCurveTo(24, y - 22, 22, y - 12).stroke({ width: 2.4, color: cor, alpha: 0.6, cap: 'round' })
+      corpo.circle(0, y - 56, 11).fill(cor).stroke({ width: 3, color: '#ffffff', alpha: 0.7 }).circle(-3, y - 59, 3.6).fill('#ffffff')
     },
   })
 }
 
 /** Inimigos olham para a esquerda. */
 export function desenharInimigo(especie: EspecieInimigo): Figura {
-  const g = new Graphics()
   switch (especie) {
-    case 'boitata':
-      return desenharBoitata()
-    case 'rato': {
-      sombra(g, 36)
-      const cauda = new Graphics().moveTo(0, 0).bezierCurveTo(18, 6, 34, -4, 26, -26).stroke({ width: 8, color: TINTA, cap: 'round' }).moveTo(0, 0).bezierCurveTo(18, 6, 34, -4, 26, -26).stroke({ width: 4, color: '#d98f95', cap: 'round' })
-      cauda.position.set(28, -10)
-      const corpo = new Graphics()
-      corpo.ellipse(-8, -3, 8, 4).ellipse(20, -3, 9, 4).fill('#d98f95').stroke(traco(2))
-      corpo.moveTo(-14, -8).quadraticCurveTo(-14, -42, 12, -42).quadraticCurveTo(38, -40, 36, -10).quadraticCurveTo(10, 0, -14, -8).fill('#5a5268').stroke(traco())
-      corpo.moveTo(-4, -34).quadraticCurveTo(14, -46, 30, -28).quadraticCurveTo(14, -36, -4, -34).fill('#7b7190')
-      for (const [x, y] of [[2, -40], [12, -43], [22, -40]] as const) corpo.moveTo(x - 5, y + 3).lineTo(x + 3, y - 8).lineTo(x + 6, y + 3).closePath().fill('#5a5268').stroke(traco(1.8))
-      const cab = new Graphics()
-      cab.circle(8, -14, 10).fill('#5a5268').stroke(traco()).circle(8, -14, 5.5).fill('#d98f95')
-      cab.moveTo(12, -8).quadraticCurveTo(0, -16, -30, 4).quadraticCurveTo(-34, 9, -28, 11).quadraticCurveTo(0, 18, 14, 10).closePath().fill('#5a5268').stroke(traco())
-      cab.circle(-4, -8, 8).fill('#5a5268').stroke(traco(2)).circle(-4, -8, 4.5).fill('#d98f95')
-      cab.circle(-31, 6, 3.8).fill('#ff9aa2').stroke(traco(1.6)).circle(-10, 1, 4).fill('#ffe14f').stroke(traco(1.6)).ellipse(-11, 1, 1.2, 3).fill(TINTA)
-      cab.moveTo(-22, 11).lineTo(-21, 18).lineTo(-17, 11).closePath().fill('#ffffff').stroke(traco(1.2))
-      cab.moveTo(-24, 5).lineTo(-38, 0).moveTo(-24, 8).lineTo(-38, 12).stroke({ width: 1.2, color: '#cfc6dd' })
-      cab.position.set(-14, -22)
-      return montar([g, cauda, corpo, cab], 1.15, 54, { x: -44, y: -18 }, {
-        quadro: (t) => { cauda.rotation = Math.sin(t * 4) * 0.22; cab.rotation = Math.sin(t * 3.2) * 0.06; cab.y = -22 + Math.sin(t * 6) * 1.2 },
-      })
-    }
-    case 'morcego': {
-      sombra(g, 20)
-      const voo = new Container()
-      const asa = (s: number) => {
-        const a = new Graphics({ position: { x: s * 8, y: -4 } })
-        a.moveTo(0, 0).quadraticCurveTo(s * 20, -34, s * 50, -22).quadraticCurveTo(s * 42, -10, s * 45, 8).quadraticCurveTo(s * 33, -2, s * 28, 14).quadraticCurveTo(s * 18, 2, s * 8, 14).closePath().fill(s < 0 ? '#8a4fa0' : '#6d3b82').stroke(traco())
-        a.moveTo(0, 0).lineTo(s * 45, 8).moveTo(0, 0).lineTo(s * 28, 14).stroke({ width: 2, color: '#4a2460' })
-        return a
-      }
-      const [e, d] = [asa(-1), asa(1)]
-      const c = new Graphics()
-      c.moveTo(-12, -14).lineTo(-16, -34).lineTo(-3, -20).closePath().moveTo(12, -14).lineTo(16, -34).lineTo(3, -20).closePath().fill('#8a4fa0').stroke(traco(2.2))
-      c.ellipse(0, -2, 17, 18).fill('#9c62b3').stroke(traco()).ellipse(0, 6, 10, 9).fill('#c79ad6')
-      c.circle(-8, -7, 5.5).circle(5, -7, 5.5).fill('#ffe14f').stroke(traco(1.8)).ellipse(-9, -7, 1.6, 4).ellipse(4, -7, 1.6, 4).fill(TINTA)
-      c.moveTo(-7, 2).lineTo(-5, 9).lineTo(-2, 2).closePath().moveTo(1, 2).lineTo(3, 9).lineTo(6, 2).closePath().fill('#ffffff').stroke(traco(1.2))
-      voo.addChild(e, d, c)
-      return montar([g, voo], 1.12, 102, { x: -10, y: -62 }, {
-        quadro: (t) => { const f = Math.sin(t * 13); e.rotation = f * 0.42; d.rotation = -f * 0.42; voo.y = -62 - f * 4 + Math.sin(t * 2.2) * 5 },
-      })
-    }
-    case 'vela': {
-      sombra(g, 26)
-      g.ellipse(0, -5, 28, 9).fill('#a97a35').stroke(traco()).ellipse(0, -8, 22, 6).fill('#e2b45c')
-      g.moveTo(24, -8).quadraticCurveTo(40, -10, 34, -22).quadraticCurveTo(28, -24, 27, -14).stroke({ width: 7, color: TINTA, cap: 'round' }).moveTo(24, -8).quadraticCurveTo(40, -10, 34, -22).quadraticCurveTo(28, -24, 27, -14).stroke({ width: 3.6, color: '#e2b45c', cap: 'round' })
-      g.moveTo(-15, -8).lineTo(-15, -52).quadraticCurveTo(-15, -60, 0, -60).quadraticCurveTo(15, -60, 15, -52).lineTo(15, -8).quadraticCurveTo(0, -3, -15, -8).fill('#f7ead0').stroke(traco())
-      g.moveTo(5, -59).quadraticCurveTo(14, -58, 14, -52).lineTo(14, -9).quadraticCurveTo(9, -6, 4, -6).closePath().fill('#dcc59d')
-      g.moveTo(-15, -52).quadraticCurveTo(-19, -36, -13, -30).quadraticCurveTo(-8, -38, -6, -48).quadraticCurveTo(0, -38, 4, -44).quadraticCurveTo(8, -26, 13, -34).quadraticCurveTo(17, -44, 15, -54).quadraticCurveTo(0, -64, -15, -52).fill('#fffaf0').stroke(traco(1.8))
-      g.ellipse(-7, -27, 3.6, 5).ellipse(5, -27, 3.6, 5).fill(TINTA).circle(-6, -29, 1.3).circle(6, -29, 1.3).fill('#ffffff').ellipse(-1, -16, 4.5, 5.5).fill('#5a1414').stroke(traco(1.6))
-      const fogo = new Graphics()
-      return montar([g, fogo], 1.12, 100, { x: 0, y: -74 }, {
-        quadro: (t) => {
-          fogo.clear()
-          const v = Math.sin(t * 7) * 4
-          chama(fogo, 0, -59, 44 + Math.sin(t * 11) * 5, v, TINTA)
-          chama(fogo, 0, -61, 38 + Math.sin(t * 11) * 5, v, '#ff7a2e')
-          chama(fogo, 0, -61, 22 + Math.sin(t * 13) * 3, v * 0.5, '#ffe08a')
-        },
-      })
-    }
-    case 'caixote': {
-      sombra(g, 46)
-      g.roundRect(-38, -52, 76, 50, 4).fill('#8a5a35').stroke(traco(3)).rect(14, -50, 22, 46).fill('#6d4327')
-      for (const y of [-36, -20]) g.moveTo(-36, y).lineTo(36, y).stroke({ width: 2.4, color: '#4b2c18' })
-      for (const x of [-33, 27]) g.rect(x, -51, 7, 48).fill('#9aa7a3').stroke(traco(1.8)).circle(x + 3.500, -44, 1.6).circle(x + 3.500, -10, 1.6).fill(TINTA)
-      const boca = new Graphics().moveTo(-37, -52).lineTo(37, -52).lineTo(34, -68).lineTo(-34, -66).closePath().fill('#2a0d18')
-      boca.circle(-14, -58, 5.5).circle(8, -59, 5.5).fill('#b7ff5a').circle(-15.500, -58, 2.2).circle(6.500, -59, 2.2).fill(TINTA)
-      const lingua = new Graphics().moveTo(-6, 0).quadraticCurveTo(-26, 0, -30, 22).quadraticCurveTo(-24, 32, -17, 23).quadraticCurveTo(-12, 10, 6, 6).closePath().fill('#ff6f8a').stroke(traco(2))
-      lingua.position.set(-10, -52)
-      const dentes = new Graphics()
-      for (let i = 0; i < 6; i++) dentes.moveTo(-32 + i * 12, -52).lineTo(-27 + i * 12, -63).lineTo(-22 + i * 12, -52).closePath().fill('#fff3d6').stroke(traco(1.4))
-      const tampa = new Graphics({ position: { x: 38, y: -62 } })
-      for (let i = 0; i < 5; i++) tampa.moveTo(-70 + i * 13, -2).lineTo(-65 + i * 13, 9).lineTo(-60 + i * 13, -2).closePath().fill('#fff3d6').stroke(traco(1.4))
-      tampa.roundRect(-80, -18, 84, 18, 4).fill('#a06a40').stroke(traco(3)).rect(-77, -15, 78, 5).fill('#bd8453').rect(-70, -18, 7, 18).rect(-13, -18, 7, 18).fill('#9aa7a3').stroke(traco(1.8))
-      return montar([g, boca, lingua, dentes, tampa], 1.08, 100, { x: -30, y: -56 }, {
-        quadro: (t) => { tampa.rotation = 0.14 + Math.abs(Math.sin(t * 2.3)) * 0.14; lingua.rotation = Math.sin(t * 3) * 0.12 },
-      })
-    }
-    case 'zelador': {
-      sombra(g, 48)
-      const corpo = new Container()
-      const manto = new Graphics()
-      const c = new Graphics()
-      c.moveTo(-22, -96).lineTo(28, -96).quadraticCurveTo(24, -78, 4, -74).quadraticCurveTo(-18, -78, -22, -96).fill('#3f6670').stroke(traco(2.2))
-      c.moveTo(-22, -122).quadraticCurveTo(-22, -148, 4, -148).quadraticCurveTo(30, -148, 28, -120).quadraticCurveTo(28, -98, 4, -94).quadraticCurveTo(-20, -98, -22, -122).fill('#b5dcd8').stroke(traco(3))
-      c.moveTo(8, -147).quadraticCurveTo(29, -146, 27, -120).quadraticCurveTo(26, -100, 8, -96).quadraticCurveTo(22, -120, 8, -147).fill('#8dbcba')
-      c.ellipse(-10, -122, 7, 8).ellipse(9, -122, 6, 8).fill('#1c2f38').circle(-11, -121, 3.4).circle(8, -121, 3.4).fill('#ff5a4a')
-      c.moveTo(-20, -133).lineTo(-4, -129).moveTo(16, -132).lineTo(4, -129).stroke({ width: 4, color: '#dfeeea', cap: 'round' })
-      c.moveTo(-14, -108).quadraticCurveTo(-4, -116, 2, -109).quadraticCurveTo(10, -115, 16, -106).quadraticCurveTo(2, -99, -14, -108).fill('#eef6f1').stroke(traco(1.8))
-      c.moveTo(-28, -140).quadraticCurveTo(4, -152, 34, -138).lineTo(33, -132).quadraticCurveTo(4, -145, -28, -133).closePath().fill('#20343f').stroke(traco(2.2)).roundRect(-17, -166, 42, 24, 6).fill('#2f4f5e').stroke(traco(2.6)).rect(-17, -150, 42, 5).fill('#e2b45c')
-      const braco = new Container({ position: { x: -20, y: -78 } })
-      const b = new Graphics().moveTo(0, 0).lineTo(-30, 18).stroke({ width: 22, color: TINTA, cap: 'round' }).moveTo(0, 0).lineTo(-30, 18).stroke({ width: 16, color: '#6d99a2', cap: 'round' }).circle(-36, 22, 8).fill('#b5dcd8').stroke(traco(2.2))
-      const chaves = new Graphics({ position: { x: -38, y: 26 } }).circle(0, 13, 13).stroke({ width: 8, color: TINTA }).circle(0, 13, 13).stroke({ width: 4, color: '#ffd35c' })
-      for (const r of [-0.45, 0, 0.45]) {
-        const [x, y] = [Math.sin(r) * 24, 14 + Math.cos(r) * 13]
-        chaves.moveTo(x, y).lineTo(x * 1.7, y + 26).stroke({ width: 7.5, color: TINTA, cap: 'round' }).moveTo(x, y).lineTo(x * 1.7, y + 26).stroke({ width: 4, color: '#ffd35c', cap: 'round' })
-        chaves.moveTo(x * 1.7, y + 25).lineTo(x * 1.7 + 6, y + 24).moveTo(x * 1.6, y + 18).lineTo(x * 1.6 + 6, y + 17).stroke({ width: 3.4, color: '#ffd35c' })
-      }
-      braco.addChild(chaves, b)
-      corpo.addChild(manto, c, braco)
-      return montar([g, corpo], 1.04, 170, { x: -50, y: -60 }, {
-        braco,
-        quadro: (t) => {
-          corpo.y = -7 + Math.sin(t * 1.8) * 5
-          chaves.rotation = Math.sin(t * 2.6) * 0.2
-          manto.clear().moveTo(-34, -4)
-          for (let i = 0; i < 6; i++) manto.quadraticCurveTo(-28 + i * 12.5, 8 + Math.sin(t * 4 + i) * 5, -21 + i * 12.5, -6 + Math.sin(t * 4 + i * 1.4) * 4)
-          manto.quadraticCurveTo(42, -66, 26, -94).lineTo(-20, -94).quadraticCurveTo(-38, -62, -34, -4).fill({ color: '#6d99a2', alpha: 0.96 }).stroke(traco(3))
-          manto.moveTo(14, -92).lineTo(25, -92).quadraticCurveTo(38, -64, 39, -10).lineTo(24, -8).quadraticCurveTo(28, -54, 14, -92).fill('#4d7681')
-          manto.moveTo(-14, -70).lineTo(-18, -14).moveTo(4, -66).lineTo(4, -12).stroke({ width: 2.4, color: '#4d7681', cap: 'round' })
-        },
-      })
-    }
-    default: {
-      const cor = COR_MATERIA[especie.replace('eco-', '') as Materia]
-      sombra(g, 40)
-      const corpo = new Graphics()
-      const roda = new Graphics().circle(0, 0, 56).stroke({ width: 3, color: cor, alpha: 0.8 }).circle(0, 0, 47).stroke({ width: 1.5, color: cor, alpha: 0.6 })
-      for (let i = 0; i < 8; i++) { const r = (i * Math.PI) / 4; roda.moveTo(Math.cos(r) * 47, Math.sin(r) * 47).lineTo(Math.cos(r + 0.25) * 56, Math.sin(r + 0.25) * 56).stroke({ width: 3, color: cor }) }
-      roda.position.set(0, -76)
-      return montar([g, roda, corpo], 1.08, 146, { x: -24, y: -80 }, {
-        quadro: (t) => {
-          roda.rotation = t * 0.5
-          const y = Math.sin(t * 2) * 4 - 4
-          corpo.clear().moveTo(-30, y)
-          for (let i = 0; i < 5; i++) corpo.quadraticCurveTo(-24 + i * 12, y + 8 + Math.sin(t * 5 + i) * 4, -18 + i * 12, y - 4)
-          corpo.quadraticCurveTo(32, y - 60, 14, y - 86).quadraticCurveTo(28, y - 130, 0, y - 132).quadraticCurveTo(-28, y - 130, -14, y - 86).quadraticCurveTo(-32, y - 60, -30, y).fill({ color: '#1b2a3d', alpha: 0.92 }).stroke({ width: 3.5, color: cor, join: 'round' })
-          corpo.ellipse(-8, y - 110, 4.5, 6).ellipse(7, y - 110, 4.5, 6).fill('#ffffff').circle(0, y - 58, 9).fill(cor).circle(-2, y - 60, 3.5).fill('#ffffff')
-        },
-      })
-    }
+    case 'rato': return desenharRato()
+    case 'morcego': return desenharMorcego()
+    case 'vela': return desenharVela()
+    case 'caixote': return desenharCaixote()
+    case 'zelador': return desenharZelador()
+    case 'boitata': return desenharBoitata()
+    default: return desenharEco(especie.replace('eco-', '') as Materia)
   }
 }
 

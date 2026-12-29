@@ -104,7 +104,7 @@ export class Efeitos {
 
   impacto(x: number, y: number, elemento: Elemento, forte: boolean, sentido: number) {
     const cor = COR_ELEMENTO[elemento]
-    if (elemento === 'neutro' && sentido < 0) this.corte(x, y, sentido, forte)
+    if (elemento === 'neutro') this.corte(x, y, sentido, forte)
     this.clarao(x, y, cor, forte ? 210 : 130)
     if (forte || elemento !== 'neutro') this.anel(x, y, cor, forte ? 62 : 38)
     this.graos(x, y, elemento, forte ? 18 : 9, forte ? 1.5 : 1)

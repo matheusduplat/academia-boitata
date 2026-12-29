@@ -1,7 +1,7 @@
 import type { Aluno } from '@boitata/combate'
 import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
-import { aparencia, COR_MATERIA } from '@/utility/enumsAndObject/visual'
+import { aparencia, COR_MATERIA, TRAJE } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 
 const TRAS = [
@@ -56,14 +56,15 @@ function RetratoPixel({ aluno, className }: { aluno: Aluno; className?: string }
 function Busto({ aluno, className }: { aluno: Aluno; className?: string }) {
   const { pele, cabelo, penteado } = aparencia(aluno.id, aluno.nome)
   const cor = COR_MATERIA[aluno.materia]
+  const [claro, escuro] = TRAJE[aluno.materia]
   return (
     <svg viewBox="0 0 100 100" className={className} role="img" aria-label={`Retrato de ${aluno.nome}`} preserveAspectRatio="xMidYMin slice">
       <rect width="100" height="100" fill="#17424b" />
       <path d="M14 100V46a36 36 0 0 1 72 0v54z" fill={cor} opacity=".28" />
       <path d="M22 100V48a28 28 0 0 1 56 0v52z" fill={cor} opacity=".22" />
       <path d={TRAS[penteado]} fill={cabelo} />
-      <path d="M8 100c2-20 16-26 32-28h20c16 2 30 8 32 28z" fill="#2a3f63" />
-      <path d="M58 72h2c16 2 30 8 32 28H66z" fill="#365180" />
+      <path d="M8 100c2-20 16-26 32-28h20c16 2 30 8 32 28z" fill={escuro} />
+      <path d="M58 72h2c16 2 30 8 32 28H66z" fill={claro} />
       <path d="M42 62h16v12q-8 8-16 0z" fill={pele} />
       <path d="M42 66q8 7 16 0v4q-8 7-16 0z" fill="#000" opacity=".18" />
       <path d="M36 72l14 12 14-12 6 3-20 19-20-19z" fill={cor} />
