@@ -1,6 +1,6 @@
 import {
-  AFINIDADE, ATRIBUTOS, atributosDe, AURAS, custoMelhoria, custoTreino, encaixarRuna, feiticoDasRunas, iniciarProva, MELHORIA_MAXIMA, melhorarEquipado, NIVEL_MAXIMO, NOME_ATRIBUTO, NOME_MATERIA, NOME_RUNA, NOME_TIPO,
-  podeFazerProva, RUNAS, TIPOS_ITEM, TRACOS, treinar, xpParaSubir, type Aluno, type Runa,
+  AFINIDADE, ATRIBUTOS, atributosDe, AURAS, custoMelhoria, encaixarRuna, feiticoDasRunas, iniciarProva, MELHORIA_MAXIMA, melhorarEquipado, NIVEL_MAXIMO, NOME_ATRIBUTO, NOME_MATERIA, NOME_RUNA, NOME_TIPO,
+  podeFazerProva, RUNAS, TIPOS_ITEM, TRACOS, xpParaSubir, type Aluno, type Runa,
 } from '@boitata/combate'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
@@ -110,12 +110,9 @@ export function FichaAluno({ aluno }: { aluno: Aluno }) {
           </div>
         )
       ) : (
-        <div className="flex items-center gap-3">
-          <div className="flex-1">
-            <div className="mb-1 flex justify-between text-sm"><span>Nível {aluno.nivel}</span><span className="text-muted-foreground tabular-nums">{numero(aluno.xp)} / {numero(xpParaSubir(aluno.nivel))}</span></div>
-            <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(aluno.xp / xpParaSubir(aluno.nivel)) * 100}%` }} /></div>
-          </div>
-          <Button variant="secondary" className="h-10" disabled={jogo.ouro < custoTreino(aluno)} onClick={() => aplicar((e) => treinar(e, aluno.id))}>Treinar, {custoTreino(aluno)} de ouro</Button>
+        <div>
+          <div className="mb-1 flex justify-between text-sm"><span>Nível {aluno.nivel}</span><span className="text-muted-foreground tabular-nums">{numero(aluno.xp)} / {numero(xpParaSubir(aluno.nivel))}</span></div>
+          <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(aluno.xp / xpParaSubir(aluno.nivel)) * 100}%` }} /></div>
         </div>
       )}
     </article>

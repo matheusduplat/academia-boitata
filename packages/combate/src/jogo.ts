@@ -1,4 +1,4 @@
-import { AURAS, MATERIAS, NIVEL_MAXIMO, atributosDe, criarAluno, ganharXp, mestresPorPoder, poderDeCombate, pontuar, xpParaSubir } from './alunos.ts'
+import { AURAS, MATERIAS, NIVEL_MAXIMO, atributosDe, criarAluno, ganharXp, mestresPorPoder, poderDeCombate, pontuar } from './alunos.ts'
 import { simularBatalha } from './batalha.ts'
 import { feiticoDasRunas, RUNAS } from './feiticos.ts'
 import { ESCOLA_VAZIA, efeitoDaEscola, type Construcoes } from './escola.ts'
@@ -286,13 +286,6 @@ export function melhorarEquipado(e: EstadoJogo, alunoId: string, tipo: TipoItem)
   const item = e.alunos.find((a) => a.id === alunoId)?.equipamentos[tipo]
   if (!item || (item.melhoria ?? 0) >= MELHORIA_MAXIMA || e.ouro < custoMelhoria(item)) return e
   return { ...e, ouro: e.ouro - custoMelhoria(item), alunos: trocarAluno(e, alunoId, (a) => ({ ...a, equipamentos: { ...a.equipamentos, [tipo]: melhorado(item) } })) }
-}
-
-export const custoTreino = (a: Aluno) => 30 * a.nivel
-export function treinar(e: EstadoJogo, alunoId: string): EstadoJogo {
-  const a = e.alunos.find((x) => x.id === alunoId)
-  if (!a || a.nivel >= NIVEL_MAXIMO || e.ouro < custoTreino(a)) return e
-  return { ...e, ouro: e.ouro - custoTreino(a), alunos: trocarAluno(e, alunoId, (x) => ganharXp(x, Math.ceil(xpParaSubir(x.nivel) * 0.25))) }
 }
 
 export const custoRecrutar = (e: EstadoJogo) => 150 * (e.alunos.length - 2)
