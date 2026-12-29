@@ -1,5 +1,4 @@
 import { batalhaDaExpedicao, batalhaDaProva, grupoAtual, NOME_RUNA, RUINA, vidaMaximaDe, type Lutador } from '@boitata/combate'
-import { Brush, Grid3x3 } from 'lucide-react'
 import { Application } from 'pixi.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -12,7 +11,7 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
   const alvo = useRef<HTMLDivElement>(null)
   const [cena, setCena] = useState<CenaBatalha | null>(null)
   const [erro, setErro] = useState(false)
-  const { jogo, velocidade, aba, estilo, definir } = useJogo()
+  const { jogo, velocidade, aba, definir } = useJogo()
   const { expedicao, prova } = jogo
   const naEscola = !expedicao && !prova
   const corrupcao = Math.round(expedicao?.corrupcao ?? 0)
@@ -87,8 +86,6 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
     if (cena && parados) cena.descansar(parados)
   }, [cena, parados])
 
-  useEffect(() => cena?.definirEstilo(estilo), [cena, estilo])
-
   useEffect(() => {
     if (cena) cena.velocidade = velocidade
   }, [cena, velocidade])
@@ -113,12 +110,7 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
             </div>
           )}
         </div>
-        <div className="pointer-events-auto flex gap-2">
-        <Button variant="secondary" className="h-10 px-3" aria-label={`Estilo ${estilo}; trocar para ${estilo === 'pixel' ? 'desenho' : 'pixel'}`} onClick={() => definir({ estilo: estilo === 'pixel' ? 'desenho' : 'pixel' })}>
-          {estilo === 'pixel' ? <Brush className="size-4" aria-hidden /> : <Grid3x3 className="size-4" aria-hidden />}<span className="max-sm:hidden">{estilo === 'pixel' ? 'Desenho' : 'Pixel'}</span>
-        </Button>
-        <Button variant="secondary" className=" h-10 min-w-11 text-base" aria-label={`Velocidade ${velocidade}x; trocar`} onClick={() => definir({ velocidade: velocidade === 1 ? 2 : 1 })}>{velocidade}x</Button>
-        </div>
+        <Button variant="secondary" className="pointer-events-auto h-10 min-w-11 text-base" aria-label={`Velocidade ${velocidade}x; trocar`} onClick={() => definir({ velocidade: velocidade === 1 ? 2 : 1 })}>{velocidade}x</Button>
       </div>
     </section>
   )

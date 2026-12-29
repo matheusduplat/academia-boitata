@@ -1,8 +1,5 @@
 import type { Aluno } from '@boitata/combate'
-import { useEffect, useRef } from 'react'
-import { cn } from '@/lib/utils'
 import { aparencia, COR_MATERIA, TRAJE } from '@/utility/enumsAndObject/visual'
-import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 
 const TRAS = [
   'M22 52C16 22 32 12 50 12s34 10 28 40l-4 30H26z',
@@ -18,42 +15,7 @@ const FRANJA = [
 ]
 
 /** Busto desenhado em SVG; os traços vêm do próprio aluno, então o rosto é sempre o mesmo. */
-/** Retrato no estilo escolhido: o desenho em si, ou ele redesenhado em 48 pixels. */
-export function Retrato(props: { aluno: Aluno; className?: string }) {
-  const estilo = useJogo((s) => s.estilo)
-  return estilo === 'pixel' ? <RetratoPixel {...props} /> : <Busto {...props} />
-}
-
-const LADO = 48
-
-function RetratoPixel({ aluno, className }: { aluno: Aluno; className?: string }) {
-  const origem = useRef<HTMLSpanElement>(null)
-  const tela = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const svg = origem.current!.querySelector('svg')!.cloneNode(true) as SVGElement
-    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
-    svg.setAttribute('width', String(LADO))
-    svg.setAttribute('height', String(LADO))
-    svg.setAttribute('shape-rendering', 'crispEdges')
-    const img = new Image()
-    img.onload = () => {
-      const x = tela.current?.getContext('2d')
-      if (!x) return
-      x.clearRect(0, 0, LADO, LADO)
-      x.drawImage(img, 0, 0, LADO, LADO)
-    }
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`
-    return () => { img.onload = null }
-  }, [aluno.id, aluno.nome, aluno.materia, aluno.mestre])
-  return (
-    <>
-      <span ref={origem} className="hidden"><Busto aluno={aluno} /></span>
-      <canvas ref={tela} width={LADO} height={LADO} role="img" aria-label={`Retrato de ${aluno.nome}`} className={cn('object-cover object-top [image-rendering:pixelated]', className)} />
-    </>
-  )
-}
-
-function Busto({ aluno, className }: { aluno: Aluno; className?: string }) {
+export function Retrato({ aluno, className }: { aluno: Aluno; className?: string }) {
   const { pele, cabelo, penteado } = aparencia(aluno.id, aluno.nome)
   const cor = COR_MATERIA[aluno.materia]
   const [claro, escuro] = TRAJE[aluno.materia]

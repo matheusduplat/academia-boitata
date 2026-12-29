@@ -3,7 +3,6 @@ import { Application, Container, Graphics, Sprite, Text } from 'pixi.js'
 import { COR_ELEMENTO, COR_MATERIA } from '@/utility/enumsAndObject/visual'
 import { criarCorredor, desenharAluno, desenharInimigo, desenharParede, desenharPiso, desenharTocha, quantosArcos, ritmoDoChao, type Figura } from './desenhos'
 import { brilho, Efeitos, vinheta } from './efeitos'
-import { TelaPixel } from './pixel'
 
 interface Ator {
   dados: Lutador
@@ -37,10 +36,8 @@ export class CenaBatalha {
   private camadaAtores = new Container({ sortableChildren: true })
   private camadaEfeitos = new Container()
   private camadaSolo = new Container()
-  /** Textos ficam fora do mundo para continuarem nítidos no estilo pixel. */
+  /** Nomes e números, sempre por cima da cena. */
   private textos = new Container()
-  private pixel: TelaPixel | null = null
-  private medida = { l: 0, a: 0 }
   private efeitos: Efeitos
   private origem = { x: 0, y: 0 }
   private tremor = 0
@@ -79,32 +76,13 @@ export class CenaBatalha {
   redimensionar(l: number, a: number) {
     this.largura = Math.max(560, (l / a) * this.altura)
     const escala = Math.min(l / this.largura, a / this.altura)
-    this.medida = { l, a }
     this.mundo.scale.set(escala)
     this.textos.scale.set(escala)
-    this.pixel?.ajustar(l, a, this.ladoDoPixel())
     this.origem = { x: (l - this.largura * escala) / 2, y: (a - this.altura * escala) / 2 }
     this.mundo.position.set(this.origem.x, this.origem.y)
     this.textos.position.set(this.origem.x, this.origem.y)
     this.montarCenario()
     this.posicionar()
-  }
-
-  private ladoDoPixel() {
-    return this.medida.l < 600 ? 1.5 : 2
-  }
-
-  definirEstilo(estilo: 'desenho' | 'pixel') {
-    if ((estilo === 'pixel') === !!this.pixel) return
-    if (estilo === 'pixel') {
-      this.pixel = new TelaPixel(this.ladoDoPixel())
-      this.pixel.ajustar(this.medida.l, this.medida.a, this.ladoDoPixel())
-      this.app.stage.addChildAt(this.pixel.sprite, 0)
-    } else {
-      this.app.stage.addChildAt(this.mundo, 0)
-      this.pixel?.destruir()
-      this.pixel = null
-    }
   }
 
   private montarCenario() {
@@ -305,8 +283,6 @@ export class CenaBatalha {
   }
 
   destruir() {
-    this.pixel?.destruir()
-    this.pixel = null
     this.aoTerminar = null
     this.app.ticker.remove(this.tick)
   }
@@ -575,7 +551,6 @@ export class CenaBatalha {
       a.nome.position.set(a.raiz.x + a.figura.x, a.y + a.figura.y + 9)
     }
     this.desenharAura(t)
-    this.pixel?.desenhar(this.app.renderer, this.mundo)
   }
 
   private desenharAura(t: number) {

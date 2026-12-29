@@ -21,6 +21,7 @@ Abra http://localhost:5173.
 - `npm test`: testes das regras.
 - `npm run typecheck`: verificação de tipos.
 - `npm run balancear`: joga dezenas de partidas simuladas e mostra o ritmo do jogo.
+- `node packages/combate/scripts/feiticos.ts`: compara os feitiços em cada matéria.
 - `node packages/combate/scripts/provas.ts`: chance de passar na Prova de Mestre.
 
 O balanceamento fica em `packages/combate/src/ruinas.ts` (inimigos e andares) e `alunos.ts` (atributos).

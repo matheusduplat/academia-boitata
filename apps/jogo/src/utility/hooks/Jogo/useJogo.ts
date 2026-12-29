@@ -8,7 +8,6 @@ interface Loja {
   aba: Aba
   /** Mostra as dicas conforme a situação. */
   guia: boolean
-  estilo: 'desenho' | 'pixel'
   /** Aluno com a ficha aberta. */
   alunoAberto: string | null
   /** Vida de cada aluno na luta em cena, de 0 a 1. */
@@ -21,7 +20,7 @@ interface Loja {
   recuarDepois: boolean
   ganhoOffline: c.GanhoOffline | null
   aplicar: (fn: (e: c.EstadoJogo) => c.EstadoJogo) => void
-  definir: (p: Partial<Pick<Loja, 'aba' | 'guia' | 'estilo' | 'alunoAberto' | 'vidas' | 'velocidade' | 'andarEscolhido' | 'recuarDepois' | 'ganhoOffline'>>) => void
+  definir: (p: Partial<Pick<Loja, 'aba' | 'guia' | 'alunoAberto' | 'vidas' | 'velocidade' | 'andarEscolhido' | 'recuarDepois' | 'ganhoOffline'>>) => void
   marcarPresenca: () => void
   voltar: () => void
   recomecar: () => void
@@ -35,7 +34,6 @@ export const useJogo = create<Loja>()(
       jogo: novo(),
       aba: 'batalha',
       guia: true,
-      estilo: 'desenho',
       alunoAberto: null,
       vidas: {},
       velocidade: 1,
@@ -60,7 +58,7 @@ export const useJogo = create<Loja>()(
         const s = salvo as Pick<Loja, 'jogo' | 'velocidade'>
         return { jogo: { ...s.jogo, parada: s.jogo.parada ?? c.andarLiberado(s.jogo), metas: s.jogo.metas ?? [] }, velocidade: s.velocidade, andarEscolhido: null, guia: true } as Loja
       },
-      partialize: ({ jogo, velocidade, andarEscolhido, guia, estilo }) => ({ jogo, velocidade, andarEscolhido, guia, estilo }),
+      partialize: ({ jogo, velocidade, andarEscolhido, guia }) => ({ jogo, velocidade, andarEscolhido, guia }),
     },
   ),
 )
