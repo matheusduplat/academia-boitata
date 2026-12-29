@@ -36,7 +36,7 @@ export function Mochila() {
         ))}
       </div>
       {melhorias > 0 && (
-        <Button className="h-11 text-base" onClick={() => aplicar(equiparMelhores)}>Equipar os melhores no grupo</Button>
+        <Button className="h-11 text-base" onClick={() => aplicar((e) => equiparMelhores(e))}>Equipar os melhores no grupo</Button>
       )}
       {fracos.length > 0 && (
         <Button variant="secondary" className="h-10" onClick={() => aplicar((e) => vender(e, fracos.map((i) => i.id)))}>

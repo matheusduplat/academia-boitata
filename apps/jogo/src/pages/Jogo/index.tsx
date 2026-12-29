@@ -14,7 +14,6 @@ import { Grimorio } from './components/Grimorio'
 import { Guia } from './components/Guia'
 import { Grupo } from './components/Grupo'
 import { Mapa } from './components/Mapa'
-import { Metas } from './components/Metas'
 import { Mochila } from './components/Mochila'
 import { Navegacao } from './components/Navegacao'
 import { Palco } from './components/Palco'
@@ -24,7 +23,6 @@ function Batalha() {
     <div className="flex flex-col gap-4">
       <Guia />
       <Controles />
-      <Metas />
       <Equipe />
       <Mapa />
     </div>

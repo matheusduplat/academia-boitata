@@ -1,4 +1,4 @@
-import { andarLiberado, grupoAtual, poderDoGrupo, RUINA } from '@boitata/combate'
+import { andarLiberado, grupoAtual, poderDoGrupo, proximoAndar, RUINA } from '@boitata/combate'
 import { Flame, Lock, Tent } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { numero } from '@/utility/enumsAndObject/visual'
@@ -11,14 +11,15 @@ export function Mapa() {
   const { jogo, andarEscolhido, definir } = useJogo()
   const { expedicao, prova } = jogo
   const poder = poderDoGrupo(grupoAtual(jogo))
-  const livre = !expedicao && !prova
-  const aqui = expedicao?.andar ?? andarEscolhido ?? jogo.parada
+  const aqui = expedicao?.andar ?? andarEscolhido ?? proximoAndar(jogo)
+  // Durante a descida, o grupo termina a luta e segue para a porta escolhida.
+  const escolher = (n: number) => (expedicao ? definir(n === aqui ? { andarEscolhido: null, recuarDepois: false } : { andarEscolhido: n, recuarDepois: true }) : definir({ andarEscolhido: n }))
 
   return (
     <section className="moldura p-4" aria-label="Mapa">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 className="font-heading text-xl">{RUINA.nome}</h2>
-        <p className="text-sm text-muted-foreground">{livre ? 'Toque em uma porta para começar dela.' : 'O grupo está lá embaixo.'} O número abaixo é o poder sugerido.</p>
+        <p className="text-sm text-muted-foreground">{expedicao && andarEscolhido ? `O grupo vai para o andar ${andarEscolhido} quando a luta acabar.` : 'Toque em uma porta para mandar o grupo para lá. O número é o poder sugerido.'}</p>
       </div>
       <ol className="grid grid-cols-5 gap-x-2 gap-y-4 md:grid-cols-10">
         {RUINA.recomendado.map((rec, i) => {
@@ -28,13 +29,14 @@ export function Mapa() {
           const chefe = n === RUINA.andares
           return (
             <li key={n} className="flex flex-col items-center gap-1.5">
-              <button type="button" disabled={!livre || !aberto} aria-pressed={atual}
+              <button type="button" disabled={!!prova || !aberto} aria-pressed={atual}
                 aria-label={`Andar ${n}${chefe ? ', Boitatá' : n === RUINA.descanso ? ', descanso' : ''}, poder sugerido ${rec}`}
-                onClick={() => definir({ andarEscolhido: n === jogo.parada ? null : n })}
+                onClick={() => escolher(n)}
                 className={cn(
                   'relative flex h-20 w-full max-w-16 flex-col items-center justify-center gap-0.5 rounded-t-full rounded-b-md border-4 border-[#6b3a2a] bg-[#0a1d22] font-heading text-xl text-muted-foreground outline-none transition-transform focus-visible:ring-3 focus-visible:ring-ring enabled:hover:-translate-y-0.5',
                   aberto && 'border-[#c26a4c] text-foreground',
                   n <= jogo.maiorAndar && 'bg-[#1f5a49]',
+                  n === andarEscolhido && !atual && 'border-dashed border-[#ffe08a]',
                   atual && 'border-[#ffe08a] bg-primary text-primary-foreground shadow-[0_0_18px_#ff816399]',
                 )}>
                 {!aberto ? <Lock className="size-5" aria-hidden /> : <>

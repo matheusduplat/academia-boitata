@@ -1,4 +1,4 @@
-import { batalhaDaExpedicao, batalhaDaProva, grupoAtual, NOME_RUNA, RUINA, vidaMaximaDe, type Lutador } from '@boitata/combate'
+import { batalhaDaExpedicao, batalhaDaProva, grupoAtual, NOME_RUNA, proximoAndar, RUINA, vidaMaximaDe, type Lutador } from '@boitata/combate'
 import { Application } from 'pixi.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
@@ -93,7 +93,7 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
       <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2 sm:inset-x-3 sm:top-3">
         <div className="rounded-lg bg-[#0a1d22e0] px-3 py-1.5">
           <h2 className="text-sm font-bold sm:text-base">
-            {prova ? `Prova de ${prova.aluno.nome}` : expedicao ? `Andar ${expedicao.andar} de ${RUINA.andares}` : `${RUINA.nome}, andar ${andarEscolhido ?? jogo.parada}`}
+            {prova ? `Prova de ${prova.aluno.nome}` : expedicao ? `Andar ${expedicao.andar} de ${RUINA.andares}` : `${RUINA.nome}, andar ${andarEscolhido ?? proximoAndar(jogo)}`}
           </h2>
           {expedicao && corrupcao > 0 && <p className="text-xs text-[#d9c4ff] max-sm:hidden">Feitiços {corrupcao}% mais fortes, mas podem falhar</p>}
           {expedicao && (

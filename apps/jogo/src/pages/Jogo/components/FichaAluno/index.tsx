@@ -1,6 +1,6 @@
 import {
-  AFINIDADE, ATRIBUTOS, atributosDe, AURAS, custoMelhoria, encaixarRuna, feiticoDasRunas, iniciarProva, MELHORIA_MAXIMA, melhorarEquipado, NIVEL_MAXIMO, NOME_ATRIBUTO, NOME_MATERIA, NOME_RUNA, NOME_TIPO,
-  podeFazerProva, RUNAS, TIPOS_ITEM, TRACOS, xpParaSubir, type Aluno, type Runa,
+  AFINIDADE, ATRIBUTOS, atributosDe, AURAS, custoMelhoria, encaixarRuna, feiticoDasRunas, MELHORIA_MAXIMA, melhorarEquipado, NIVEL_MAXIMO, NOME_ATRIBUTO, NOME_MATERIA, NOME_RUNA, NOME_TIPO,
+  RUNAS, TIPOS_ITEM, TRACOS, xpParaSubir, type Aluno, type Runa,
 } from '@boitata/combate'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
@@ -13,7 +13,7 @@ import { Retrato } from '../Retrato'
 import { IconeRuna } from '../Runa'
 
 export function FichaAluno({ aluno }: { aluno: Aluno }) {
-  const { jogo, aplicar } = useJogo()
+  const { jogo, provaPendente, aplicar, definir } = useJogo()
   const [espaco, setEspaco] = useState<0 | 1 | 2 | null>(null)
   const magia = feiticoDasRunas(aluno.runas)
   const at = atributosDe(aluno)
@@ -105,8 +105,7 @@ export function FichaAluno({ aluno }: { aluno: Aluno }) {
       {noTeto ? (
         !aluno.mestre && (
           <div className="flex flex-col gap-2">
-            <Button className="h-11" disabled={!podeFazerProva(jogo, aluno)} onClick={() => aplicar((e) => iniciarProva(e, aluno.id))}>Fazer a Prova de Mestre</Button>
-            {jogo.expedicao && <p className="text-sm text-muted-foreground">Disponível quando o grupo voltar à escola.</p>}
+            <Button className="h-11" disabled={!!jogo.prova || provaPendente === aluno.id} onClick={() => definir({ provaPendente: aluno.id, recuarDepois: !!jogo.expedicao })}>{provaPendente === aluno.id ? 'Começa quando a luta acabar' : 'Fazer a Prova de Mestre'}</Button>
           </div>
         )
       ) : (

@@ -31,6 +31,14 @@ export interface Expedicao {
   bolsa: Bolsa
 }
 
+/** Depois de uma derrota, o grupo repete o andar anterior até ficar pronto para tentar de novo. */
+export interface Treino {
+  alvo: number
+  /** Vitórias que ainda faltam antes da nova tentativa. */
+  faltam: number
+  derrotas: number
+}
+
 export interface Relatorio extends Bolsa {
   desfecho: 'recuo' | 'derrota' | 'concluida'
   andar: number
@@ -50,6 +58,7 @@ export interface EstadoJogo {
   maiorAndar: number
   /** Andar em que o grupo parou: a próxima expedição continua dele. */
   parada: number
+  treino: Treino | null
   /** Metas cujo prêmio já foi recebido. */
   metas: string[]
   construcoes: Construcoes
@@ -81,10 +90,11 @@ export function novoJogo(semente: number, agora: number): EstadoJogo {
     descobertos: alunos.map((a) => feiticoDasRunas(a.runas)!.feitico.id),
     maiorAndar: 0,
     parada: 1,
+    treino: null,
     metas: [],
     construcoes: ESCOLA_VAZIA,
     runasCompradas: 0,
-    taticas: { avancarSozinho: true, repetirExpedicao: false, recuarSeAlguemCair: true, recuarComVidaAbaixoDe: 35, curarAbaixoDe: 70 },
+    taticas: { automatico: true, equiparSozinho: true, recuarSeAlguemCair: true, recuarComVidaAbaixoDe: 35, curarAbaixoDe: 70 },
     expedicao: null, relatorio: null, prova: null, ultimaVez: agora,
   }
 }
@@ -92,8 +102,8 @@ export function novoJogo(semente: number, agora: number): EstadoJogo {
 export const grupoAtual = (e: EstadoJogo) => e.grupo.map((id) => e.alunos.find((a) => a.id === id)!)
 export const poderDoGrupo = (grupo: Aluno[]) => grupo.reduce((s, a) => s + poderDeCombate(a), 0)
 export const andarLiberado = (e: EstadoJogo) => Math.min(RUINA.andares, e.maiorAndar + 1)
-/** Na repetição automática, uma derrota faz o grupo treinar um andar antes, para não ficar preso. */
-export const andarParaRepetir = (e: EstadoJogo) => (e.relatorio?.desfecho === 'derrota' ? Math.max(1, e.parada - 1) : e.parada)
+/** De onde a próxima descida começa: do treino, se houver, ou de onde o grupo parou. */
+export const proximoAndar = ({ treino, parada }: EstadoJogo) => (treino ? treino.alvo - (treino.faltam > 0 ? 1 : 0) : parada)
 export const auraDoGrupo = (grupo: Aluno[]) => {
   const lider = mestresPorPoder(grupo)[0]
   return lider ? { lider, ...AURAS[lider.materia] } : null
@@ -103,12 +113,12 @@ export const auraDoGrupo = (grupo: Aluno[]) => {
 
 export const corrupcaoAoChegar = (c: Construcoes, andar: number) => Math.round(CORRUPCAO_POR_ANDAR * efeitoDaEscola(c).corrupcao * (andar - 1) * 10) / 10
 
-export function iniciarExpedicao(e: EstadoJogo, andarInicial = e.parada): EstadoJogo {
+export function iniciarExpedicao(e: EstadoJogo, andarInicial = proximoAndar(e)): EstadoJogo {
   if (e.expedicao || e.prova || e.grupo.length === 0) return e
   const { semente } = sortear(e)
   const andar = Math.max(1, Math.min(andarLiberado(e), Math.floor(andarInicial)))
   return {
-    ...e, semente, relatorio: null,
+    ...e, semente,
     expedicao: {
       grupo: grupoAtual(e), fase: 'lutando', vidas: {}, semente, bolsa: bolsaVazia(),
       curarAbaixoDe: e.taticas.curarAbaixoDe, construcoes: e.construcoes,
@@ -131,8 +141,13 @@ function encerrar(e: EstadoJogo, x: Expedicao, desfecho: Relatorio['desfecho']):
   const ouro = desfecho === 'derrota' ? Math.floor(x.bolsa.ouro / 2) : x.bolsa.ouro
   const estoque = { ...e.runas }
   for (const r of runas) estoque[r]++
-  return {
-    ...e, semente, expedicao: null,
+  let treino = e.treino
+  if (desfecho === 'derrota' && x.andar > 1) {
+    const derrotas = treino?.alvo === x.andar ? treino.derrotas + 1 : 1
+    treino = { alvo: x.andar, faltam: Math.min(1 + 2 * derrotas, 8), derrotas }
+  }
+  const novo: EstadoJogo = {
+    ...e, semente, expedicao: null, treino,
     parada: desfecho === 'recuo' ? Math.min(RUINA.andares, x.andar + 1) : x.andar,
     ouro: e.ouro + ouro, itens: [...e.itens, ...itens], runas: estoque,
     relatorio: {
@@ -140,6 +155,7 @@ function encerrar(e: EstadoJogo, x: Expedicao, desfecho: Relatorio['desfecho']):
       ouroPerdido: x.bolsa.ouro - ouro,
     },
   }
+  return e.taticas.equiparSozinho ? equiparMelhores(novo, itens.map((i) => i.id)) : novo
 }
 
 export function concluirBatalha(e: EstadoJogo): EstadoJogo {
@@ -170,8 +186,11 @@ export function concluirBatalha(e: EstadoJogo): EstadoJogo {
       itens: [...x.bolsa.itens, ...itens], runas: [...x.bolsa.runas, ...runas],
     },
   }
+  let treino = e.treino
+  if (treino && x.andar >= treino.alvo) treino = null
+  else if (treino && x.andar === treino.alvo - 1) treino = { ...treino, faltam: Math.max(0, treino.faltam - 1) }
   const novo: EstadoJogo = {
-    ...e, semente, maiorAndar: Math.max(e.maiorAndar, x.andar),
+    ...e, semente, treino, maiorAndar: Math.max(e.maiorAndar, x.andar),
     alunos: e.alunos.map((a) => (ids.has(a.id) ? ganharXp(a, xp) : a)),
     expedicao: depois,
   }
@@ -192,7 +211,9 @@ export function recuar(e: EstadoJogo): EstadoJogo {
 /** O que as táticas mandam fazer depois de um andar vencido; null deixa a escolha com o jogador. */
 export function decisaoAutomatica(e: EstadoJogo): 'avancar' | 'recuar' | null {
   const x = e.expedicao
-  if (!x || x.fase !== 'decisao' || !e.taticas.avancarSozinho) return null
+  if (!x || x.fase !== 'decisao' || !e.taticas.automatico) return null
+  // No treino, volta a cada vitória para lutar sempre descansado.
+  if (e.treino && x.andar < e.treino.alvo) return 'recuar'
   const vidas = x.grupo.map((a) => x.vidas[a.id] ?? 1)
   if (e.taticas.recuarSeAlguemCair && vidas.some((v) => v <= 0)) return 'recuar'
   const media = vidas.reduce((s, v) => s + v, 0) / vidas.length
@@ -201,7 +222,8 @@ export function decisaoAutomatica(e: EstadoJogo): 'avancar' | 'recuar' | null {
 
 // ── Prova de Mestre ──────────────────────────────────────────────────────────
 
-export const podeFazerProva = (e: EstadoJogo, a: Aluno) => a.nivel >= NIVEL_MAXIMO && !a.mestre && !e.expedicao && !e.prova
+export const prontoParaProva = (a: Aluno) => a.nivel >= NIVEL_MAXIMO && !a.mestre
+export const podeFazerProva = (e: EstadoJogo, a: Aluno) => prontoParaProva(a) && !e.expedicao && !e.prova
 
 export function iniciarProva(e: EstadoJogo, alunoId: string): EstadoJogo {
   const aluno = e.alunos.find((a) => a.id === alunoId)
@@ -241,16 +263,24 @@ export const ganhoAoEquipar = (a: Aluno, item: Item) => Math.round(pontuar(item.
 /** Quantos itens guardados melhorariam alguém do grupo. */
 export const melhoriasNaMochila = (e: EstadoJogo) => e.itens.filter((i) => grupoAtual(e).some((a) => ganhoAoEquipar(a, i) > 0)).length
 
-/** Distribui os itens guardados onde dão o maior ganho de Poder de Combate, só entre quem está no grupo. */
-export function equiparMelhores(e: EstadoJogo): EstadoJogo {
+/**
+ * Distribui os itens guardados onde dão o maior ganho de Poder de Combate, só entre quem está no grupo.
+ * Com `achados`, mexe apenas neles e no que eles substituírem, sem desfazer escolhas do jogador.
+ */
+export function equiparMelhores(e: EstadoJogo, achados?: string[]): EstadoJogo {
+  const livres = achados && new Set(achados)
   let s = e
   for (;;) {
     let melhor: { aluno: string; item: string; ganho: number } | null = null
     for (const a of grupoAtual(s)) for (const i of s.itens) {
+      if (livres && !livres.has(i.id)) continue
       const ganho = ganhoAoEquipar(a, i)
       if (ganho > (melhor?.ganho ?? 0)) melhor = { aluno: a.id, item: i.id, ganho }
     }
     if (!melhor) return s
+    const { aluno, item } = melhor
+    const antigo = s.alunos.find((a) => a.id === aluno)!.equipamentos[s.itens.find((i) => i.id === item)!.tipo]
+    if (antigo) livres?.add(antigo.id)
     s = equipar(s, melhor.aluno, melhor.item)
   }
 }
@@ -301,7 +331,7 @@ export function recrutar(e: EstadoJogo, materia: Aluno['materia']): EstadoJogo {
 }
 
 export const podeMatricular = (e: EstadoJogo) => e.alunos.length < TAMANHO_GRUPO && e.ouro >= custoRecrutar(e)
-export const alunosProntosParaProva = (e: EstadoJogo) => e.alunos.filter((a) => a.nivel >= NIVEL_MAXIMO && !a.mestre).length
+export const alunosProntosParaProva = (e: EstadoJogo) => e.alunos.filter(prontoParaProva).length
 
 // ── Offline ──────────────────────────────────────────────────────────────────
 

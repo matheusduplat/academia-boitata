@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  andarParaRepetir, avancar, comprarRuna, construir, corrupcaoAoChegar, custoConstrucao, custoRuna, melhorarEquipado, precoDe, batalhaDaExpedicao, concluirBatalha, criarAluno, criarSorte, encaixarRuna, equipar, equiparMelhores, FEITICOS, feiticoDasRunas, gerarItem,
+  avancar, decisaoAutomatica, proximoAndar, comprarRuna, construir, corrupcaoAoChegar, custoConstrucao, custoRuna, melhorarEquipado, precoDe, batalhaDaExpedicao, concluirBatalha, criarAluno, criarSorte, encaixarRuna, equipar, equiparMelhores, FEITICOS, feiticoDasRunas, gerarItem,
   iniciarExpedicao, melhoriasNaMochila, metaAtual, novoJogo, poderDeCombate, receberMeta, receberOffline, recuar, RUINA, RUNAS, simularBatalha, vender,
   type Aluno, type EspacosDeRuna, type EstadoJogo, type Materia, type Runa,
 } from '../src/index.ts'
@@ -94,7 +94,8 @@ describe('jogo', () => {
   it('recuar guarda tudo; perder custa só metade do ouro', () => {
     let recuos = 0, derrotas = 0
     for (let s = 1; s < 80; s++) {
-      let e = iniciarExpedicao(novoJogo(s, 0))
+      const inicio = novoJogo(s, 0)
+      let e = iniciarExpedicao({ ...inicio, taticas: { ...inicio.taticas, equiparSozinho: false } })
       while (e.expedicao) {
         const bolsa = e.expedicao.bolsa
         const n = concluirBatalha(e)
@@ -131,7 +132,41 @@ describe('jogo', () => {
     const perdeu = concluirBatalha(iniciarExpedicao(base, 7))
     expect(perdeu.relatorio!.desfecho).toBe('derrota')
     expect(perdeu.parada).toBe(7)
-    expect(andarParaRepetir(perdeu)).toBe(6)
+    expect(perdeu.treino).toEqual({ alvo: 7, faltam: 3, derrotas: 1 })
+    expect(proximoAndar(perdeu)).toBe(6)
+  })
+
+  it('no automático, treina no andar anterior e volta a tentar sem nenhum comando', () => {
+    let tentativas = 0
+    for (let s = 1; s <= 12; s++) {
+      let e = novoJogo(s, 0)
+      const inicios: number[] = []
+      for (let k = 0; k < 400 && e.maiorAndar < 10; k++) {
+        const antes = e.treino
+        e = iniciarExpedicao(e)
+        inicios.push(e.expedicao!.andar)
+        if (antes) expect(e.expedicao!.andar).toBe(antes.faltam > 0 ? antes.alvo - 1 : antes.alvo)
+        while (e.expedicao) {
+          e = concluirBatalha(e)
+          if (!e.expedicao) break
+          const d = decisaoAutomatica(e)
+          expect(d).not.toBeNull()
+          e = d === 'avancar' ? avancar(e) : recuar(e)
+        }
+        if (antes?.faltam === 0) tentativas++
+      }
+      expect(e.maiorAndar).toBeGreaterThanOrEqual(8)
+    }
+    expect(tentativas).toBeGreaterThan(5)
+  })
+
+  it('vestir achados não desfaz uma escolha manual do jogador', () => {
+    const [forte, fraco, achado] = [9, 1, 5].map((n, k) => ({ ...gerarItem(`m${k}`, n, criarSorte(3)), tipo: 'manto' as const, bonus: { vida: n * 10 } }))
+    const e: EstadoJogo = { ...novoJogo(1, 0), grupo: ['aluno-1'], itens: [forte!, fraco!] }
+    const escolheu = equipar(e, 'aluno-1', fraco!.id)
+    const d = equiparMelhores({ ...escolheu, itens: [...escolheu.itens, achado!] }, [achado!.id])
+    expect(d.alunos[0]!.equipamentos.manto!.id).toBe(achado!.id)
+    expect(d.itens.map((i) => i.id).sort()).toEqual([forte!.id, fraco!.id].sort())
   })
 
   it('não cria nem perde runas ao encaixar', () => {

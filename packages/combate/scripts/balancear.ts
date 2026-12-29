@@ -1,6 +1,6 @@
 /** Joga partidas inteiras com um jogador automático e mede o ritmo do protótipo. */
 import {
-  andarParaRepetir, avancar, comprarRuna, construir, custoConstrucao, custoMelhoria, melhorarEquipado, TIPOS_ITEM, batalhaDaExpedicao, concluirBatalha, concluirProva, custoRecrutar,
+  avancar, comprarRuna, construir, custoConstrucao, custoMelhoria, melhorarEquipado, TIPOS_ITEM, batalhaDaExpedicao, concluirBatalha, concluirProva, custoRecrutar,
   decisaoAutomatica, encaixarRuna, equiparMelhores, iniciarExpedicao, iniciarProva, metaAtual, metaCumprida, novoJogo, podeFazerProva,
   receberMeta, recrutar, recuar, type EstadoJogo, type Runa,
 } from '../src/index.ts'
@@ -57,7 +57,7 @@ for (let p = 0; p < PARTIDAS; p++) {
       if (e.alunos[1]!.runas[0] !== 'agua' && e.runas.agua === 0) e = comprarRuna(e, 'agua')
       e = trocarRunas(e, 'aluno-2', ['agua', 'vento'])
     }
-    e = iniciarExpedicao(e, andarParaRepetir(e))
+    e = iniciarExpedicao(e)
     expedicoes++
     while (e.expedicao) {
       const r = batalhaDaExpedicao(e.expedicao)

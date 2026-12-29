@@ -69,8 +69,10 @@ export interface Feitico {
 }
 
 export interface Taticas {
-  avancarSozinho: boolean
-  repetirExpedicao: boolean
+  /** O grupo desce, volta e tenta de novo sem esperar comandos. */
+  automatico: boolean
+  /** Veste na hora o que achar de melhor. */
+  equiparSozinho: boolean
   recuarSeAlguemCair: boolean
   /** Recua quando a vida média do grupo fica abaixo disto (%). */
   recuarComVidaAbaixoDe: number
