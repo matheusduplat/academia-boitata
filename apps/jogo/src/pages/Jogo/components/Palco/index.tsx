@@ -62,7 +62,7 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
   const batalha = useMemo(() => (prova ? batalhaDaProva(prova) : expedicao?.fase === 'lutando' ? batalhaDaExpedicao(expedicao) : null), [chave, lutando])
 
   useEffect(() => {
-    if (cena && batalha) cena.tocar(batalha, aoTerminar, prova ? 'Prova de Mestre' : expedicao?.andar === RUINA.andares ? 'Boitatá' : `Andar ${expedicao?.andar}`)
+    if (cena && batalha) cena.tocar(batalha, aoTerminar, prova ? 'Prova de Mestre' : expedicao?.andar === RUINA.andares ? 'Boitatá' : `Andar ${expedicao?.andar}`, !prova)
   }, [cena, batalha, aoTerminar])
 
   // Compara a bolsa antes e depois da luta para mostrar o que este andar rendeu.
@@ -84,7 +84,7 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
     [naEscola, jogo.alunos, jogo.grupo],
   )
   useEffect(() => {
-    if (cena && parados) cena.mostrar(parados)
+    if (cena && parados) cena.descansar(parados)
   }, [cena, parados])
 
   useEffect(() => cena?.definirEstilo(estilo), [cena, estilo])

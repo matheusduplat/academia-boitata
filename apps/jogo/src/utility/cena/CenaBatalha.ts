@@ -1,7 +1,7 @@
 import type { Evento, Lutador, ResultadoBatalha } from '@boitata/combate'
 import { Application, Container, Graphics, Sprite, Text } from 'pixi.js'
 import { COR_ELEMENTO, COR_MATERIA } from '@/utility/enumsAndObject/visual'
-import { desenharAluno, desenharCenario, desenharInimigo, desenharTocha, quantosArcos, type Figura } from './desenhos'
+import { criarCorredor, desenharAluno, desenharInimigo, desenharParede, desenharPiso, desenharTocha, quantosArcos, ritmoDoChao, type Figura } from './desenhos'
 import { brilho, Efeitos, vinheta } from './efeitos'
 import { TelaPixel } from './pixel'
 
@@ -27,6 +27,9 @@ interface Animacao { inicio: number; dura: number; passo: (p: number) => void; f
 const VIAGEM = 0.28
 /** Quem bate de perto começa a andar antes, para chegar bem na hora do golpe. */
 const CAMINHADA = 0.55
+/** Caminhada entre uma luta e outra: duração e quanto a parede corre. */
+const TRAVESSIA = 2.1
+const AVANCO = 240
 
 /** Só exibe: recebe a lista de eventos pronta e a anima. Nenhuma regra do jogo mora aqui. */
 export class CenaBatalha {
@@ -41,6 +44,12 @@ export class CenaBatalha {
   private efeitos: Efeitos
   private origem = { x: 0, y: 0 }
   private tremor = 0
+  /** Distância já percorrida no porão. */
+  private percurso = 0
+  private trechos: { parede: Container; luzes: Container; corredores: { x: number; olhar: (lado: number) => void }[] }[] = []
+  private piso = new Graphics()
+  /** Quem caiu e já ficou para trás nesta expedição. */
+  private deixados = new Set<string>()
   private poeira: { s: Sprite; x: number; y: number; v: number }[] = []
   private aura = new Graphics()
   private atores = new Map<string, Ator>()
@@ -107,36 +116,99 @@ export class CenaBatalha {
     this.tochas = []
     this.poeira = []
     const { largura: L, altura: A, chao } = this
-    this.mundo.addChild(desenharCenario(L, A, chao))
     const arcos = quantosArcos(L)
+    const desenho = desenharParede(L, chao)
+    // Dois trechos iguais lado a lado cobrem a tela em qualquer ponto do percurso.
+    this.trechos = [0, 1].map((n) => {
+      const parede = new Container()
+      const luzes = new Container()
+      parede.addChild(n ? new Graphics(desenho.context) : desenho)
+      const corredores = Array.from({ length: arcos }, (_, i) => {
+        const x = (L * (i + 0.5)) / arcos
+        const { corredor, olhar } = criarCorredor(L, chao, i % 2 === 1)
+        corredor.x = x
+        const fundo = brilho('#5fd0d8', 190, 0.2)
+        fundo.position.set(x, chao - 70)
+        parede.addChild(corredor)
+        luzes.addChild(fundo)
+        return { x, olhar }
+      })
+      for (let i = 0; i < arcos; i++) {
+        const x = (L * i) / arcos
+        const { tocha, quadro } = desenharTocha()
+        tocha.position.set(x, 122)
+        const halo = brilho('#ff9a4c', 330, 0.5)
+        halo.position.set(x, 104)
+        const noChao = brilho('#ff9a4c', 260, 0.34)
+        noChao.position.set(x, chao + 34)
+        noChao.height = 90
+        this.tochas.push({ quadro, halo })
+        parede.addChild(tocha)
+        luzes.addChild(halo, noChao)
+      }
+      return { parede, luzes, corredores }
+    })
+    this.piso = new Graphics()
     const luzes = new Container()
-    for (let i = 0; i < arcos; i++) {
-      const fundo = brilho('#5fd0d8', 190, 0.2)
-      fundo.position.set((L * (i + 0.5)) / arcos, chao - 70)
-      luzes.addChild(fundo)
-    }
-    for (let i = 1; i < arcos; i++) {
-      const x = (L * i) / arcos
-      const { tocha, quadro } = desenharTocha()
-      tocha.position.set(x, 122)
-      const halo = brilho('#ff9a4c', 330, 0.5)
-      halo.position.set(x, 104)
-      const noChao = brilho('#ff9a4c', 260, 0.34)
-      noChao.position.set(x, chao + 34)
-      noChao.height = 90
-      this.tochas.push({ quadro, halo })
-      this.mundo.addChild(tocha)
-      luzes.addChild(halo, noChao)
-    }
+    for (const t of this.trechos) luzes.addChild(t.luzes)
+    this.mundo.addChild(...this.trechos.map((t) => t.parede), this.piso)
     this.mundo.addChild(luzes, this.aura, this.camadaSolo, this.camadaAtores, vinheta(L, A), this.camadaEfeitos)
     if (!this.calmo) for (let i = 0; i < 26; i++) {
       const s = brilho(i % 3 ? '#ffd9a0' : '#a8f0ee', 5 + Math.random() * 7, 0.6)
       this.poeira.push({ s, x: Math.random() * L, y: Math.random() * A, v: 5 + Math.random() * 10 })
       luzes.addChild(s)
     }
+    this.rolar(0)
   }
 
-  mostrar(lutadores: Lutador[]) {
+  /** Avança o cenário; a parede anda junto e o chão, mais perto, corre mais. */
+  private rolar(dx: number) {
+    this.percurso += dx
+    const L = this.largura
+    const base = this.percurso % L
+    this.trechos.forEach(({ parede, luzes, corredores }, n) => {
+      parede.x = luzes.x = n * L - base
+      for (const c of corredores) c.olhar(((parede.x + c.x) / L) * 2 - 1)
+    })
+    desenharPiso(this.piso, L, this.altura, this.chao, this.percurso)
+  }
+
+  /** O grupo caminha, o porão passa e os inimigos surgem à frente. */
+  private atravessar() {
+    const antes = { k: 0 }
+    const chegam = [...this.atores.values()].filter((a) => a.dados.lado === 'inimigos')
+    const grupo = [...this.atores.values()].filter((a) => a.dados.lado === 'grupo')
+    const ritmo = (a: Ator) => ritmoDoChao(a.y, this.altura, this.chao)
+    const caidos = grupo.filter((a) => a.vida <= 0)
+    for (const a of caidos) {
+      if (this.deixados.has(a.dados.id)) a.raiz.visible = a.nome.visible = false
+      this.deixados.add(a.dados.id)
+    }
+    this.animar(TRAVESSIA, (p) => {
+      const k = p * p * (3 - 2 * p)
+      this.rolar((k - antes.k) * AVANCO)
+      antes.k = k
+      const forca = Math.min(1, Math.sin(p * Math.PI) * 1.8)
+      const fase = k * AVANCO * 1.55 / 21
+      grupo.forEach((a, i) => a.vida > 0 && a.desenho.passo?.(fase + i * 0.9, forca))
+      for (const a of caidos) a.raiz.x = a.x - k * AVANCO * ritmo(a) * 1.6
+      chegam.forEach((a, i) => {
+        a.raiz.x = a.x + (1 - k) * (AVANCO * ritmo(a) + 120)
+        a.desenho.passo?.(p * 13 + i, forca * 0.8)
+      })
+    }, () => {
+      for (const a of this.atores.values()) if (a.vida > 0) { a.raiz.x = a.x; a.desenho.passo?.(0, 0) }
+      for (const a of caidos) a.raiz.visible = a.nome.visible = false
+    })
+  }
+
+  /** O grupo parado na escola. */
+  descansar(grupo: Lutador[]) {
+    this.deixados.clear()
+    this.mostrar(grupo)
+  }
+
+  private mostrar(lutadores: Lutador[]) {
     this.fila = []
     this.aoTerminar = null
     // Um efeito interrompido não pode continuar mexendo em figuras já removidas.
@@ -173,11 +245,13 @@ export class CenaBatalha {
     this.posicionar()
   }
 
-  tocar(r: ResultadoBatalha, aoTerminar: () => void, titulo?: string) {
+  tocar(r: ResultadoBatalha, aoTerminar: () => void, titulo: string, travessia: boolean) {
     this.mostrar(r.lutadores)
-    this.relogio = titulo ? -1.1 : -0.6
-    if (titulo) this.anunciar(titulo, '#ffe08a', 1.3)
-    if (!this.calmo) this.entrarEmCena()
+    const andar = travessia && !this.calmo
+    this.relogio = andar ? -TRAVESSIA : -1.1
+    this.anunciar(titulo, '#ffe08a', andar ? 1.7 : 1.3)
+    if (andar) this.atravessar()
+    else if (!this.calmo) this.entrarEmCena()
     this.fila = r.eventos
       .map((ev) => ({ ev, t: ev.tipo === 'acao' || ev.tipo === 'aura' ? ev.t : ev.t + (ev.tipo === 'fim' ? 1.1 : VIAGEM) }))
       .concat(r.eventos.filter((ev) => ev.tipo === 'acao' && !ev.feitico).map((ev) => ({ ev, t: ev.t - CAMINHADA, andar: true })) as never)
@@ -488,7 +562,7 @@ export class CenaBatalha {
       }
       for (const m of this.poeira) {
         const y = this.altura - ((m.v * t + m.y) % this.altura)
-        m.s.position.set(m.x + Math.sin(t * 0.6 + m.y) * 16, y)
+        m.s.position.set((((m.x - this.percurso * 1.2) % this.largura) + this.largura) % this.largura + Math.sin(t * 0.6 + m.y) * 16, y)
       }
     }
     this.tremor = this.tremor < 0.3 ? 0 : this.tremor * Math.exp(-dt * 9)

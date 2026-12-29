@@ -555,8 +555,14 @@ export function desenharInimigo(especie: EspecieInimigo): Figura {
 const ruido = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return s - Math.floor(s) }
 export const quantosArcos = (L: number) => Math.max(3, Math.round(L / 330))
 
-/** Porão do casarão: paredes de pedra, arcos de tijolo com corredores ao fundo e piso em perspectiva. */
-export function desenharCenario(L: number, A: number, chao: number) {
+const medidasDoArco = (L: number, chao: number) => {
+  const vao = L / quantosArcos(L)
+  const r = Math.min(vao * 0.34, 108)
+  return { vao, r, topo: chao - r - 74 }
+}
+
+/** Trecho de parede do porão com a largura do palco; repetido lado a lado, emenda no pilar. */
+export function desenharParede(L: number, chao: number) {
   const g = new Graphics()
   g.rect(0, 0, L, chao).fill('#1a3f47')
   const tons = ['#1f4a53', '#234f58', '#1c444c', '#29575f']
@@ -568,11 +574,9 @@ export function desenharCenario(L: number, A: number, chao: number) {
     }
 
   const arcos = quantosArcos(L)
-  const vao = L / arcos
+  const { vao, r, topo } = medidasDoArco(L, chao)
   for (let i = 0; i < arcos; i++) {
     const cx = vao * (i + 0.5)
-    const r = Math.min(vao * 0.34, 108)
-    const topo = chao - r - 74
     const porta = (e: number, base = chao, dy = 0) => g.moveTo(cx - r - e, base).lineTo(cx - r - e, topo + r + dy).arc(cx, topo + r + dy, r + e, Math.PI, 0).lineTo(cx + r + e, base).closePath()
     porta(21).fill('#0c2228')
     porta(18).fill('#8c4430')
@@ -585,31 +589,16 @@ export function desenharCenario(L: number, A: number, chao: number) {
     }
     for (let y = topo + r + 2, k = 0; y < chao - 4; y += 15, k++) for (const x of [cx - r - 17, cx + r + 3]) g.roundRect(x, y, 14, 13, 2).fill(['#b85d41', '#c86a4b', '#d67a58'][(k + (x > cx ? 1 : 0)) % 3]!)
     porta(0).fill('#081a1f')
-    // corredor que se afasta, com uma luz no fim
-    for (const [e, cor] of [[-16, '#0c252b'], [-34, '#10313a'], [-52, '#163f49'], [-68, '#1f5560']] as const) if (r + e > 14) porta(e, chao - 4 - -e * 0.28, -e * 0.16).fill(cor)
-    if (i % 2) for (let k = 0; k < 3; k++) g.rect(cx - 26 + k * 4, chao - 30 + k * 7, 52 - k * 8 + k * 14, 6).fill({ color: '#2f6b76', alpha: 0.7 })
   }
 
   // pilares com capitel
-  for (let i = 1; i < arcos; i++) {
+  for (let i = 0; i < arcos; i++) {
     const x = vao * i
     g.rect(x - 15, 0, 30, chao).fill('#2b5a62').rect(x + 4, 0, 11, chao).fill('#224b53').rect(x - 15, 0, 3, chao).fill('#3d7580')
     g.roundRect(x - 21, chao - 18, 42, 18, 3).fill('#356a73').stroke({ width: 2, color: '#0f2a30' }).roundRect(x - 20, 18, 40, 12, 3).fill('#356a73').stroke({ width: 2, color: '#0f2a30' })
   }
 
-  // piso: lajes em perspectiva
-  g.rect(0, chao, L, A - chao).fill('#213f43')
-  const linhas = [0, 0.1, 0.24, 0.43, 0.68, 1].map((k) => chao + (A - chao) * k)
-  const lado = (x: number, y: number) => L / 2 + (x - L / 2) * (1 + ((y - chao) / (A - chao)) * 0.9)
-  const lajes = Math.ceil(L / 74)
-  for (let r = 0; r < 5; r++)
-    for (let c = -1; c <= lajes; c++) {
-      const d = r % 2 ? 0.5 : 0
-      const [xa, xb] = [((c + d) * L) / lajes, ((c + 1 + d) * L) / lajes]
-      const [ya, yb] = [linhas[r]! + 1, linhas[r + 1]! - 1]
-      g.poly([lado(xa, ya) + 1.5, ya, lado(xb, ya) - 1.5, ya, lado(xb, yb) - 2, yb, lado(xa, yb) + 2, yb]).fill(['#35595b', '#3b6263', '#305254', '#416a69'][Math.floor(ruido(c + 3, r) * 4)]!)
-    }
-  g.rect(0, chao - 3, L, 6).fill('#0f2a30')
+  g.rect(0, chao - 4, L, 5).fill('#0f2a30')
 
   // objetos do porão
   const barril = (x: number, y: number, k: number) => {
@@ -627,19 +616,68 @@ export function desenharCenario(L: number, A: number, chao: number) {
   caixa(vao * (arcos - 1) + 30, chao - 30, 28)
 
   // estandartes da academia
-  for (const i of [1, arcos - 1]) {
+  for (const i of [0, 1, arcos - 1]) {
     const x = vao * i
     if (i === Math.floor(arcos / 2) && arcos > 3) continue
     g.moveTo(x - 13, 34).lineTo(x + 13, 34).lineTo(x + 13, 74).lineTo(x, 88).lineTo(x - 13, 74).closePath().fill('#2f63b8').stroke(traco(2))
     g.moveTo(x, 44).quadraticCurveTo(x + 10, 58, x + 5, 67).quadraticCurveTo(x, 73, x - 5, 67).quadraticCurveTo(x - 9, 60, x, 44).fill('#ffb347')
   }
 
-  for (const [x, s] of [[0, 1], [L, -1]] as const) {
-    for (const [dx, dy] of [[92, 0], [78, 44], [40, 78], [0, 92]] as const) g.moveTo(x, 0).lineTo(x + s * dx, dy)
-    for (const k of [0.45, 0.8]) g.moveTo(x + s * 92 * k, 0).quadraticCurveTo(x + s * 74 * k, 18 * k, x + s * 78 * k, 44 * k).quadraticCurveTo(x + s * 50 * k, 50 * k, x + s * 40 * k, 78 * k).quadraticCurveTo(x + s * 18 * k, 74 * k, x, 92 * k)
-    g.stroke({ width: 1.5, color: '#b7d3cf', alpha: 0.35 })
-  }
   return g
+}
+
+/**
+ * Corredor visto por dentro de um arco. Cada plano se desloca um pouco conforme o arco cruza a tela,
+ * então o fundo parece mesmo distante quando o grupo anda.
+ */
+export function criarCorredor(L: number, chao: number, comEscada: boolean) {
+  const { r, topo } = medidasDoArco(L, chao)
+  const c = new Container()
+  const planos = ([[-16, '#0c252b'], [-34, '#10313a'], [-52, '#163f49'], [-68, '#1f5560']] as const).filter(([e]) => r + e > 14).map(([e, cor]) => {
+    const base = chao - 4 + e * 0.28
+    const y = topo + r - e * 0.16
+    const g = new Graphics().moveTo(-r - e, base).lineTo(-r - e, y).arc(0, y, r + e, Math.PI, 0).lineTo(r + e, base).closePath().fill(cor)
+    c.addChild(g)
+    return g
+  })
+  if (comEscada) {
+    const g = new Graphics()
+    for (let k = 0; k < 3; k++) g.rect(-26 + k * 1, chao - 30 + k * 7, 52 + k * 6 - k * 5, 6).fill({ color: '#2f6b76', alpha: 0.7 })
+    c.addChild(g)
+    planos.push(g)
+  }
+  /** `lado` vai de -1 (arco à esquerda da tela) a 1 (à direita). */
+  const olhar = (lado: number) => planos.forEach((g, k) => { g.x = -lado * 5.5 * (Math.min(k, 3) + 1) * 0.62 })
+  return { corredor: c, olhar }
+}
+
+/** Quanto o chão corre a mais que a parede em cada altura: quanto mais perto, mais rápido. */
+export const ritmoDoChao = (y: number, A: number, chao: number) => 1 + ((y - chao) / (A - chao)) * 0.9
+
+const TONS_PISO = ['#35595b', '#3b6263', '#305254', '#416a69']
+/** Lajes em perspectiva, já deslocadas por `avanco`. */
+export function desenharPiso(g: Graphics, L: number, A: number, chao: number, avanco: number) {
+  g.clear().rect(0, chao, L, A - chao).fill('#213f43')
+  const largura = L / Math.ceil(L / 74)
+  const alturas = [0, 0.1, 0.24, 0.43, 0.68, 1].map((k) => chao + (A - chao) * k)
+  const lado = (x: number, y: number) => L / 2 + (x - avanco - L / 2) * ritmoDoChao(y, A, chao)
+  // Agrupar as lajes por tom reduz de quase cem preenchimentos para quatro por quadro.
+  const porTom: number[][][] = TONS_PISO.map(() => [])
+  for (let r = 0; r < 5; r++) {
+    const d = r % 2 ? 0.5 : 0
+    const [ya, yb] = [alturas[r]! + 1, alturas[r + 1]! - 1]
+    const primeira = Math.floor(avanco / largura - d) - 1
+    for (let c = primeira; (c + d) * largura < avanco + L + largura; c++) {
+      const [xa, xb] = [(c + d) * largura, (c + 1 + d) * largura]
+      if (lado(xb, yb) < 0 || lado(xa, yb) > L) continue
+      porTom[Math.floor(ruido((c % 512) + 3, r) * 4)]!.push([lado(xa, ya) + 1.5, ya, lado(xb, ya) - 1.5, ya, lado(xb, yb) - 2, yb, lado(xa, yb) + 2, yb])
+    }
+  }
+  porTom.forEach((lajes, i) => {
+    if (!lajes.length) return
+    for (const p of lajes) g.poly(p)
+    g.fill(TONS_PISO[i]!)
+  })
 }
 
 export function desenharTocha() {
