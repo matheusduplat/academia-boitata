@@ -47,8 +47,33 @@ export function equiparMelhores(e: EstadoJogo, achados?: string[]): EstadoJogo {
 }
 
 export function vender(e: EstadoJogo, ids: string[]): EstadoJogo {
-  const vendidos = e.itens.filter((i) => ids.includes(i.id))
-  return { ...e, itens: e.itens.filter((i) => !ids.includes(i.id)), ouro: e.ouro + vendidos.reduce((s, i) => s + precoDe(i), 0) }
+  const vendidos = e.itens.filter((i) => ids.includes(i.id) && !i.travado)
+  return { ...e, itens: e.itens.filter((i) => !vendidos.includes(i)), ouro: e.ouro + vendidos.reduce((s, i) => s + precoDe(i), 0) }
+}
+
+/** Devolve os itens e cobra o que a venda pagou. Não acontece se o ouro já foi gasto. */
+export function desfazerVenda(e: EstadoJogo, itens: Item[]): EstadoJogo {
+  const total = itens.reduce((s, i) => s + precoDe(i), 0)
+  if (e.ouro < total || itens.some((i) => e.itens.some((j) => j.id === i.id))) return e
+  return { ...e, ouro: e.ouro - total, itens: [...e.itens, ...itens] }
+}
+
+export const travarItem = (e: EstadoJogo, id: string): EstadoJogo => ({ ...e, itens: e.itens.map((i) => (i.id === id ? { ...i, travado: !i.travado } : i)) })
+
+/** Runas que ainda faltam para o aluno usar o feitiço, contando as que ele já tem encaixadas. */
+export function runasQueFaltam(e: EstadoJogo, alunoId: string, feiticoId: string): Runa[] {
+  const tem = { ...e.runas }
+  for (const r of e.alunos.find((a) => a.id === alunoId)?.runas ?? []) if (r) tem[r]++
+  return (feiticoId.split('+') as Runa[]).filter((r) => tem[r]-- <= 0)
+}
+
+/** Troca as runas do aluno pelas da receita; as antigas voltam para a mochila. Só vale para feitiço já descoberto. */
+export function usarFeitico(e: EstadoJogo, alunoId: string, feiticoId: string): EstadoJogo {
+  if (!e.descobertos.includes(feiticoId) || !e.alunos.some((a) => a.id === alunoId) || runasQueFaltam(e, alunoId, feiticoId).length) return e
+  const vazio = ([0, 1, 2] as const).reduce((s, i) => encaixarRuna(s, alunoId, i, null), e)
+  const cheio = (feiticoId.split('+') as Runa[]).reduce((s, r, i) => encaixarRuna(s, alunoId, i as 0 | 1 | 2, r), vazio)
+  // As misturas do meio do caminho não contam como descoberta.
+  return { ...cheio, descobertos: e.descobertos }
 }
 
 export function encaixarRuna(e: EstadoJogo, alunoId: string, espaco: 0 | 1 | 2, runa: Runa | null): EstadoJogo {

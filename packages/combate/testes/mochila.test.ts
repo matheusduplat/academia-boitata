@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { criarSorte, encaixarRuna, equipar, equiparMelhores, gerarItem, melhorarEquipado, melhoriasNaMochila, novoJogo, poderDeCombate, precoDe, vender, type EstadoJogo } from '../src/index.ts'
+import { criarSorte, desfazerVenda, encaixarRuna, runasQueFaltam, travarItem, usarFeitico, equipar, equiparMelhores, gerarItem, melhorarEquipado, melhoriasNaMochila, novoJogo, poderDeCombate, precoDe, vender, type EstadoJogo } from '../src/index.ts'
 import { totalRunas } from './apoio.ts'
 
 describe('mochila', () => {
@@ -21,6 +21,36 @@ describe('mochila', () => {
     const v = vender(e, ['i1'])
     expect(v.ouro).toBeGreaterThan(0)
     expect(vender(v, ['i1']).ouro).toBe(v.ouro)
+  })
+  it('desfazer a venda devolve tudo, a menos que o ouro já tenha sido gasto', () => {
+    const itens = [1, 2].map((n) => gerarItem(`i${n}`, 5, criarSorte(n)))
+    const e: EstadoJogo = { ...novoJogo(5, 0), ouro: 10, itens }
+    const v = vender(e, ['i1', 'i2'])
+    expect(desfazerVenda(v, itens)).toEqual(e)
+    const gastou = { ...v, ouro: 0 }
+    expect(desfazerVenda(gastou, itens)).toBe(gastou)
+    // Desfazer duas vezes não duplica item.
+    const uma = desfazerVenda({ ...v, ouro: 1e6 }, itens)
+    expect(desfazerVenda(uma, itens)).toBe(uma)
+  })
+  it('item travado não é vendido, mas continua podendo ser usado', () => {
+    const e = travarItem({ ...novoJogo(5, 0), itens: [gerarItem('i', 9, criarSorte(1))] }, 'i')
+    expect(vender(e, ['i'])).toEqual(e)
+    expect(equiparMelhores(e).itens).toHaveLength(0)
+    expect(vender(travarItem(e, 'i'), ['i']).itens).toHaveLength(0)
+  })
+  it('usar um feitiço do grimório troca as runas sem criar, perder ou descobrir nada', () => {
+    const base = novoJogo(5, 0)
+    const e: EstadoJogo = { ...base, descobertos: [...base.descobertos, 'fogo+vida'] }
+    const u = usarFeitico(e, 'aluno-1', 'fogo+vida')
+    expect(u.alunos[0]!.runas).toEqual(['fogo', 'vida', null])
+    expect(totalRunas(u)).toBe(totalRunas(e))
+    expect(u.descobertos).toEqual(e.descobertos)
+    // As runas que ele já usa contam.
+    expect(runasQueFaltam(e, 'aluno-1', 'agua+agua')).toEqual([])
+    expect(runasQueFaltam(e, 'aluno-2', 'agua+agua')).toEqual(['agua', 'agua'])
+    expect(usarFeitico(e, 'aluno-2', 'agua+agua')).toBe(e)
+    expect(usarFeitico(e, 'aluno-1', 'vento+vida')).toBe(e)
   })
   it('equipar os melhores nunca piora o grupo nem perde itens', () => {
     for (let s = 1; s < 60; s++) {

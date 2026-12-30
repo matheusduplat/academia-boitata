@@ -123,3 +123,22 @@ test('os ajustes trocam de jogador sem perder o progresso, e apagar pede confirm
   await page.getByRole('button', { name: 'Teste', exact: true }).click()
   await expect(page.getByRole('banner')).toContainText(/[78]\d\d/)
 })
+
+test('o grimório põe um feitiço em um aluno', async ({ page }) => {
+  await abrirCom(page, partida({ parada: 1, descobertos: ['agua+agua', 'fogo+vento', 'agua+vida', 'fogo+vida'] }))
+  await irPara(page, 'Grimório')
+  await expect(page.getByRole('list', { name: 'Feitiços a descobrir' }).getByRole('listitem')).toHaveCount(20)
+  await page.getByRole('button', { name: /Brasa Acolhedora/ }).first().click()
+  await page.getByRole('button', { name: /usa Brasa Acolhedora/ }).first().click()
+  await expect(page.getByText('Já usa')).toBeVisible()
+})
+
+test('a venda pode ser desfeita, e item travado não sai', async ({ page }) => {
+  await abrirCom(page, partida({ maiorAndar: 1, parada: 1, itens: [item('a', 2)] }))
+  await irPara(page, 'Mochila')
+  await page.getByRole('button', { name: /^Vender .* por/ }).click()
+  await expect(page.getByText('Nada guardado.')).toBeVisible()
+  await page.getByRole('button', { name: 'Desfazer' }).click()
+  await page.getByRole('button', { name: /^Travar/ }).click()
+  await expect(page.getByRole('button', { name: /^Vender .* por/ })).toBeDisabled()
+})
