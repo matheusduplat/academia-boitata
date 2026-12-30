@@ -28,10 +28,12 @@ Para atualizar, gere de novo e substitua os arquivos. O progresso continua, desd
 
 Para lançar, abra um pull request da `develop` para a `main` e faça o merge.
 
-O envio usa FTPS e precisa destes dados no GitHub, em Settings > Secrets and variables > Actions:
+O envio usa SSH, com uma chave só para o deploy, e precisa destes secrets no GitHub, em Settings > Secrets and variables > Actions:
 
-- Secrets: `FTP_SERVIDOR`, `FTP_USUARIO` e `FTP_SENHA`.
-- Variables: `FTP_PASTA`, a pasta do site vista pela conta FTP, como `/public_html` ou `/`.
+- `SSH_SERVIDOR`, `SSH_PORTA` e `SSH_USUARIO`.
+- `SSH_CHAVE`: a chave privada inteira. A pública fica cadastrada na Hostinger.
+- `SSH_KNOWN_HOSTS`: a identidade do servidor, que `ssh-keyscan -t ed25519 -p PORTA SERVIDOR` mostra.
+- `SSH_PASTA`: a pasta do site, como `domains/exemplo.com/public_html`.
 
 O deploy não apaga arquivos antigos do servidor.
 

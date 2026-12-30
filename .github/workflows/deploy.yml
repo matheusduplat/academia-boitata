@@ -60,31 +60,32 @@ jobs:
         with:
           name: jogo
           path: jogo
-      - name: Enviar por FTPS
+      - name: Enviar por SSH
         env:
-          FTP_SERVIDOR: ${{ secrets.FTP_SERVIDOR }}
-          FTP_USUARIO: ${{ secrets.FTP_USUARIO }}
-          LFTP_PASSWORD: ${{ secrets.FTP_SENHA }}
-          # Pasta do site vista pela conta FTP, como /public_html ou /.
-          FTP_PASTA: ${{ vars.FTP_PASTA }}
+          SSH_SERVIDOR: ${{ secrets.SSH_SERVIDOR }}
+          SSH_PORTA: ${{ secrets.SSH_PORTA }}
+          SSH_USUARIO: ${{ secrets.SSH_USUARIO }}
+          SSH_CHAVE: ${{ secrets.SSH_CHAVE }}
+          # Identidade do servidor, para não enviar a outro que se passe por ele.
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          # Pasta do site a partir da pasta inicial, como domains/exemplo.com/public_html.
+          SSH_PASTA: ${{ secrets.SSH_PASTA }}
         run: |
-          for nome in FTP_SERVIDOR FTP_USUARIO LFTP_PASSWORD FTP_PASTA; do
+          for nome in SSH_SERVIDOR SSH_PORTA SSH_USUARIO SSH_CHAVE SSH_KNOWN_HOSTS SSH_PASTA; do
             if [ -z "${!nome}" ]; then
-              echo "::error::Falta cadastrar ${nome/LFTP_PASSWORD/FTP_SENHA} no GitHub. Veja o README."
+              echo "::error::Falta cadastrar $nome no GitHub. Veja o README."
               exit 1
             fi
           done
           test -f jogo/index.html && test -f jogo/.htaccess
-          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_CHAVE" | tr -d '\r' > ~/.ssh/deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          conexao="ssh -p $SSH_PORTA -i $HOME/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20"
+          destino="$SSH_USUARIO@$SSH_SERVIDOR"
+          $conexao "$destino" "test -d '$SSH_PASTA'" || { echo "::error::Não consegui entrar no servidor ou a pasta do site não existe."; exit 1; }
           # O index.html vai por último: só aponta para a versão nova quando ela já está toda lá.
           # Nada é apagado no servidor, para não quebrar quem está com a versão anterior aberta.
-          lftp --env-password -u "$FTP_USUARIO" "$FTP_SERVIDOR" <<FIM
-          set cmd:fail-exit yes
-          set ftp:ssl-force yes
-          set ftp:ssl-protect-data yes
-          set net:max-retries 3
-          set net:timeout 30
-          cd "$FTP_PASTA"
-          mirror --reverse --verbose --parallel=3 --no-perms --exclude ^index\.html$ jogo .
-          put jogo/index.html -o index.html
-          FIM
+          rsync -rcvz --chmod=D755,F644 --exclude=/index.html -e "$conexao" jogo/ "$destino:$SSH_PASTA/"
+          rsync -cvz --chmod=F644 -e "$conexao" jogo/index.html "$destino:$SSH_PASTA/index.html"
