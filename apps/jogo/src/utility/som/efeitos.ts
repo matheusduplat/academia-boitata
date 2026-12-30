@@ -2,7 +2,7 @@ import type { Elemento } from '@boitata/combate'
 import { mesaPronta, type Mesa } from './motor'
 import { chiado, midi, nota } from './sintese'
 
-export type Efeito = 'golpe' | 'critico' | 'cura' | 'escudo' | 'queda' | 'esquiva' | 'falha' | 'vitoria' | 'derrota' | 'achado' | 'raro' | 'meta' | 'ouro' | 'descoberta' | `magia-${Elemento}`
+export type Efeito = 'golpe' | 'critico' | 'cura' | 'escudo' | 'queda' | 'esquiva' | 'falha' | 'vitoria' | 'derrota' | 'achado' | 'raro' | 'meta' | 'ouro' | 'melhoria' | 'descoberta' | `magia-${Elemento}`
 
 type Tocador = (ctx: BaseAudioContext, s: AudioNode, t: number) => void
 const subida = (notas: number[], passo: number, onda: OscillatorType, dura: number, forca: number): Tocador => (c, s, t) => notas.forEach((n, i) => nota(c, s, t + i * passo, { f: midi(n), onda, dura, forca }))
@@ -21,6 +21,7 @@ export const SONS: Record<Efeito, Tocador> = {
   raro: (c, s, t) => { subida([76, 79, 83, 88, 91], 0.07, 'triangle', 0.5, 0.17)(c, s, t); chiado(c, s, t + 0.2, { tipo: 'highpass', de: 6000, dura: 0.6, forca: 0.05, ataque: 0.15 }) },
   meta: subida([72, 79, 84], 0.09, 'triangle', 0.5, 0.2),
   ouro: (c, s, t) => { nota(c, s, t, { f: 1318, onda: 'square', dura: 0.07, forca: 0.07 }); nota(c, s, t + 0.06, { f: 1760, onda: 'square', dura: 0.26, forca: 0.08 }) },
+  melhoria: (c, s, t) => { nota(c, s, t, { f: 2100, ate: 1900, onda: 'square', dura: 0.12, forca: 0.09, corte: 5000 }); chiado(c, s, t, { de: 4200, q: 3, dura: 0.08, forca: 0.2 }); subida([76, 83, 88], 0.07, 'triangle', 0.4, 0.17)(c, s, t + 0.09) },
   descoberta: (c, s, t) => { subida([64, 68, 71, 76, 80, 83, 88], 0.055, 'sine', 0.7, 0.16)(c, s, t) },
   'magia-fogo': (c, s, t) => { chiado(c, s, t, { tipo: 'lowpass', de: 350, ate: 2600, dura: 0.42, forca: 0.36, ataque: 0.1 }); nota(c, s, t, { f: 95, ate: 190, onda: 'sawtooth', dura: 0.36, forca: 0.14, ataque: 0.08, corte: 600 }) },
   'magia-agua': (c, s, t) => { for (const [i, f] of [420, 620, 520, 860].entries()) nota(c, s, t + i * 0.055, { f, ate: f * 1.7, dura: 0.12, forca: 0.17 }); chiado(c, s, t, { de: 800, ate: 1600, dura: 0.35, forca: 0.1, ataque: 0.1 }) },

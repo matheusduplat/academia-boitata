@@ -44,7 +44,8 @@ test('equipa os achados da mochila', async ({ page }) => {
 })
 
 test('matricula o quarto aluno', async ({ page }) => {
-  await abrirCom(page, partida({ maiorAndar: 3, parada: 4, ouro: 1000 }))
+  // Metas já pagas: os avisos delas empurrariam o da matrícula para fora da tela.
+  await abrirCom(page, partida({ maiorAndar: 3, parada: 4, ouro: 1000, metas: ['andar-3', 'quarto-aluno'] }))
   await irPara(page, 'Escola')
   await expect(page.getByText('Seu grupo tem 1 vaga')).toBeVisible()
   await expect(page.getByText('É o que ele estuda na escola de magia')).toBeVisible()
@@ -161,4 +162,21 @@ test('o som pode ser desligado, e a escolha continua ao recarregar', async ({ pa
   await page.reload()
   await page.getByRole('button', { name: 'Ajustes' }).click()
   await expect(page.getByRole('checkbox', { name: 'Som' })).not.toBeChecked()
+})
+
+test('melhora um item em uso vendo quanto ele aumenta', async ({ page }) => {
+  const e = partida({ maiorAndar: 6, parada: 1, ouro: 5000 })
+  const manto = { ...item('m', 6), tipo: 'manto' as const, nome: 'Manto de Linho', bonus: { vida: 40, defesa: 3 } }
+  await abrirCom(page, { ...e, alunos: e.alunos.map((a, i) => (i ? a : { ...a, equipamentos: { manto } })) })
+  await irPara(page, 'Mochila')
+  await page.getByRole('button', { name: /^Ver Manto de Linho/ }).click()
+  const detalhe = page.getByRole('dialog')
+  await expect(detalhe.getByRole('listitem').filter({ hasText: 'Vida' })).toContainText('+40+45')
+  // O arredondamento não pode esconder o aumento.
+  await expect(detalhe.getByRole('listitem').filter({ hasText: 'Defesa' })).toContainText('+3,0+3,4')
+  await detalhe.getByRole('button', { name: /^Melhorar/ }).click()
+  await expect(detalhe.getByRole('heading')).toHaveText('Manto de Linho +1')
+  await expect(detalhe.getByRole('listitem').filter({ hasText: 'Vida' })).toContainText('+45+50')
+  await detalhe.getByRole('button', { name: 'Fechar' }).click()
+  await expect(detalhe).toBeHidden()
 })

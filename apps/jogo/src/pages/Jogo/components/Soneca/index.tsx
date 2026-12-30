@@ -1,5 +1,5 @@
 import { NOME_RARIDADE, NOME_TIPO, PARTE_DA_SONECA, RUNAS, SONECA_MAXIMA } from '@boitata/combate'
-import { Coins, Moon, Sparkles } from 'lucide-react'
+import { Moon, Sparkles } from 'lucide-react'
 import {
   AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
@@ -7,6 +7,7 @@ import { COR_RARIDADE, duracao, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
 import { ArteItem } from '../ArteItem'
+import { Moeda } from '../Moeda'
 import { IconeRuna } from '../Runa'
 
 const HORAS = SONECA_MAXIMA / 3600
@@ -36,7 +37,7 @@ export function Soneca() {
           </AlertDialogHeader>
           <div className="flex flex-col gap-2 text-left">
             <dl className="grid grid-cols-2 gap-2">
-              <div className={cartao}><Coins className="size-6 shrink-0 text-[#ffd98a]" aria-hidden /><div><dt className="text-sm text-muted-foreground">Ouro</dt><dd className="text-lg font-bold tabular-nums">+{numero(g.ouro)}</dd></div></div>
+              <div className={cartao}><Moeda className="size-6" /><div><dt className="text-sm text-muted-foreground">Ouro</dt><dd className="text-lg font-bold tabular-nums">+{numero(g.ouro)}</dd></div></div>
               <div className={cartao}><Sparkles className="size-6 shrink-0 text-[#5cbcff]" aria-hidden /><div><dt className="text-sm text-muted-foreground">Experiência</dt><dd className="text-lg font-bold tabular-nums">+{numero(g.xp)}</dd></div></div>
             </dl>
             {g.niveis.length > 0 && (

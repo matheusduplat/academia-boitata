@@ -1,7 +1,7 @@
 import {
   ATRIBUTOS, desfazerVenda, equipar, equiparMelhores, ganhoAoEquipar, melhoriasNaMochila, NOME_ATRIBUTO, NOME_RARIDADE, NOME_RUNA, NOME_TIPO, pontuar, precoDe, RUNAS, SOBRE_RUNA, travarItem, vender, TIPOS_ITEM, type Item, type TipoItem,
 } from '@boitata/combate'
-import { Coins, Lock, LockOpen } from 'lucide-react'
+import { Lock, LockOpen } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -9,13 +9,28 @@ import { cn } from '@/lib/utils'
 import { COR_ELEMENTO, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
 import { soar } from '@/utility/som'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { Abas } from '../Abas'
 import { Ajuda } from '../Ajuda'
 import { ArteItem } from '../ArteItem'
+import { ItensEmUso } from '../ItensEmUso'
+import { Moeda } from '../Moeda'
 import { IconeRuna } from '../Runa'
 
 const PLURAL: Record<TipoItem, string> = { cajado: 'Cajados', manto: 'Mantos', amuleto: 'Amuletos' }
 
 export function Mochila() {
+  const { jogo } = useJogo()
+  // Abre onde há o que fazer: itens melhores guardados ou, sem eles, o que já está em uso.
+  const [aba, setAba] = useState<'uso' | 'guardados'>(() => (melhoriasNaMochila(jogo) > 0 ? 'guardados' : 'uso'))
+  return (
+    <Abas rotulo="Partes da mochila" atual={aba} aoMudar={setAba} abas={[
+      { id: 'uso', nome: 'Em uso', conteudo: <ItensEmUso /> },
+      { id: 'guardados', nome: `Guardados ${jogo.itens.length}`, conteudo: <Guardados /> },
+    ]} />
+  )
+}
+
+function Guardados() {
   const { jogo, aplicar } = useJogo()
   const [filtro, setFiltro] = useState<TipoItem | null>(null)
   const ganhos = (item: Item) => jogo.alunos.map((a) => ({ a, ganho: ganhoAoEquipar(a, item) })).sort((x, y) => y.ganho - x.ganho)
@@ -58,7 +73,7 @@ export function Mochila() {
           {melhorias > 0 && <Button className="h-11 flex-1 basis-60 text-base" onClick={() => aplicar((e) => equiparMelhores(e))}>Equipar os melhores no grupo</Button>}
           {fracos.length > 0 && (
             <Button variant="secondary" className="h-11 flex-1 basis-60" onClick={() => vendidos(fracos)}>
-              Vender {fracos.length} que ninguém usaria <Coins className="text-[#ffd98a]" aria-hidden /> {numero(fracos.reduce((s, i) => s + precoDe(i), 0))}
+              Vender {fracos.length} que ninguém usaria <Moeda className="size-4.5" /> {numero(fracos.reduce((s, i) => s + precoDe(i), 0))}
             </Button>
           )}
         </div>
@@ -85,7 +100,7 @@ export function Mochila() {
               <div className="flex gap-2">
                 {serve ? <Button className="h-10 min-w-0 flex-1 px-2" onClick={() => aplicar((e) => equipar(e, melhor!.a.id, item.id))}><span className="truncate">Dar para {melhor!.a.nome}</span></Button>
                   : <p className="flex flex-1 items-center text-sm text-muted-foreground">Todos já têm melhor.</p>}
-                <Button variant="secondary" className="h-10 px-3" disabled={item.travado} aria-label={`Vender ${item.nome} por ${precoDe(item)} de ouro`} onClick={() => vendidos([item])}>Vender <Coins className="text-[#ffd98a]" aria-hidden /> {numero(precoDe(item))}</Button>
+                <Button variant="secondary" className="h-10 px-3" disabled={item.travado} aria-label={`Vender ${item.nome} por ${precoDe(item)} de ouro`} onClick={() => vendidos([item])}>Vender <Moeda className="size-4.5" /> {numero(precoDe(item))}</Button>
               </div>
               <details className="text-sm">
                 <summary className="cursor-pointer text-muted-foreground">{serve ? <>{melhor!.a.nome} ganha <strong className="text-[#a9f57e]">{numero(melhor!.ganho)} de poder</strong>. Ver outros</> : 'Dar mesmo assim'}</summary>
