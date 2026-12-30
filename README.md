@@ -21,6 +21,20 @@ Gera `versao-de-teste.zip`. Extraia na hospedagem, na raiz do site ou em uma sub
 
 Para atualizar, gere de novo e substitua os arquivos. O progresso continua, desde que o endereço (domínio e http ou https) seja o mesmo.
 
+## Branches e deploy
+
+- `develop`: tudo que é novo entra aqui. Cada push roda testes, tipos e build, sem publicar.
+- `main`: o que está no ar. Cada push faz a mesma conferência e, se passar, publica na Hostinger.
+
+Para lançar, abra um pull request da `develop` para a `main` e faça o merge.
+
+O envio usa FTPS e precisa destes dados no GitHub, em Settings > Secrets and variables > Actions:
+
+- Secrets: `FTP_SERVIDOR`, `FTP_USUARIO` e `FTP_SENHA`.
+- Variables: `FTP_PASTA`, a pasta do site vista pela conta FTP, como `/public_html` ou `/`.
+
+O deploy não apaga arquivos antigos do servidor.
+
 ## Pastas
 
 - `packages/combate`: todas as regras do jogo em TypeScript puro, sem interface. O servidor vai usar este mesmo pacote. Um arquivo por assunto em `src`, com o teste de mesmo nome em `testes`.

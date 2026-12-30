@@ -1,0 +1,90 @@
+# develop e pull requests: só confere. main: confere e publica na Hostinger.
+name: Conferir e publicar
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testar:
+    name: Testes e tipos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+
+  gerar:
+    name: Gerar o jogo
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jogo
+          path: apps/jogo/dist
+          # Sem isto, o .htaccess fica de fora.
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  publicar:
+    name: Publicar na Hostinger
+    needs: [testar, gerar]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Um envio por vez, sem cortar no meio o que já começou.
+    concurrency:
+      group: publicar
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: jogo
+          path: jogo
+      - name: Enviar por FTPS
+        env:
+          FTP_SERVIDOR: ${{ secrets.FTP_SERVIDOR }}
+          FTP_USUARIO: ${{ secrets.FTP_USUARIO }}
+          LFTP_PASSWORD: ${{ secrets.FTP_SENHA }}
+          # Pasta do site vista pela conta FTP, como /public_html ou /.
+          FTP_PASTA: ${{ vars.FTP_PASTA }}
+        run: |
+          for nome in FTP_SERVIDOR FTP_USUARIO LFTP_PASSWORD FTP_PASTA; do
+            if [ -z "${!nome}" ]; then
+              echo "::error::Falta cadastrar ${nome/LFTP_PASSWORD/FTP_SENHA} no GitHub. Veja o README."
+              exit 1
+            fi
+          done
+          test -f jogo/index.html && test -f jogo/.htaccess
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          # O index.html vai por último: só aponta para a versão nova quando ela já está toda lá.
+          # Nada é apagado no servidor, para não quebrar quem está com a versão anterior aberta.
+          lftp --env-password -u "$FTP_USUARIO" "$FTP_SERVIDOR" <<FIM
+          set cmd:fail-exit yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set net:max-retries 3
+          set net:timeout 30
+          cd "$FTP_PASTA"
+          mirror --reverse --verbose --parallel=3 --no-perms --exclude ^index\.html$ jogo .
+          put jogo/index.html -o index.html
+          FIM
