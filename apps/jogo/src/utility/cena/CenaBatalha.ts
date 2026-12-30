@@ -140,7 +140,9 @@ export class CenaBatalha {
     this.mostrar(r.lutadores)
     for (const l of r.lutadores) if (l.vida > 0) this.deixados.delete(l.id)
     const andar = travessia && !this.calmo
-    this.relogio = andar ? -TRAVESSIA : -1.1
+    // O primeiro golpe sai assim que os dois lados se encontram, sem esperar parado a primeira ação carregar.
+    const primeira = r.eventos.find((e) => e.tipo === 'acao')?.t ?? 0
+    this.relogio = primeira - (andar ? TRAVESSIA : 1.1)
     this.anunciar(titulo, '#ffe08a', andar ? 1.7 : 1.3)
     if (andar) this.atravessar()
     else if (!this.calmo) this.entrarEmCena()

@@ -11,8 +11,8 @@ export function Escola() {
   const daParaConstruir = PREDIOS.some((c) => { const custo = custoConstrucao(jogo, c); return custo !== null && jogo.ouro >= custo })
   return (
     <Abas rotulo="Partes da escola" atual={abaDaEscola} aoMudar={(abaDaEscola) => definir({ abaDaEscola })} abas={[
-      { id: 'matricula', nome: 'Matrícula', Icone: GraduationCap, aviso: podeMatricular(jogo) ? 'vaga no grupo' : undefined, conteudo: <Matricula /> },
-      { id: 'obras', nome: 'Obras', Icone: Hammer, aviso: daParaConstruir ? 'ouro suficiente para uma obra' : undefined, conteudo: <Construcoes /> },
+      { id: 'matricula', nome: 'Matrícula', Icone: GraduationCap, aviso: podeMatricular(jogo) ? 'há ouro para matricular' : undefined, conteudo: <Matricula /> },
+      { id: 'obras', nome: 'Obras', Icone: Hammer, aviso: daParaConstruir ? 'há ouro para construir' : undefined, conteudo: <Construcoes /> },
       { id: 'loja', nome: 'Loja', Icone: Store, conteudo: <LojaDeRunas /> },
     ]} />
   )

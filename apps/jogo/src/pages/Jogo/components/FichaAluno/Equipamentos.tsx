@@ -1,18 +1,16 @@
-import { ATRIBUTOS, custoMelhoria, MELHORIA_MAXIMA, melhorarEquipado, NOME_ATRIBUTO, NOME_RARIDADE, NOME_TIPO, TIPOS_ITEM, type Aluno, type TipoItem } from '@boitata/combate'
-import { Coins, Gem, Shirt, Wand, type LucideIcon } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
-import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { MELHORIA_MAXIMA, NOME_RARIDADE, NOME_TIPO, TIPOS_ITEM, type Aluno, type TipoItem } from '@boitata/combate'
+import { Gem, Shirt, Wand, type LucideIcon } from 'lucide-react'
+import { COR_RARIDADE } from '@/utility/enumsAndObject/visual'
 import { Ajuda } from '../Ajuda'
 import { ArteItem } from '../ArteItem'
+import { Marcas, Melhoria } from '../Melhoria'
 
 const ICONE: Record<TipoItem, LucideIcon> = { cajado: Wand, manto: Shirt, amuleto: Gem }
 
 export function Equipamentos({ aluno }: { aluno: Aluno }) {
-  const { jogo, aplicar } = useJogo()
   return (
     <div>
-      <h4 className="mb-2 text-sm font-semibold"><Ajuda alvo="Como funcionam os itens" titulo="Itens">{['O grupo veste sozinha os itens melhores que acha.', `Cada item pode ser melhorado ${MELHORIA_MAXIMA} vezes com ouro.`]}</Ajuda></h4>
+      <h4 className="mb-2 text-sm font-semibold"><Ajuda alvo="Como funcionam os itens" titulo="Itens">{['O grupo veste sozinho os itens melhores que acha.', `Cada item pode ser melhorado ${MELHORIA_MAXIMA} vezes com ouro.`]}</Ajuda></h4>
       <ul className="grid gap-2 text-sm sm:grid-cols-3">
         {TIPOS_ITEM.map((t) => {
           const item = aluno.equipamentos[t]
@@ -21,18 +19,14 @@ export function Equipamentos({ aluno }: { aluno: Aluno }) {
             <li key={t} className="flex items-center gap-2 rounded-lg border-2 border-dashed p-2.5 text-muted-foreground sm:flex-col sm:justify-center"><Icone className="size-6 opacity-60" aria-hidden /> Sem {NOME_TIPO[t].toLowerCase()}</li>
           )
           const cor = COR_RARIDADE[item.raridade]
-          const melhoria = item.melhoria ?? 0
           return (
             <li key={t} className="flex flex-col gap-2 rounded-lg border-2 p-2.5" style={{ borderColor: `${cor}99`, background: `linear-gradient(${cor}26, transparent 60%), var(--muted)` }}>
               <div className="flex items-start gap-2">
                 <ArteItem item={item} className="sm:max-lg:size-12" />
-                <div className="min-w-0"><p className="leading-tight font-semibold" style={{ color: cor }}>{item.nome}</p><p className="text-xs text-muted-foreground">{NOME_RARIDADE[item.raridade]}, nv. {item.nivel}</p></div>
+                <div className="min-w-0"><p className="leading-tight font-semibold" style={{ color: cor }}>{item.nome}{!!item.melhoria && ` +${item.melhoria}`}</p><p className="text-xs text-muted-foreground">{NOME_RARIDADE[item.raridade]}, nv. {item.nivel}</p></div>
               </div>
-              <p className="flex gap-1" role="img" aria-label={`Melhoria ${melhoria} de ${MELHORIA_MAXIMA}`}>{Array.from({ length: MELHORIA_MAXIMA }, (_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < melhoria ? 'bg-[#ffd98a]' : 'bg-[#0a1d22]'}`} />)}</p>
-              <ul className="flex-1">{ATRIBUTOS.filter((a) => item.bonus[a]).map((a) => <li key={a} className="flex justify-between gap-2"><span className="text-muted-foreground">{NOME_ATRIBUTO[a]}</span><strong className="tabular-nums">+{numero(item.bonus[a]!)}</strong></li>)}</ul>
-              {melhoria >= MELHORIA_MAXIMA ? <p className="grid h-10 place-items-center font-semibold text-[#ffd98a]">No máximo</p> : (
-                <Button variant="secondary" className="h-10 w-full gap-1 px-1" disabled={jogo.ouro < custoMelhoria(item)} aria-label={`Melhorar ${item.nome} por ${custoMelhoria(item)} de ouro`} onClick={() => aplicar((e) => melhorarEquipado(e, aluno.id, t))}>Melhorar <Coins className="text-[#ffd98a]" aria-hidden />{numero(custoMelhoria(item))}</Button>
-              )}
+              <Marcas item={item} />
+              <Melhoria aluno={aluno} item={item} />
             </li>
           )
         })}

@@ -1,4 +1,3 @@
-import { Coins } from 'lucide-react'
 import { useEffect, useLayoutEffect } from 'react'
 import { numero } from '@/utility/enumsAndObject/visual'
 import { useExpedicao } from '@/utility/hooks/Jogo/useExpedicao'
@@ -15,6 +14,7 @@ import { Guia } from './components/Guia'
 import { Alunos } from './components/Alunos'
 import { Mapa } from './components/Mapa'
 import { Mochila } from './components/Mochila'
+import { Moeda } from './components/Moeda'
 import { Navegacao } from './components/Navegacao'
 import { Palco } from './components/Palco'
 import { SOBRE_SONECA, Soneca } from './components/Soneca'
@@ -53,7 +53,7 @@ export default function Jogo() {
           <Navegacao />
           <div className="flex items-center gap-2">
           <Ajuda titulo="Ouro" cor="#ffd98a" className="rounded-lg no-underline"
-            alvo={<span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-2 text-lg font-bold tabular-nums"><Coins className="size-5 text-[#ffd98a]" role="img" aria-label="Ouro" /> {numero(jogo.ouro)}</span>}>
+            alvo={<span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-2 text-lg font-bold tabular-nums"><Moeda rotulo="Ouro" /> {numero(jogo.ouro)}</span>}>
             {['Vem das lutas. Use para melhorar equipamentos, matricular alunos, construir e comprar runas.', ...SOBRE_SONECA]}
           </Ajuda>
           <Ajustes />
