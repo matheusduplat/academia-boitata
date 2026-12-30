@@ -1,6 +1,7 @@
-import { FEITICOS, type Runa } from '@boitata/combate'
+import { explicarFeitico, FEITICOS, melhorMateriaPara, NOME_MATERIA, type Runa } from '@boitata/combate'
 import { COR_ELEMENTO } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { Ajuda } from '../Ajuda'
 import { IconeRuna } from '../Runa'
 
 export function Grimorio() {
@@ -17,7 +18,7 @@ export function Grimorio() {
         {conhecidos.map((f) => (
           <li key={f.id} className="rounded-lg bg-muted px-4 py-3">
             <div className="flex items-center justify-between gap-3">
-              <strong style={{ color: COR_ELEMENTO[f.elemento] }}>{f.nome}</strong>
+              <strong style={{ color: COR_ELEMENTO[f.elemento] }}><Ajuda alvo={f.nome} titulo={f.nome} cor={COR_ELEMENTO[f.elemento]}>{[...explicarFeitico(f), `Rende mais com alunos de ${NOME_MATERIA[melhorMateriaPara(f)]}.`]}</Ajuda></strong>
               <span className="flex gap-1">{f.id.split('+').map((r, i) => <IconeRuna key={i} runa={r as Runa} className="size-4" />)}</span>
             </div>
             <p className="text-sm text-muted-foreground">{f.descricao}</p>

@@ -3,6 +3,7 @@ import { Flame, Lock, Tent } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { Ajuda } from '../Ajuda'
 
 const PROXIMAS = ['Ladeiras Assombradas', 'Forte Esquecido', 'Mercado das Sombras', 'Grutas da Baía', 'Torre dos Sonhos']
 
@@ -19,7 +20,7 @@ export function Mapa() {
     <section className="moldura p-4" aria-label="Mapa">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 className="font-heading text-xl">{RUINA.nome}</h2>
-        <p className="text-sm text-muted-foreground">{andarEscolhido ? `O grupo vai para o andar ${andarEscolhido} quando a luta acabar.` : 'Toque em uma porta para mandar o grupo para lá. O número é o poder sugerido.'}</p>
+        <p className="text-sm text-muted-foreground">{andarEscolhido ? `O grupo vai para o andar ${andarEscolhido} quando a luta acabar.` : 'Toque em uma porta para mandar o grupo para lá. '}{!andarEscolhido && <>O número é o <Ajuda alvo="poder sugerido" titulo="Poder sugerido">{['Verde: seu grupo já alcança. Laranja: ainda está abaixo.', 'É só uma referência. As runas certas vencem com menos.']}</Ajuda>.</>}</p>
       </div>
       <ol className="grid grid-cols-5 gap-x-2 gap-y-4 md:grid-cols-10">
         {RUINA.recomendado.map((rec, i) => {

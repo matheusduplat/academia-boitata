@@ -1,6 +1,7 @@
 import { auraDoGrupo, determinacaoDe, grupoAtual, NOME_RUNA, RUINA, type EstadoJogo } from '@boitata/combate'
 import { COR_ELEMENTO, COR_MATERIA, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { Ajuda } from '../Ajuda'
 import { Metas } from '../Metas'
 import { Previa } from '../Previa'
 
@@ -10,7 +11,7 @@ function situacao({ expedicao: x, derrotas, parada, prova }: EstadoJogo) {
   const andar = x?.andar ?? parada
   if (derrotas > 0) return {
     titulo: x?.fase === 'perdeu' ? 'O grupo caiu' : `${derrotas + 1}ª tentativa no andar ${andar}`,
-    texto: `Determinação: o grupo volta ${Math.round(determinacaoDe(derrotas) * 100)}% mais forte.`,
+    texto: <><Ajuda alvo="Determinação" titulo="Determinação">{['Cada derrota seguida no mesmo andar deixa o grupo 6% mais forte, até 60%.', 'O bônus some quando ele vence ou troca de andar.']}</Ajuda>: o grupo volta {Math.round(determinacaoDe(derrotas) * 100)}% mais forte.</>,
   }
   if (x?.fase === 'venceu' && x.andar === RUINA.andares) return { titulo: 'O Boitatá foi vencido!', texto: 'O grupo se prepara para enfrentá-lo de novo.' }
   return { titulo: `Descendo o porão, andar ${andar}`, texto: 'Se o grupo cair, recomeça este andar com todos curados.' }
@@ -38,7 +39,7 @@ export function Controles() {
           </p>
         )}
         {!prova && <Previa andar={x?.andar ?? jogo.parada} />}
-        {aura && <p className="text-sm"><strong style={{ color: COR_MATERIA[aura.lider.materia] }}>{aura.nome}</strong>, de {aura.lider.nome}: {aura.descricao}</p>}
+        {aura && <p className="text-sm"><strong style={{ color: COR_MATERIA[aura.lider.materia] }}><Ajuda alvo={aura.nome} titulo={aura.nome} cor={COR_MATERIA[aura.lider.materia]}>{[aura.descricao, 'Vale a aura do Mestre com maior poder. Se ele cair, passa para o próximo.']}</Ajuda></strong>, de {aura.lider.nome}</p>}
       </section>
       <Metas />
     </div>

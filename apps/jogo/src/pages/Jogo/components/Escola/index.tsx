@@ -1,12 +1,13 @@
-import { comprarRuna, CONSTRUCOES, construir, custoConstrucao, custoRecrutar, custoRuna, MATERIAS, MAXIMO_ALUNOS, NIVEL_MAXIMO_CONSTRUCAO, NOME_MATERIA, NOME_RUNA, recrutar, runaDisponivel, RUNAS, type Construcao, type Materia } from '@boitata/combate'
+import { comprarRuna, CONSTRUCOES, construir, custoConstrucao, custoRecrutar, custoRuna, MATERIAS, MAXIMO_ALUNOS, NIVEL_MAXIMO_CONSTRUCAO, NOME_MATERIA, NOME_RUNA, recrutar, runaDisponivel, RUNAS, SOBRE_RUNA, type Construcao, type Materia } from '@boitata/combate'
 import { BookOpen, FlaskConical, HeartPulse } from 'lucide-react'
 import { useState } from 'react'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { COR_MATERIA, numero } from '@/utility/enumsAndObject/visual'
+import { COR_ELEMENTO, COR_MATERIA, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { Ajuda } from '../Ajuda'
 import { IconeRuna } from '../Runa'
 
 const PAPEL: Record<Materia, string> = {
@@ -80,7 +81,7 @@ export function Escola() {
             return (
               <li key={r} className="flex flex-col items-center gap-2 rounded-lg bg-muted p-3 text-center text-sm">
                 <IconeRuna runa={r} className="size-8" />
-                <span><strong>{NOME_RUNA[r]}</strong><br /><span className="text-muted-foreground">Guardadas: {jogo.runas[r]}</span></span>
+                <span><strong><Ajuda alvo={NOME_RUNA[r]} titulo={`Runa de ${NOME_RUNA[r]}`} cor={COR_ELEMENTO[r]}>{SOBRE_RUNA[r]}</Ajuda></strong><br /><span className="text-muted-foreground">Guardadas: {jogo.runas[r]}</span></span>
                 <Button className="h-10 w-full" variant="secondary" disabled={!aberta || jogo.ouro < custoRuna(jogo, r)} onClick={() => aplicar((e) => comprarRuna(e, r))}>{aberta ? `${numero(custoRuna(jogo, r))} de ouro` : 'Vença o andar 4'}</Button>
               </li>
             )

@@ -1,5 +1,6 @@
-import { ESPECIES, feiticoDasRunas, grupoAtual, NOME_RUNA, RUINA, type Runa } from '@boitata/combate'
+import { ESPECIES, feiticoDasRunas, grupoAtual, NOME_RUNA, RUINA, SOBRE_INIMIGO, type Runa } from '@boitata/combate'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { Ajuda } from '../Ajuda'
 
 /** Quem espera no andar, com fraquezas, e um aviso quando um feitiço do grupo não serve ali. */
 export function Previa({ andar }: { andar: number }) {
@@ -20,7 +21,7 @@ export function Previa({ andar }: { andar: number }) {
           const { nome: n, imune, fraco } = ESPECIES[e]
           const qtd = inimigos.filter((x) => x === e).length
           const dica = [imune && `imune a ${nome(imune)}`, fraco && `fraco contra ${nome(fraco)}`].filter(Boolean).join(', ')
-          return <li key={e}>{qtd > 1 && `${qtd}× `}{n}{dica && <span className="text-muted-foreground">: {dica}</span>}</li>
+          return <li key={e}>{qtd > 1 && `${qtd}× `}<Ajuda alvo={n} titulo={n}>{[SOBRE_INIMIGO[e], fraco && `Feitiços de ${nome(fraco)} causam 25% mais dano nele.`, imune && `Feitiços de ${nome(imune)} não causam dano nele.`]}</Ajuda>{dica && <span className="text-muted-foreground">: {dica}</span>}</li>
         })}
       </ul>
       {inuteis.length > 0 && (

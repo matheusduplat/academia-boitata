@@ -1,10 +1,11 @@
 import {
-  ATRIBUTOS, equipar, equiparMelhores, ganhoAoEquipar, melhoriasNaMochila, NOME_ATRIBUTO, NOME_RARIDADE, NOME_RUNA, NOME_TIPO, pontuar, precoDe, RUNAS, vender, TIPOS_ITEM, type Aluno, type Item, type TipoItem,
+  ATRIBUTOS, equipar, equiparMelhores, ganhoAoEquipar, melhoriasNaMochila, NOME_ATRIBUTO, NOME_RARIDADE, NOME_RUNA, NOME_TIPO, pontuar, precoDe, RUNAS, SOBRE_RUNA, vender, TIPOS_ITEM, type Aluno, type Item, type TipoItem,
 } from '@boitata/combate'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
+import { COR_ELEMENTO, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { Ajuda } from '../Ajuda'
 import { IconeRuna } from '../Runa'
 
 const PLURAL: Record<TipoItem, string> = { cajado: 'Cajados', manto: 'Mantos', amuleto: 'Amuletos' }
@@ -26,7 +27,7 @@ export function Mochila() {
   return (
     <div className="moldura flex flex-col gap-4 p-4">
       <ul className="flex justify-between gap-3 rounded-xl bg-muted px-4 py-3" aria-label="Runas guardadas">
-        {RUNAS.map((r) => <li key={r} className="flex items-center gap-1.5 font-semibold tabular-nums" title={NOME_RUNA[r]}><IconeRuna runa={r} /> {jogo.runas[r]}</li>)}
+        {RUNAS.map((r) => <li key={r} className="flex items-center gap-1.5 font-semibold tabular-nums" ><Ajuda alvo={<span className="flex items-center gap-1.5"><IconeRuna runa={r} /> {jogo.runas[r]}</span>} titulo={`Runa de ${NOME_RUNA[r]}`} cor={COR_ELEMENTO[r]} className="no-underline">{[SOBRE_RUNA[r], 'Encaixe na ficha de um aluno.']}</Ajuda></li>)}
       </ul>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por tipo">
         {[null, ...TIPOS_ITEM].map((t) => (

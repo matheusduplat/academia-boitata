@@ -3,6 +3,7 @@ import { Application } from 'pixi.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { COR_ELEMENTO, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
+import { Ajuda } from '../Ajuda'
 import { CenaBatalha } from '@/utility/cena/CenaBatalha'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 
@@ -94,10 +95,9 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
           <h2 className="text-sm font-bold sm:text-base">
             {prova ? `Prova de ${prova.aluno.nome}` : expedicao ? `Andar ${expedicao.andar} de ${RUINA.andares}` : `${RUINA.nome}, andar ${jogo.parada}`}
           </h2>
-          {expedicao && corrupcao > 0 && <p className="text-xs text-[#d9c4ff] max-sm:hidden">Feitiços {corrupcao}% mais fortes, mas podem falhar</p>}
           {expedicao && (
             <div className="mt-1 flex items-center gap-2 text-xs">
-              <span id="rotulo-corrupcao">Corrupção</span>
+              <span id="rotulo-corrupcao" className="pointer-events-auto"><Ajuda alvo="Corrupção" titulo={`Corrupção em ${corrupcao}%`} cor="#d9c4ff">{[`Seus feitiços estão ${corrupcao}% mais fortes.`, 'O que passa do Controle de cada aluno vira chance de o feitiço falhar e ferir quem lançou.', 'Sobe a cada andar. O Laboratório, na Escola, deixa mais lenta.']}</Ajuda></span>
               <div className="h-1.5 w-16 overflow-hidden rounded-full bg-muted sm:w-24" role="meter" aria-labelledby="rotulo-corrupcao" aria-valuenow={corrupcao} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full rounded-full bg-[#bd9bff] transition-all" style={{ width: `${corrupcao}%` }} />
               </div>
