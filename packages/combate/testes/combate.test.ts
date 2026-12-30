@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   comprarRuna, seguir, xpDoAndar, construir, corrupcaoAoChegar, custoConstrucao, custoRuna, melhorarEquipado, precoDe, batalhaDaExpedicao, concluirBatalha, criarAluno, criarSorte, encaixarRuna, equipar, equiparMelhores, FEITICOS, feiticoDasRunas, gerarItem,
-  iniciarExpedicao, melhoriasNaMochila, metaAtual, novoJogo, poderDeCombate, receberMeta, receberOffline, RUINA, RUNAS, simularBatalha, vender,
+  iniciarExpedicao, melhoriasNaMochila, metaAtual, novoJogo, poderDeCombate, receberMeta, receberOffline, recrutar, RUINA, RUNAS, simularBatalha, vender,
   type Aluno, type EspacosDeRuna, type EstadoJogo, type Materia, type Runa,
 } from '../src/index.ts'
 
@@ -75,6 +75,43 @@ describe('batalha', () => {
       }
     }
     expect(trocou).toBe(true)
+  })
+
+  it('a criatura da Invocação luta, cai e volta, e não segura a luta sozinha', () => {
+    let voltou = 0, perdeuComCriatura = 0
+    for (let semente = 0; semente < 80; semente++) {
+      const r = simularBatalha({ grupo: [aluno('inv', 'invocacao', { runas: ['agua', 'vento', null] })], inimigos: ['caixote', 'vela', 'caixote'], andar: 8, semente })
+      const c = r.lutadores.find((l) => l.dono === 'inv')!
+      expect(c).toMatchObject({ lado: 'grupo', elemento: 'agua' })
+      expect(Object.keys(r.vidas)).toEqual(['inv'])
+      if (r.eventos.some((e) => e.tipo === 'invocar')) voltou++
+      let viva = true
+      for (const e of r.eventos) { if (e.tipo === 'queda' && e.alvo === c.id) viva = false; if (e.tipo === 'invocar') viva = true }
+      if (!r.vitoria && viva) perdeuComCriatura++
+    }
+    expect(voltou).toBeGreaterThan(5)
+    expect(perdeuComCriatura).toBeGreaterThan(0)
+  })
+
+  it('a Ilusão faz os inimigos errarem perto de 20% dos golpes, e só eles', () => {
+    let erros = 0, golpes = 0
+    for (let semente = 0; semente < 120; semente++) {
+      const r = simularBatalha({ grupo: [aluno('g', 'runas'), aluno('il', 'ilusao')], inimigos: ['rato', 'caixote', 'rato'], andar: 6, semente })
+      for (const e of r.eventos) {
+        if (e.tipo === 'esquiva') { erros++; expect(['g', 'il']).toContain(e.alvo) }
+        if (e.tipo === 'acao' && !['g', 'il'].includes(e.autor)) golpes += e.alvos.length
+      }
+    }
+    expect(erros / golpes).toBeGreaterThan(0.15)
+    expect(erros / golpes).toBeLessThan(0.25)
+  })
+
+  it('matérias novas só abrem depois do andar certo', () => {
+    const e: EstadoJogo = { ...novoJogo(1, 0), ouro: 9999 }
+    expect(recrutar(e, 'invocacao')).toBe(e)
+    expect(recrutar({ ...e, maiorAndar: 5 }, 'invocacao').alunos).toHaveLength(4)
+    expect(recrutar({ ...e, maiorAndar: 5 }, 'ilusao').alunos).toHaveLength(3)
+    expect(recrutar({ ...e, maiorAndar: 8 }, 'ilusao').alunos).toHaveLength(4)
   })
 
   it('sem Mestre não há aura', () => expect(simularBatalha(entrada).eventos.some((e) => e.tipo === 'aura')).toBe(false))

@@ -42,6 +42,8 @@ export function Retrato({ aluno, className }: { aluno: Aluno; className?: string
       {aluno.materia === 'runas' && <><path d="M28 33q22-9 44 0v6q-22-9-44 0z" fill={cor} /><path d="M50 27l4 5-4 5-4-5z" fill="#fff" /></>}
       {aluno.materia === 'elementos' && <path d="M50 88c-7-4-6-10-1-15c1 4 7 6 6 11c0 2-2 4-5 4" fill="#ffd35c" />}
       {aluno.materia === 'alquimia' && <><path d="M18 32q32-14 64 0q-32 9-64 0" fill="#24506a" /><path d="M31 29C33 12 40 4 58 2c-6 6 8 14 11 27q-19-6-38 0" fill="#2f6a8a" /><path d="M31 29q19-6 38 0l-1-5q-18-5-36 0z" fill={cor} /></>}
+      {aluno.materia === 'invocacao' && <><path d="M28 32q22-9 44 0v6q-22-9-44 0z" fill="#c93a30" /><path d="M45 33h10l-5 14z" fill="#fff6df" /><g stroke="#150f1c" strokeWidth="1"><circle cx="38" cy="76" r="3" fill="#e0453a" /><circle cx="44" cy="81" r="3" fill="#2f7be0" /><circle cx="50" cy="83" r="3" fill="#ffd76a" /><circle cx="56" cy="81" r="3" fill="#4fae3a" /><circle cx="62" cy="76" r="3" fill="#e0453a" /></g></>}
+      {aluno.materia === 'ilusao' && <><path fillRule="evenodd" d="M31 39q19-8 38 0q2 10-5 15q-7 1-10-4h-8q-3 5-10 4q-7-5-5-15M41.500 41.500a5 5 0 1 0 .01 0M58.500 41.500a5 5 0 1 0 .01 0" fill="#ffe3a0" stroke="#7a4a30" /><path d="M46 36l4-11 4 11z" fill="#d59bff" /></>}
       {aluno.mestre && <path d="M34 14l3-11 7 7 6-9 6 9 7-7 3 11q-16-4-32 0" fill="#ffe08a" stroke="#7a4a30" strokeWidth="1.500" />}
     </svg>
   )

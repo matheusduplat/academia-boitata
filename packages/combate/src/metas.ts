@@ -27,7 +27,7 @@ export const METAS: readonly Meta[] = [
   { id: 'boitata', titulo: 'Vença o Boitatá', onde: 'batalha', alvo: 10, atual: (e) => e.maiorAndar, premio: { ouro: 200, runa: 'sombra' } },
   { id: 'mestre', titulo: 'Forme o primeiro Mestre', onde: 'alunos', alvo: 1, atual: (e) => e.alunos.filter((a) => a.mestre).length, premio: { ouro: 200, runa: 'sombra' } },
   { id: 'feiticos-15', titulo: 'Descubra 15 feitiços', onde: 'alunos', alvo: 15, atual: (e) => e.descobertos.length, premio: { ouro: 250, runa: 'sombra' } },
-  { id: 'tres-mestres', titulo: 'Forme um Mestre de cada matéria', onde: 'alunos', alvo: 3, atual: (e) => MATERIAS.filter((m) => e.alunos.some((a) => a.mestre && a.materia === m)).length, premio: { ouro: 400 } },
+  { id: 'tres-mestres', titulo: 'Forme um Mestre de cada matéria', onde: 'alunos', alvo: MATERIAS.length, atual: (e) => MATERIAS.filter((m) => e.alunos.some((a) => a.mestre && a.materia === m)).length, premio: { ouro: 400 } },
   { id: 'feiticos-todos', titulo: 'Complete o grimório', onde: 'alunos', alvo: FEITICOS.length, atual: (e) => e.descobertos.length, premio: { ouro: 600 } },
 ]
 

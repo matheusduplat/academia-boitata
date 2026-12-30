@@ -1,4 +1,4 @@
-import { AURAS, MATERIAS, NIVEL_MAXIMO, atributosDe, criarAluno, ganharXp, mestresPorPoder, poderDeCombate, pontuar } from './alunos.ts'
+import { AURAS, ANDAR_DA_MATERIA, MATERIAS_INICIAIS, NIVEL_MAXIMO, atributosDe, criarAluno, ganharXp, mestresPorPoder, poderDeCombate, pontuar } from './alunos.ts'
 import { simularBatalha } from './batalha.ts'
 import { feiticoDasRunas, RUNAS } from './feiticos.ts'
 import { ESCOLA_VAZIA, efeitoDaEscola, type Construcoes } from './escola.ts'
@@ -62,7 +62,7 @@ export function novoJogo(semente: number, agora: number): EstadoJogo {
   const sorte = criarSorte(semente)
   const alunos: Aluno[] = []
   const iniciais: EspacosDeRuna[] = [['agua', 'agua', null], ['fogo', 'vento', null], ['agua', 'vida', null]]
-  MATERIAS.forEach((m, i) => alunos.push(criarAluno(`aluno-${i + 1}`, m, 1, sorte, alunos.map((a) => a.nome), iniciais[i])))
+  MATERIAS_INICIAIS.forEach((m, i) => alunos.push(criarAluno(`aluno-${i + 1}`, m, 1, sorte, alunos.map((a) => a.nome), iniciais[i])))
   return {
     versao: 1, semente, alunos,
     grupo: alunos.map((a) => a.id),
@@ -122,17 +122,18 @@ export function concluirBatalha(e: EstadoJogo): EstadoJogo {
   const r = batalhaDaExpedicao(x)
   const { semente, sorte } = sortear(e)
   const escola = efeitoDaEscola(e.construcoes)
+  const aura = mestresPorPoder(x.grupo).find((m) => (r.vidas[m.id] ?? 0) > 0)?.materia
   const chefe = x.andar === RUINA.andares
   const marco = r.vitoria && (chefe || x.andar === RUINA.descanso)
   const parte = r.vitoria ? 1 : PREMIO_DA_DERROTA * r.progresso
   const ganancia = x.grupo.some((a) => a.traco === 'ganancioso') ? 1.15 : 1
   const xp = Math.round(xpDoAndar(x.andar) * (marco ? (chefe ? 3 : 1.8) : 1) * escola.xp * parte)
   const ouro = Math.round(ouroDoAndar(x.andar) * (marco ? (chefe ? 4 : 2) : 1) * ganancia * sorte.entre(0.85, 1.15) * parte)
-  const itens = marco || (r.vitoria && sorte.chance(0.3)) ? [gerarItem(`item-${semente}`, x.andar, sorte, chefe)] : []
-  const runas = marco || (r.vitoria && sorte.chance(0.14)) ? [sorte.escolher(x.andar >= 4 ? RUNAS : RUNAS.slice(0, 4))] : []
+  const saque = 1 + (x.grupo.some((a) => a.materia === 'ilusao' && (r.vidas[a.id] ?? 0) > 0) ? 0.25 : 0) + (aura === 'ilusao' ? 0.2 : 0)
+  const itens = marco || (r.vitoria && sorte.chance(0.3 * saque)) ? [gerarItem(`item-${semente}`, x.andar, sorte, chefe)] : []
+  const runas = marco || (r.vitoria && sorte.chance(0.14 * saque)) ? [sorte.escolher(x.andar >= 4 ? RUNAS : RUNAS.slice(0, 4))] : []
 
   const ids = new Set(x.grupo.map((a) => a.id))
-  const aura = mestresPorPoder(x.grupo).find((m) => (r.vidas[m.id] ?? 0) > 0)?.materia
   const recupera = (x.andar === RUINA.descanso ? 0.45 : 0.1) + (aura === 'alquimia' ? 0.08 : 0) + escola.recuperacao
   const estoque = { ...e.runas }
   for (const n of runas) estoque[n]++
@@ -263,9 +264,10 @@ export function melhorarEquipado(e: EstadoJogo, alunoId: string, tipo: TipoItem)
   return { ...e, ouro: e.ouro - custoMelhoria(item), alunos: trocarAluno(e, alunoId, (a) => ({ ...a, equipamentos: { ...a.equipamentos, [tipo]: melhorado(item) } })) }
 }
 
+export const materiaLiberada = (e: EstadoJogo, m: Aluno['materia']) => e.maiorAndar >= (ANDAR_DA_MATERIA[m] ?? 0)
 export const custoRecrutar = (e: EstadoJogo) => 150 * (e.alunos.length - 2)
 export function recrutar(e: EstadoJogo, materia: Aluno['materia']): EstadoJogo {
-  if (e.alunos.length >= MAXIMO_ALUNOS || e.ouro < custoRecrutar(e)) return e
+  if (!materiaLiberada(e, materia) || e.alunos.length >= MAXIMO_ALUNOS || e.ouro < custoRecrutar(e)) return e
   const { semente, sorte } = sortear(e)
   const nivel = Math.max(1, Math.min(...grupoAtual(e).map((a) => a.nivel)) - 2)
   const novo = criarAluno(`aluno-${e.alunos.length + 1}`, materia, nivel, sorte, e.alunos.map((a) => a.nome))

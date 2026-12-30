@@ -19,11 +19,13 @@ export const ESPECIES: Record<EspecieInimigo, Especie> = {
   boitata: { nome: 'Boitatá', base: a(500, 25, 9, 95, 8), imune: 'fogo', fraco: 'agua' },
   'eco-runas': { nome: 'Eco da Muralha', base: a(640, 46, 14, 85) },
   'eco-elementos': { nome: 'Eco da Tormenta', base: a(720, 32, 8, 90) },
+  'eco-invocacao': { nome: 'Eco do Chamado', base: a(980, 48, 9, 95) },
+  'eco-ilusao': { nome: 'Eco do Espelho', base: a(700, 48, 6, 110) },
   'eco-alquimia': { nome: 'Eco do Veneno', base: a(640, 62, 8, 90) },
 }
 
 export const ECO_DA_PROVA: Record<Materia, EspecieInimigo> = {
-  runas: 'eco-runas', elementos: 'eco-elementos', alquimia: 'eco-alquimia',
+  runas: 'eco-runas', elementos: 'eco-elementos', alquimia: 'eco-alquimia', invocacao: 'eco-invocacao', ilusao: 'eco-ilusao',
 }
 
 export const RUINA = {

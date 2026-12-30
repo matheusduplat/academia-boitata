@@ -1,4 +1,4 @@
-import { comprarRuna, CONSTRUCOES, construir, custoConstrucao, custoRecrutar, custoRuna, MATERIAS, MAXIMO_ALUNOS, NIVEL_MAXIMO_CONSTRUCAO, NOME_MATERIA, NOME_RUNA, recrutar, runaDisponivel, RUNAS, SOBRE_RUNA, type Construcao, type Materia } from '@boitata/combate'
+import { ANDAR_DA_MATERIA, comprarRuna, CONSTRUCOES, construir, custoConstrucao, custoRecrutar, custoRuna, materiaLiberada, MATERIAS, MAXIMO_ALUNOS, NIVEL_MAXIMO_CONSTRUCAO, NOME_MATERIA, NOME_RUNA, recrutar, runaDisponivel, RUNAS, SOBRE_MATERIA, SOBRE_RUNA, type Construcao, type Materia } from '@boitata/combate'
 import { BookOpen, FlaskConical, HeartPulse } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -14,6 +14,8 @@ const PAPEL: Record<Materia, string> = {
   runas: 'Aguenta os golpes e protege com escudos.',
   elementos: 'Causa muito dano, mas é frágil.',
   alquimia: 'Cura o grupo e resiste à corrupção.',
+  invocacao: 'Traz uma criatura que luta junto.',
+  ilusao: 'Engana os inimigos e acha mais loot.',
 }
 
 const PREDIOS = [['biblioteca', BookOpen], ['laboratorio', FlaskConical], ['enfermaria', HeartPulse]] satisfies [Construcao, typeof BookOpen][]
@@ -34,8 +36,8 @@ export function Escola() {
           <ul className="mt-4 grid gap-4 md:grid-cols-3">
             {MATERIAS.map((m) => (
               <li key={m} className="flex items-center justify-between gap-3 rounded-lg bg-muted p-3">
-                <p className="text-sm"><strong style={{ color: COR_MATERIA[m] }}>{NOME_MATERIA[m]}</strong><br />{PAPEL[m]}</p>
-                <Button variant="secondary" className="h-10" disabled={jogo.ouro < custo} onClick={() => aplicar((e) => recrutar(e, m))}>Matricular</Button>
+                <p className="text-sm"><strong style={{ color: COR_MATERIA[m] }}><Ajuda alvo={NOME_MATERIA[m]} titulo={NOME_MATERIA[m]} cor={COR_MATERIA[m]}>{SOBRE_MATERIA[m]}</Ajuda></strong><br />{PAPEL[m]}</p>
+                <Button variant="secondary" className="h-10" disabled={jogo.ouro < custo || !materiaLiberada(jogo, m)} onClick={() => aplicar((e) => recrutar(e, m))}>{materiaLiberada(jogo, m) ? 'Matricular' : `Vença o andar ${ANDAR_DA_MATERIA[m]}`}</Button>
               </li>
             ))}
           </ul>

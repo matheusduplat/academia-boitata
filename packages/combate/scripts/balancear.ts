@@ -45,7 +45,7 @@ function cuidarDaEscola(e: EstadoJogo): EstadoJogo {
 }
 
 const marcos: Record<string, number[]> = { descanso: [], recrutou: [], andar8: [], chefe: [], nivel10: [], mestre: [] }
-const provas = { runas: [0, 0], elementos: [0, 0], alquimia: [0, 0] }
+const provas = { runas: [0, 0], elementos: [0, 0], alquimia: [0, 0], invocacao: [0, 0], ilusao: [0, 0] }
 let derrotas = 0, lutas = 0, semFim = 0
 const durAndar: number[][] = Array.from({ length: 11 }, () => [])
 for (let p = 0; p < PARTIDAS; p++) {

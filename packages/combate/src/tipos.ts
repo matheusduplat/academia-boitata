@@ -1,4 +1,4 @@
-export type Materia = 'runas' | 'elementos' | 'alquimia'
+export type Materia = 'runas' | 'elementos' | 'alquimia' | 'invocacao' | 'ilusao'
 export type Runa = 'fogo' | 'agua' | 'vento' | 'vida' | 'sombra'
 export type Elemento = Runa | 'neutro'
 export type Raridade = 'comum' | 'incomum' | 'raro' | 'epico'
@@ -70,7 +70,7 @@ export interface Feitico {
 
 export type EspecieInimigo =
   | 'rato' | 'morcego' | 'vela' | 'caixote' | 'zelador' | 'boitata'
-  | 'eco-runas' | 'eco-elementos' | 'eco-alquimia'
+  | 'eco-runas' | 'eco-elementos' | 'eco-alquimia' | 'eco-invocacao' | 'eco-ilusao'
 
 export interface Lutador {
   id: string
@@ -79,6 +79,9 @@ export interface Lutador {
   materia?: Materia
   especie?: EspecieInimigo
   mestre?: boolean
+  /** Só nas criaturas invocadas: quem chamou e o elemento delas. */
+  dono?: string
+  elemento?: Elemento
   vida: number
   vidaMaxima: number
 }
@@ -90,6 +93,8 @@ export type Evento = { t: number } & (
   | { tipo: 'cura'; alvo: string; valor: number; vida: number }
   | { tipo: 'escudo'; alvo: string; escudo: number }
   | { tipo: 'descontrole'; autor: string }
+  | { tipo: 'esquiva'; alvo: string }
+  | { tipo: 'invocar'; autor: string; alvo: string; vida: number }
   | { tipo: 'queda'; alvo: string }
   | { tipo: 'fim'; vitoria: boolean }
 )

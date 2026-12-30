@@ -1,6 +1,6 @@
-import type { EspecieInimigo, Materia } from '@boitata/combate'
+import type { Elemento, EspecieInimigo, Materia } from '@boitata/combate'
 import { Container, FillGradient, Graphics } from 'pixi.js'
-import { aparencia, COR_MATERIA, TRAJE } from '@/utility/enumsAndObject/visual'
+import { aparencia, COR_ELEMENTO, COR_MATERIA, TRAJE } from '@/utility/enumsAndObject/visual'
 
 export interface Figura {
   raiz: Container
@@ -132,6 +132,14 @@ export function desenharAluno(materia: Materia, id: string, nome: string, mestre
     t.moveTo(-10, -60).lineTo(3, -40).lineTo(13, -60).closePath().fill('#ffe2ba').stroke(traco(1.8))
     for (const y of [-34, -27]) t.circle(8, y, 1.9).fill('#ffd76a')
     t.moveTo(-14, -46).quadraticCurveTo(-9, -40, -12, -32).quadraticCurveTo(-17, -36, -14, -46).fill('#ffb347')
+  } else if (materia === 'invocacao') {
+    // faixa cruzada e colar de contas
+    t.moveTo(-10, -60).lineTo(2, -60).lineTo(19, -34).lineTo(17, -26).closePath().fill(grad('#fff0cf', '#d9b27a')).stroke(traco(1.8))
+    for (const [x, y, c] of [[-7, -54, '#e0453a'], [-2, -49, '#2f7be0'], [4, -47, '#ffd76a'], [10, -50, '#4fae3a'], [13, -55, '#e0453a']] as const) t.circle(x, y, 3).fill(c).stroke(traco(1.3))
+  } else if (materia === 'ilusao') {
+    // losangos de arlequim e gola de pontas
+    for (const [x, y] of [[-6, -44], [6, -44], [0, -31], [12, -31], [-10, -29]] as const) t.moveTo(x, y - 8).lineTo(x + 5, y).lineTo(x, y + 8).lineTo(x - 5, y).closePath().fill({ color: '#ffe08a', alpha: 0.75 })
+    t.moveTo(-14, -61).lineTo(-15, -49).lineTo(-6, -55).lineTo(1, -45).lineTo(8, -55).lineTo(16, -48).lineTo(15, -61).closePath().fill(grad('#ffffff', '#cdb4f0')).stroke(traco(1.8))
   } else {
     t.moveTo(-8, -55).lineTo(12, -55).lineTo(15, -20).quadraticCurveTo(3, -15, -11, -20).closePath().fill(grad('#c99561', '#7d5232')).stroke(traco(2))
     t.roundRect(-3, -48, 11, 8, 2).fill('#a37143').stroke(traco(1.4))
@@ -154,7 +162,7 @@ export function desenharAluno(materia: Materia, id: string, nome: string, mestre
   r.moveTo(1, -87.500).quadraticCurveTo(5, -91, 10, -88.500).moveTo(14.500, -88.500).quadraticCurveTo(17.500, -90.500, 20, -88).stroke({ width: 2.6, color: cabelo, cap: 'round' })
   const olhos = new Container({ pivot: { x: 0, y: -78 }, position: { x: 0, y: -78 } })
   const o = new Graphics()
-  const iris = { runas: '#3f8ff0', elementos: '#e0582c', alquimia: '#4fae3a' }[materia]
+  const iris = { runas: '#3f8ff0', elementos: '#e0582c', alquimia: '#4fae3a', invocacao: '#c98a1e', ilusao: '#8a4fd0' }[materia]
   for (const [x, w] of [[5.500, 4.600], [17, 3.600]] as const) {
     o.ellipse(x, -78, w, 6).fill('#ffffff').ellipse(x + 0.8, -77.500, w * 0.72, 5).fill(iris).ellipse(x + 1, -77, w * 0.42, 3.400).fill(TINTA).circle(x + 2, -80, 1.500).fill('#ffffff')
     o.moveTo(x - w - 0.5, -81).quadraticCurveTo(x, -86.500, x + w + 0.5, -81).stroke({ width: 2.6, color: TINTA, cap: 'round' })
@@ -162,12 +170,23 @@ export function desenharAluno(materia: Materia, id: string, nome: string, mestre
   olhos.addChild(o)
   const f = new Graphics()
   if (materia !== 'alquimia') cabeloFrente(f, cabelo, mecha, penteado)
+  if (materia === 'invocacao') {
+    // faixa com um dente de criatura
+    f.moveTo(-18, -90).quadraticCurveTo(2, -98, 23, -90).lineTo(23, -85).quadraticCurveTo(2, -92, -18, -84).closePath().fill(grad('#e8574a', '#9c2a22')).stroke(traco(1.8))
+    f.moveTo(5, -92).lineTo(15, -92).lineTo(10, -78).closePath().fill('#fff6df').stroke(traco(1.8))
+    f.circle(-15, -68, 4).stroke({ width: 5, color: TINTA }).circle(-15, -68, 4).stroke({ width: 2.4, color: '#ffd76a' })
+  } else if (materia === 'ilusao') {
+    // meia máscara de carnaval, com os olhos à mostra
+    f.moveTo(-9, -88).quadraticCurveTo(4, -95, 24, -88).quadraticCurveTo(26, -76, 18, -70).quadraticCurveTo(12, -73, 10, -73).quadraticCurveTo(2, -67, -6, -73).quadraticCurveTo(-11, -80, -9, -88).closePath().fill(grad('#fff6d8', '#e2b04a')).ellipse(17, -78, 4.4, 6.4).cut().ellipse(5.5, -78, 5.4, 6.4).cut()
+    f.ellipse(17, -78, 4.4, 6.4).ellipse(5.5, -78, 5.4, 6.4).stroke(traco(1.6)).moveTo(-9, -88).quadraticCurveTo(4, -95, 24, -88).quadraticCurveTo(26, -76, 18, -70).quadraticCurveTo(12, -73, 10, -73).quadraticCurveTo(2, -67, -6, -73).quadraticCurveTo(-11, -80, -9, -88).closePath().stroke(traco(1.8))
+    f.moveTo(8, -90).lineTo(11, -101).lineTo(14, -90).closePath().fill('#d59bff').stroke(traco(1.5)).circle(-7, -89, 1.8).circle(22, -88, 1.8).fill('#e0453a')
+  }
   if (materia === 'runas') {
     f.moveTo(-18, -90).quadraticCurveTo(2, -99, 23, -90).lineTo(23, -84).quadraticCurveTo(2, -93, -18, -83).closePath().fill(grad('#ffffff', '#93a7b8')).stroke(traco(2))
     f.moveTo(11, -101).lineTo(16, -92).lineTo(11, -83).lineTo(6, -92).closePath().fill(grad('#9fd2ff', '#2f7be0')).stroke(traco(1.8))
   } else if (materia === 'elementos') {
     f.moveTo(-15, -92).lineTo(-7, -99).lineTo(-6, -90).closePath().fill('#ffb347').stroke(traco(1.6)).circle(-9, -93, 2.2).fill('#ff5a2c')
-  } else {
+  } else if (materia === 'alquimia') {
     f.moveTo(-17, -90).quadraticCurveTo(-18, -114, -31, -122).quadraticCurveTo(-24, -128, -14, -124).quadraticCurveTo(16, -122, 21, -92).closePath().fill(grad('#46a07c', '#1d5a49')).stroke(traco())
     f.moveTo(-14, -110).lineTo(-8, -114).lineTo(-5, -107).lineTo(-11, -103).closePath().fill('#c99561').stroke(traco(1.4)).moveTo(-12, -112).lineTo(-7, -105).stroke({ width: 1.3, color: TINTA })
     f.moveTo(-17, -95).quadraticCurveTo(3, -102, 21, -95).lineTo(22, -89).quadraticCurveTo(3, -96, -18, -88).closePath().fill('#6b432b').stroke(traco(1.8))
@@ -208,6 +227,17 @@ export function desenharAluno(materia: Materia, id: string, nome: string, mestre
     if (materia === 'elementos') {
       b.moveTo(9, -34).quadraticCurveTo(0, -48, 9, -58).moveTo(25, -34).quadraticCurveTo(34, -48, 25, -58).stroke({ width: 8, color: TINTA, cap: 'round' }).moveTo(9, -34).quadraticCurveTo(0, -48, 9, -58).moveTo(25, -34).quadraticCurveTo(34, -48, 25, -58).stroke({ width: 4.4, color: '#ffd76a', cap: 'round' })
       b.moveTo(17, -66).lineTo(26, -50).lineTo(17, -34).lineTo(8, -50).closePath().fill(grad('#ffe08a', '#ff4d2c')).stroke(traco(2.2)).moveTo(17, -66).lineTo(17, -34).lineTo(8, -50).closePath().fill({ color: '#ffffff', alpha: 0.28 })
+      ponta = { x: 26, y: -102 }
+    } else if (materia === 'invocacao') {
+      // cajado com sino e fitas coloridas
+      b.moveTo(17, -34).quadraticCurveTo(17, -62, 32, -60).stroke({ width: 9, color: TINTA, cap: 'round' }).moveTo(17, -34).quadraticCurveTo(17, -62, 32, -60).stroke({ width: 4.5, color: '#8a5a38', cap: 'round' })
+      for (const [x, y, c] of [[-4, 4, '#e0453a'], [0, 14, '#2f7be0'], [4, 9, '#ffd76a'], [-8, 16, '#4fae3a']] as const) b.moveTo(18, -34).quadraticCurveTo(26 + x, -26, 27 + x, -20 + y).stroke({ width: 3.2, color: c, cap: 'round' })
+      b.moveTo(24, -42).quadraticCurveTo(26, -58, 32, -58).quadraticCurveTo(38, -58, 40, -42).lineTo(43, -38).lineTo(21, -38).closePath().fill(grad('#fff0b0', '#d9932a')).stroke(traco(2.2)).circle(32, -36, 3.4).fill('#a8641c').stroke(traco(1.6))
+      ponta = { x: 41, y: -98 }
+    } else if (materia === 'ilusao') {
+      // espelho de mão com moldura de lua
+      b.circle(17, -50, 17).fill(grad('#fff0b0', '#d9932a')).stroke(traco(2.4)).circle(17, -50, 12).fill(grad('#f4eaff', '#7a55c8')).stroke(traco(1.8))
+      b.moveTo(10, -46).lineTo(20, -58).moveTo(15, -43).lineTo(24, -54).stroke({ width: 2.6, color: '#ffffff', alpha: 0.85, cap: 'round' }).circle(17, -69, 3.4).fill('#e0453a').stroke(traco(1.5))
       ponta = { x: 26, y: -102 }
     } else {
       b.moveTo(7, -30).quadraticCurveTo(17, -24, 27, -30).stroke({ width: 7, color: TINTA, cap: 'round' }).moveTo(7, -30).quadraticCurveTo(17, -24, 27, -30).stroke({ width: 3.6, color: '#d9a94c', cap: 'round' })
@@ -533,6 +563,35 @@ function desenharEco(materia: Materia): Figura {
       corpo.ellipse(-8, y - 114, 5, 7).ellipse(7, y - 114, 5, 7).fill(cor).ellipse(-8, y - 114, 2.4, 4).ellipse(7, y - 114, 2.4, 4).fill('#ffffff')
       corpo.moveTo(-18, y - 82).quadraticCurveTo(0, y - 70, 18, y - 82).moveTo(-22, y - 40).quadraticCurveTo(-24, y - 20, -22, y - 12).moveTo(20, y - 40).quadraticCurveTo(24, y - 22, 22, y - 12).stroke({ width: 2.4, color: cor, alpha: 0.6, cap: 'round' })
       corpo.circle(0, y - 56, 11).fill(cor).stroke({ width: 3, color: '#ffffff', alpha: 0.7 }).circle(-3, y - 59, 3.6).fill('#ffffff')
+    },
+  })
+}
+
+/** Raposinha encantada, no elemento da primeira runa; flutua e olha para a direita. */
+export function desenharCriatura(elemento: Elemento): Figura {
+  const [claro, escuro] = ({ fogo: ['#ffb35c', '#d9421f'], agua: ['#8fd8ff', '#2766c0'], vento: ['#dcfff2', '#58b79a'], vida: ['#d3ff9a', '#4c9a35'], sombra: ['#c9a6ff', '#4a2a86'], neutro: ['#fff6d8', '#c9a35a'] } as const)[elemento]
+  const cor = COR_ELEMENTO[elemento]
+  const voo = new Container()
+  const cauda = new Graphics()
+  const g = new Graphics()
+  g.moveTo(-14, -8).quadraticCurveTo(-18, -26, 0, -28).quadraticCurveTo(16, -28, 18, -14).quadraticCurveTo(18, -4, 10, -3).lineTo(8, 5).lineTo(3, -2).lineTo(-5, -2).lineTo(-7, 6).lineTo(-12, -2).closePath().fill(grad(claro, escuro)).stroke(traco(2.4))
+  g.moveTo(-2, -4).quadraticCurveTo(8, -2, 13, -10).quadraticCurveTo(6, -14, -1, -10).closePath().fill({ color: '#ffffff', alpha: 0.6 })
+  const cab = new Graphics({ position: { x: 14, y: -26 } })
+  for (const [x, k] of [[-8, 0.92], [5, 1]] as const) cab.moveTo(x - 6 * k, -9).lineTo(x - 3 * k, -31 * k).lineTo(x + 8 * k, -11).closePath().fill(grad(claro, escuro)).stroke(traco(2.2)).moveTo(x - 2 * k, -12).lineTo(x - 1 * k, -23 * k).lineTo(x + 4 * k, -12).closePath().fill(escuro)
+  cab.moveTo(-15, -4).quadraticCurveTo(-13, -17, 2, -17).quadraticCurveTo(13, -16, 24, -1).quadraticCurveTo(24, 4, 18, 4).quadraticCurveTo(0, 12, -11, 6).closePath().fill(grad(claro, escuro)).stroke(traco(2.4))
+  cab.moveTo(4, 7).quadraticCurveTo(14, 6, 22, 1).quadraticCurveTo(12, -2, 2, 2).closePath().fill('#ffffff').circle(23, -0.5, 2.6).fill(TINTA)
+  cab.ellipse(5, -5, 3.6, 4.6).fill('#ffffff').stroke(traco(1.4)).ellipse(6, -4.6, 1.9, 3.4).fill(TINTA).circle(7, -6.4, 1.1).fill('#ffffff')
+  cab.moveTo(-9, -8).quadraticCurveTo(-5, -3, -9, 2).stroke({ width: 2, color: '#ffffff', alpha: 0.7, cap: 'round' })
+  voo.addChild(cauda, g, cab)
+  return montar([sombra(18), voo], 1, 66, 24, { x: 38, y: -48 }, {
+    quadro: (t) => {
+      voo.y = -18 + Math.sin(t * 3) * 3
+      cab.rotation = Math.sin(t * 2.2) * 0.07
+      cauda.clear()
+      for (const [k, c] of [[1.12, TINTA], [1, escuro], [0.66, cor], [0.36, '#ffffff']] as const) {
+        const v = Math.sin(t * 5) * 6
+        cauda.moveTo(-10, -10).bezierCurveTo(-30 * k, -4, -42 * k, -22 + v, -34 * k, -46 * k + v).bezierCurveTo(-30 * k, -34 + v, -20, -30, -8, -20).closePath().fill(c)
+      }
     },
   })
 }

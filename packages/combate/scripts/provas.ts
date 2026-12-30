@@ -1,7 +1,7 @@
 /** Mede a chance de passar na Prova de Mestre, com itens de cada faixa de andar. */
 import { batalhaDaProva, criarAluno, criarSorte, gerarItem, MATERIAS, type Aluno, type EspacosDeRuna } from '../src/index.ts'
 
-const RUNAS: Record<string, EspacosDeRuna> = { runas: ['agua', 'agua', null], elementos: ['fogo', 'vento', null], alquimia: ['agua', 'vida', null] }
+const RUNAS: Record<string, EspacosDeRuna> = { runas: ['agua', 'agua', null], elementos: ['fogo', 'vento', null], alquimia: ['agua', 'vida', null], invocacao: ['sombra', 'vento', null], ilusao: ['vento', 'sombra', null] }
 for (const m of MATERIAS) {
   const linha = [0, 5, 9].map((andar) => {
     let ok = 0

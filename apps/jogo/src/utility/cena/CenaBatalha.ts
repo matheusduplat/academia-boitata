@@ -1,7 +1,7 @@
 import type { Evento, Lutador, ResultadoBatalha } from '@boitata/combate'
 import { Application, Container, Graphics, Sprite, Text } from 'pixi.js'
 import { COR_ELEMENTO, COR_MATERIA } from '@/utility/enumsAndObject/visual'
-import { criarCorredor, desenharAluno, desenharInimigo, desenharParede, desenharPiso, desenharTocha, quantosArcos, ritmoDoChao, type Figura } from './desenhos'
+import { criarCorredor, desenharAluno, desenharCriatura, desenharInimigo, desenharParede, desenharPiso, desenharTocha, quantosArcos, ritmoDoChao, type Figura } from './desenhos'
 import { brilho, Efeitos, vinheta } from './efeitos'
 
 interface Ator {
@@ -204,9 +204,9 @@ export class CenaBatalha {
     this.tremor = 0
     this.atores.clear()
     lutadores.forEach((dados, i) => {
-      const desenho = dados.materia ? desenharAluno(dados.materia, dados.id, dados.nome, !!dados.mestre) : desenharInimigo(dados.especie!)
+      const desenho = dados.materia ? desenharAluno(dados.materia, dados.id, dados.nome, !!dados.mestre) : dados.dono ? desenharCriatura(dados.elemento ?? 'neutro') : desenharInimigo(dados.especie!)
       const { raiz: figura, altura } = desenho
-      const luz = dados.materia ? brilho(COR_MATERIA[dados.materia], 74, 0.6) : dados.especie === 'vela' ? brilho('#ff9a4c', 150, 0.6) : dados.especie === 'boitata' ? brilho('#ff7a2e', 420, 0.34) : null
+      const luz = dados.dono ? brilho(COR_ELEMENTO[dados.elemento ?? 'neutro'], 120, 0.5) : dados.materia ? brilho(COR_MATERIA[dados.materia], 74, 0.6) : dados.especie === 'vela' ? brilho('#ff9a4c', 150, 0.6) : dados.especie === 'boitata' ? brilho('#ff7a2e', 420, 0.34) : null
       if (luz) {
         luz.position.set(desenho.ponta.x, desenho.ponta.y)
         figura.addChild(luz)
@@ -218,7 +218,7 @@ export class CenaBatalha {
       const nome = new Text({ text: dados.nome, style: { fontFamily: 'Figtree Variable, sans-serif', fontSize: 13, fontWeight: '700', fill: '#eef6f1', stroke: { color: '#0a1218', width: 4, join: 'round' } }, resolution: 2 })
       nome.anchor.set(0.5, 0)
       // Os inimigos comuns ficam juntos demais para ter nome; a prévia do andar já os apresenta.
-      nome.visible = dados.lado === 'grupo' || altura > 145
+      nome.visible = dados.lado === 'grupo' ? !dados.dono : altura > 145
       this.textos.addChild(nome)
       raiz.addChild(figura, bolha, barra)
       this.camadaAtores.addChild(raiz)
@@ -300,7 +300,8 @@ export class CenaBatalha {
    */
   private posicionar() {
     const L = this.largura
-    const grupo = [...this.atores.values()].filter((a) => a.dados.lado === 'grupo')
+    const criaturas = [...this.atores.values()].filter((a) => a.dados.dono)
+    const grupo = [...this.atores.values()].filter((a) => a.dados.lado === 'grupo' && !a.dados.dono)
       .sort((a, b) => Number(b.vida > 0) - Number(a.vida > 0) || Number(b.dados.materia === 'runas') - Number(a.dados.materia === 'runas'))
     const frente = L / 2 - 34
     const atras = frente - Math.min(172, L * 0.17)
@@ -308,6 +309,12 @@ export class CenaBatalha {
     grupo.forEach((a, i) => {
       a.x = i === 0 ? frente : atras - passo * (i - 1)
       a.y = this.chao + (i === 0 ? 86 : i % 2 ? 76 : 98)
+      a.raiz.zIndex = a.y
+    })
+    // As criaturas ficam entre a frente e a retaguarda.
+    criaturas.forEach((a, i) => {
+      a.x = (frente + atras) / 2 + (i ? -8 : 6)
+      a.y = this.chao + (i ? 70 : 104)
       a.raiz.zIndex = a.y
     })
     const ultimo = grupo[grupo.length - 1]
@@ -323,7 +330,7 @@ export class CenaBatalha {
   /** Os inimigos vivos se juntam diante do aluno que estiver mais à frente. */
   private lugaresDosInimigos(): Map<Ator, number> {
     const vivos = [...this.atores.values()].filter((a) => a.vida > 0)
-    const alunos = vivos.filter((a) => a.dados.lado === 'grupo')
+    const alunos = vivos.filter((a) => a.dados.lado === 'grupo' && !a.dados.dono)
     const inimigos = vivos.filter((a) => a.dados.lado === 'inimigos')
     const lugares = new Map<Ator, number>()
     if (!inimigos.length) return lugares
@@ -406,8 +413,9 @@ export class CenaBatalha {
 
   private derrubar(a: Ator, jaCaido = false) {
     const s = a.dados.lado === 'grupo' ? -1 : 1
+    const some = a.dados.lado === 'inimigos' || !!a.dados.dono
     const passo = (p: number) => {
-      if (a.dados.lado === 'grupo') {
+      if (!some) {
         a.figura.rotation = s * p * 1.45
         a.figura.alpha = 1 - p * 0.45
       } else {
@@ -419,9 +427,9 @@ export class CenaBatalha {
     a.escudo = 0
     this.desenharBarra(a)
     if (a.luz) a.luz.visible = false
-    if (!jaCaido && a.dados.lado === 'inimigos') this.efeitos.fumaca(a.x, a.y - a.altura * 0.4, Math.min(80, a.altura * 0.6))
+    if (!jaCaido && some) this.efeitos.fumaca(a.x, a.y - a.altura * 0.4, Math.min(80, a.altura * 0.6))
     if (jaCaido) passo(1)
-    else this.animar(0.5, passo, () => { if (a.dados.lado === 'inimigos') a.raiz.visible = a.nome.visible = false })
+    else this.animar(0.5, passo, () => { if (some && a.vida <= 0) a.raiz.visible = a.nome.visible = false })
   }
 
   /** Ataque comum, sem sair do lugar: golpe em quem está colado, disparo em quem está longe. */
@@ -429,7 +437,7 @@ export class CenaBatalha {
     const s = a.dados.lado === 'grupo' ? 1 : -1
     const { braco, raio } = a.desenho
     const perto = Math.abs(alvo.x - a.x) < raio + alvo.desenho.raio + 46
-    if (!perto) this.efeitos.projetil(this.saida(a), this.centro(alvo), a.dados.especie === 'vela' ? 'fogo' : 'neutro', VIAGEM)
+    if (!perto) this.efeitos.projetil(this.saida(a), this.centro(alvo), a.dados.elemento ?? (a.dados.especie === 'vela' ? 'fogo' : 'neutro'), VIAGEM)
     const impulso = perto ? (a.altura > 170 ? 26 : 16) : 5
     // Recua um pouco, golpeia no instante do impacto e se recompõe.
     this.animar(0.62, (p) => {
@@ -516,6 +524,26 @@ export class CenaBatalha {
         this.flutuar(a, 'Descontrole!', COR_ELEMENTO.sombra, 19)
         this.efeitos.impacto(a.x, a.y - a.altura / 2, 'sombra', true, 1)
         this.tremer(4)
+        break
+      }
+      case 'esquiva': {
+        const a = ator(ev.alvo)
+        this.flutuar(a, 'Miragem!', COR_MATERIA.ilusao, 17)
+        const c = this.centro(a)
+        this.efeitos.anel(c.x, c.y, COR_MATERIA.ilusao, 44)
+        this.animar(0.4, (p) => { a.figura.alpha = 1 - Math.sin(p * Math.PI) * 0.65 }, () => { if (a.vida > 0) a.figura.alpha = 1 })
+        break
+      }
+      case 'invocar': {
+        const a = ator(ev.alvo)
+        a.vida = ev.vida
+        a.raiz.visible = true
+        a.figura.alpha = 1
+        if (a.luz) a.luz.visible = true
+        this.desenharBarra(a)
+        this.efeitos.circulo(a.x, a.y, a.dados.elemento ?? 'neutro')
+        this.efeitos.fumaca(a.x, a.y - 26, 34)
+        this.animar(0.35, (p) => a.figura.scale.set(0.3 + 0.7 * p))
         break
       }
       case 'queda':

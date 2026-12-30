@@ -2,10 +2,14 @@ import type { Sorte } from './sorte.ts'
 import type { Aluno, Atributo, Atributos, EspacosDeRuna, Materia, Traco } from './tipos.ts'
 
 export const NIVEL_MAXIMO = 10
-export const MATERIAS: readonly Materia[] = ['runas', 'elementos', 'alquimia']
+export const MATERIAS: readonly Materia[] = ['runas', 'elementos', 'alquimia', 'invocacao', 'ilusao']
+/** Matérias dos três primeiros alunos. */
+export const MATERIAS_INICIAIS: readonly Materia[] = ['runas', 'elementos', 'alquimia']
+/** Andar que precisa ser vencido para matricular em cada matéria nova. */
+export const ANDAR_DA_MATERIA: Partial<Record<Materia, number>> = { invocacao: 5, ilusao: 8 }
 export const ATRIBUTOS: readonly Atributo[] = ['vida', 'poder', 'defesa', 'velocidade', 'critico', 'controle']
 
-export const NOME_MATERIA: Record<Materia, string> = { runas: 'Runas', elementos: 'Elementos', alquimia: 'Alquimia' }
+export const NOME_MATERIA: Record<Materia, string> = { runas: 'Runas', elementos: 'Elementos', alquimia: 'Alquimia', invocacao: 'Invocação', ilusao: 'Ilusão' }
 export const NOME_ATRIBUTO: Record<Atributo, string> = {
   vida: 'Vida', poder: 'Poder mágico', defesa: 'Defesa', velocidade: 'Velocidade', critico: 'Crítico', controle: 'Controle',
 }
@@ -14,11 +18,15 @@ const BASE: Record<Materia, Atributos> = {
   runas: { vida: 130, poder: 13, defesa: 14, velocidade: 85, critico: 5, controle: 18 },
   elementos: { vida: 80, poder: 22, defesa: 6, velocidade: 100, critico: 14, controle: 12 },
   alquimia: { vida: 100, poder: 17, defesa: 8, velocidade: 95, critico: 4, controle: 24 },
+  invocacao: { vida: 90, poder: 19, defesa: 6, velocidade: 92, critico: 8, controle: 20 },
+  ilusao: { vida: 84, poder: 18, defesa: 7, velocidade: 116, critico: 15, controle: 15 },
 }
 const POR_NIVEL: Record<Materia, Atributos> = {
   runas: { vida: 16, poder: 1.7, defesa: 1.7, velocidade: 0.6, critico: 0.1, controle: 1 },
   elementos: { vida: 9, poder: 3, defesa: 0.7, velocidade: 1, critico: 0.5, controle: 0.7 },
   alquimia: { vida: 12, poder: 2.2, defesa: 0.9, velocidade: 0.8, critico: 0.1, controle: 1.4 },
+  invocacao: { vida: 10, poder: 2.6, defesa: 0.7, velocidade: 0.8, critico: 0.2, controle: 1.3 },
+  ilusao: { vida: 9.5, poder: 2.4, defesa: 0.8, velocidade: 1.3, critico: 0.6, controle: 0.9 },
 }
 
 export const TRACOS: Record<Traco, { nome: string; descricao: string }> = {
@@ -34,12 +42,16 @@ export const AFINIDADE: Record<Materia, { dano: number; cura: number; escudo: nu
   runas: { dano: 0.6, cura: 0.7, escudo: 1.7 },
   elementos: { dano: 1.3, cura: 0.6, escudo: 0.6 },
   alquimia: { dano: 0.6, cura: 1.6, escudo: 0.9 },
+  invocacao: { dano: 0.8, cura: 0.8, escudo: 0.8 },
+  ilusao: { dano: 0.95, cura: 0.6, escudo: 0.6 },
 }
 
 export const AURAS: Record<Materia, { nome: string; descricao: string }> = {
   runas: { nome: 'Aura de Runas', descricao: 'Todos começam a luta com escudo de 12% da vida.' },
   elementos: { nome: 'Aura de Elementos', descricao: 'Ataques do grupo têm 25% de chance de queimar.' },
   alquimia: { nome: 'Aura de Alquimia', descricao: 'O grupo recupera mais 8% da vida entre os andares.' },
+  invocacao: { nome: 'Aura de Invocação', descricao: 'Um espírito antigo luta ao lado do grupo.' },
+  ilusao: { nome: 'Aura de Ilusão', descricao: 'Os inimigos erram mais 10% dos golpes, e o grupo acha 20% mais loot.' },
 }
 
 const NOMES = [

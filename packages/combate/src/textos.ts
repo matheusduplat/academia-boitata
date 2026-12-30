@@ -52,6 +52,8 @@ export const SOBRE_MATERIA: Record<Materia, string> = {
   runas: 'Fica na frente, atrai a maior parte dos golpes e rende mais com escudos.',
   elementos: 'Rende mais com feitiços de dano, mas aguenta pouco.',
   alquimia: 'Rende mais com feitiços de cura e resiste bem à corrupção.',
+  invocacao: 'Chama uma criatura que luta junto. A primeira runa decide o elemento dela. Se cair, ela volta depois de algumas ações.',
+  ilusao: 'Enquanto está de pé, os inimigos erram 20% dos golpes, e o grupo acha 25% mais loot.',
 }
 
 export const SOBRE_INIMIGO: Record<EspecieInimigo, string> = {
@@ -63,5 +65,7 @@ export const SOBRE_INIMIGO: Record<EspecieInimigo, string> = {
   boitata: 'A cada 3 ações, queima o grupo todo. Fica mais forte com menos da metade da vida.',
   'eco-runas': 'Bate forte. Vence quem aguentar mais.',
   'eco-elementos': 'Tem muita vida. Vence quem causar dano mais rápido.',
+  'eco-invocacao': 'Aguenta muito. Vence quem tiver uma boa criatura.',
+  'eco-ilusao': 'Rápido e forte. Vence quem desviar e bater mais.',
   'eco-alquimia': 'Desgasta aos poucos. Vence quem se curar melhor.',
 }
