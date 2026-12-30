@@ -2,7 +2,8 @@ import type { Evento, Lutador, ResultadoBatalha } from '@boitata/combate'
 import { Application, Container, Graphics, Sprite, Text } from 'pixi.js'
 import { COR_ELEMENTO, COR_MATERIA } from '@/utility/enumsAndObject/visual'
 import { criarCorredor, desenharAluno, desenharCriatura, desenharInimigo, desenharParede, desenharPiso, desenharTocha, quantosArcos, ritmoDoChao, type Figura } from './desenhos'
-import { brilho, Efeitos, vinheta } from './efeitos'
+import { brilho, brilhoEm, Efeitos, vinheta } from './efeitos'
+import { desenharCasario, desenharCeu, desenharHorizonte, desenharPoste } from './ladeira'
 
 interface Ator {
   dados: Lutador
@@ -48,8 +49,11 @@ export class CenaBatalha {
   private tremor = 0
   /** Distância já percorrida no porão. */
   private percurso = 0
+  /** Índice da Ruína em cena. */
+  private lugar = 0
   private trechos: { parede: Container; luzes: Container; corredores: { x: number; olhar: (lado: number) => void }[] }[] = []
   private piso = new Graphics()
+  private longe: Graphics[] = []
   /** Quem caiu e já ficou para trás nesta expedição. */
   private deixados = new Set<string>()
   private poeira: { s: Sprite; x: number; y: number; v: number }[] = []
@@ -100,13 +104,20 @@ export class CenaBatalha {
     this.poeira = []
     const { largura: L, altura: A, chao } = this
     const arcos = quantosArcos(L)
-    const desenho = desenharParede(L, chao)
+    const ladeira = this.lugar === 1
+    const desenho = ladeira ? desenharCasario(L, chao) : desenharParede(L, chao)
+    this.longe = []
+    if (ladeira) {
+      const horizonte = desenharHorizonte(L, chao)
+      this.longe = [horizonte, new Graphics(horizonte.context)]
+      this.mundo.addChild(desenharCeu(L, chao), brilhoEm('#ffe9c0', 380, 0.5, L * 0.78, 44), ...this.longe)
+    }
     // Dois trechos iguais lado a lado cobrem a tela em qualquer ponto do percurso.
     this.trechos = [0, 1].map((n) => {
       const parede = new Container()
       const luzes = new Container()
       parede.addChild(n ? new Graphics(desenho.context) : desenho)
-      const corredores = Array.from({ length: arcos }, (_, i) => {
+      const corredores = Array.from({ length: ladeira ? 0 : arcos }, (_, i) => {
         const x = (L * (i + 0.5)) / arcos
         const { corredor, olhar } = criarCorredor(L, chao, i % 2 === 1)
         corredor.x = x
@@ -118,11 +129,11 @@ export class CenaBatalha {
       })
       for (let i = 0; i < arcos; i++) {
         const x = (L * i) / arcos
-        const { tocha, quadro } = desenharTocha()
-        tocha.position.set(x, 122)
-        const halo = brilho('#ff9a4c', 330, 0.5)
-        halo.position.set(x, 104)
-        const noChao = brilho('#ff9a4c', 260, 0.34)
+        const { tocha, quadro } = ladeira ? desenharPoste(chao) : desenharTocha()
+        tocha.position.set(x, ladeira ? 0 : 122)
+        const halo = brilho(ladeira ? '#ffcf7a' : '#ff9a4c', ladeira ? 250 : 330, 0.5)
+        halo.position.set(x, ladeira ? chao - 128 : 104)
+        const noChao = brilho(ladeira ? '#ffcf7a' : '#ff9a4c', 260, 0.34)
         noChao.position.set(x, chao + 34)
         noChao.height = 90
         this.tochas.push({ quadro, halo })
@@ -144,6 +155,14 @@ export class CenaBatalha {
     this.rolar(0)
   }
 
+  /** Troca o cenário quando o grupo muda de Ruína. */
+  definirLugar(indice: number) {
+    if (indice === this.lugar) return
+    this.lugar = indice
+    this.montarCenario()
+    this.posicionar()
+  }
+
   /** Avança o cenário; a parede anda junto e o chão, mais perto, corre mais. */
   private rolar(dx: number) {
     this.percurso += dx
@@ -153,7 +172,10 @@ export class CenaBatalha {
       parede.x = luzes.x = n * L - base
       for (const c of corredores) c.olhar(((parede.x + c.x) / L) * 2 - 1)
     })
-    desenharPiso(this.piso, L, this.altura, this.chao, this.percurso)
+    // O horizonte quase não se mexe.
+    const longe = (this.percurso * 0.22) % L
+    this.longe.forEach((g, n) => { g.x = n * L - longe })
+    desenharPiso(this.piso, L, this.altura, this.chao, this.percurso, this.lugar)
   }
 
   /** O grupo caminha, o porão passa e os inimigos surgem à frente. */
@@ -206,7 +228,7 @@ export class CenaBatalha {
     lutadores.forEach((dados, i) => {
       const desenho = dados.materia ? desenharAluno(dados.materia, dados.id, dados.nome, !!dados.mestre) : dados.dono ? desenharCriatura(dados.elemento ?? 'neutro') : desenharInimigo(dados.especie!)
       const { raiz: figura, altura } = desenho
-      const luz = dados.dono ? brilho(COR_ELEMENTO[dados.elemento ?? 'neutro'], 120, 0.5) : dados.materia ? brilho(COR_MATERIA[dados.materia], 74, 0.6) : dados.especie === 'vela' ? brilho('#ff9a4c', 150, 0.6) : dados.especie === 'boitata' ? brilho('#ff7a2e', 420, 0.34) : null
+      const luz = dados.dono ? brilho(COR_ELEMENTO[dados.elemento ?? 'neutro'], 120, 0.5) : dados.materia ? brilho(COR_MATERIA[dados.materia], 74, 0.6) : dados.especie === 'vela' || dados.especie === 'lampiao' ? brilho('#ff9a4c', 150, 0.6) : dados.especie === 'mula' ? brilho('#ff7a2e', 320, 0.5) : dados.especie === 'bonde' ? brilho('#9fe8ff', 300, 0.35) : dados.especie === 'boitata' ? brilho('#ff7a2e', 420, 0.34) : null
       if (luz) {
         luz.position.set(desenho.ponta.x, desenho.ponta.y)
         figura.addChild(luz)
@@ -437,7 +459,7 @@ export class CenaBatalha {
     const s = a.dados.lado === 'grupo' ? 1 : -1
     const { braco, raio } = a.desenho
     const perto = Math.abs(alvo.x - a.x) < raio + alvo.desenho.raio + 46
-    if (!perto) this.efeitos.projetil(this.saida(a), this.centro(alvo), a.dados.elemento ?? (a.dados.especie === 'vela' ? 'fogo' : 'neutro'), VIAGEM)
+    if (!perto) this.efeitos.projetil(this.saida(a), this.centro(alvo), a.dados.elemento ?? (a.dados.especie === 'vela' || a.dados.especie === 'lampiao' ? 'fogo' : 'neutro'), VIAGEM)
     const impulso = perto ? (a.altura > 170 ? 26 : 16) : 5
     // Recua um pouco, golpeia no instante do impacto e se recompõe.
     this.animar(0.62, (p) => {

@@ -1,4 +1,4 @@
-import { concluirBatalha, concluirProva, iniciarExpedicao, iniciarProva, seguir } from '@boitata/combate'
+import { concluirBatalha, concluirProva, HEROIS, iniciarExpedicao, iniciarProva, seguir } from '@boitata/combate'
 import { useCallback, useEffect } from 'react'
 import { toast } from 'sonner'
 import { useJogo } from './useJogo'
@@ -16,8 +16,12 @@ export function useExpedicao() {
       const passou = useJogo.getState().jogo.alunos.find((a) => a.id === id)?.mestre
       if (passou) toast.success(`${nome} passou na prova e agora é Mestre!`)
       else toast(`${nome} não passou desta vez. Equipamentos melhores ajudam.`)
-    } else aplicar(concluirBatalha)
-  }, [aplicar])
+    } else {
+      aplicar(concluirBatalha)
+      const chegou = useJogo.getState().jogo.ultima?.heroi
+      if (chegou) toast(`${HEROIS[chegou].nome} entrou para a academia!`, { description: HEROIS[chegou].historia, duration: 12_000, action: { label: 'Conhecer', onClick: () => definir({ aba: 'alunos', alunoAberto: `heroi-${chegou}` }) } })
+    }
+  }, [aplicar, definir])
 
   useEffect(() => {
     if (prova || expedicao?.fase === 'lutando') return

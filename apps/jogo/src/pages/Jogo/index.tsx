@@ -1,4 +1,4 @@
-import { RUINA } from '@boitata/combate'
+import { localDo } from '@boitata/combate'
 import { Coins } from 'lucide-react'
 import {
   AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -57,7 +57,7 @@ export default function Jogo() {
           <AlertDialogHeader>
             <AlertDialogTitle>O grupo treinou sem você</AlertDialogTitle>
             <AlertDialogDescription>
-              {ganhoOffline && `Em ${duracao(ganhoOffline.segundos)}, repetiu o andar ${ganhoOffline.andar} de ${RUINA.nome} e trouxe ${numero(ganhoOffline.ouro)} de ouro e ${numero(ganhoOffline.xp)} de experiência para cada aluno.`}
+              {ganhoOffline && `Em ${duracao(ganhoOffline.segundos)}, repetiu o andar ${localDo(ganhoOffline.andar).andar} de ${localDo(ganhoOffline.andar).ruina.nome} e trouxe ${numero(ganhoOffline.ouro)} de ouro e ${numero(ganhoOffline.xp)} de experiência para cada aluno.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

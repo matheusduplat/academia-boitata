@@ -1,4 +1,4 @@
-import { batalhaDaExpedicao, batalhaDaProva, grupoAtual, NOME_RUNA, RUINA, vidaMaximaDe, type Lutador } from '@boitata/combate'
+import { ANDARES_POR_RUINA, batalhaDaExpedicao, batalhaDaProva, grupoAtual, localDo, NOME_RUNA, vidaMaximaDe, type Lutador } from '@boitata/combate'
 import { Application } from 'pixi.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
@@ -56,12 +56,15 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
     }
   }, [])
 
+  const local = localDo(expedicao?.andar ?? jogo.parada)
+  useEffect(() => cena?.definirLugar(local.indice), [cena, local.indice])
+
   // Uma luta é identificada pela semente e pelo andar: só recalcula quando começa outra.
   const chave = prova ? `prova-${prova.semente}` : expedicao ? `${expedicao.semente}-${expedicao.andar}` : null
   const batalha = useMemo(() => (prova ? batalhaDaProva(prova) : expedicao?.fase === 'lutando' ? batalhaDaExpedicao(expedicao) : null), [chave, lutando])
 
   useEffect(() => {
-    if (cena && batalha) cena.tocar(batalha, aoTerminar, prova ? 'Prova de Mestre' : expedicao?.andar === RUINA.andares ? 'Boitatá' : `Andar ${expedicao?.andar}`, !prova)
+    if (cena && batalha) cena.tocar(batalha, aoTerminar, prova ? 'Prova de Mestre' : local.chefe ? local.ruina.chefe : `Andar ${local.andar}`, !prova)
   }, [cena, batalha, aoTerminar])
 
   // Mostra na cena o que a luta rendeu; ao abrir o jogo, o resultado antigo não reaparece.
@@ -87,13 +90,13 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
 
   return (
     <section className="moldura relative overflow-hidden" aria-label="Batalha">
-      <div ref={alvo} className={cn('relative w-full', aba === 'batalha' ? 'h-[222px] sm:h-[360px]' : 'h-[180px] sm:h-[250px]')} role="img" aria-label={lutando ? 'Seu grupo está lutando' : 'Seu grupo está parado no porão'}>
+      <div ref={alvo} className={cn('relative w-full', aba === 'batalha' ? 'h-[222px] sm:h-[360px]' : 'h-[180px] sm:h-[250px]')} role="img" aria-label={lutando ? 'Seu grupo está lutando' : 'Seu grupo está parado'}>
         {erro && <p className="absolute inset-0 grid place-items-center p-6 text-center">Não foi possível abrir a cena de batalha. Ative a aceleração gráfica do navegador e recarregue a página.</p>}
       </div>
       <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2 sm:inset-x-3 sm:top-3">
         <div className="rounded-lg bg-[#0a1d22e0] px-3 py-1.5">
           <h2 className="text-sm font-bold sm:text-base">
-            {prova ? `Prova de ${prova.aluno.nome}` : expedicao ? `Andar ${expedicao.andar} de ${RUINA.andares}` : `${RUINA.nome}, andar ${jogo.parada}`}
+            {prova ? `Prova de ${prova.aluno.nome}` : `${local.ruina.nome}, ${local.andar} de ${ANDARES_POR_RUINA}`}
           </h2>
           {expedicao && (
             <div className="mt-1 flex items-center gap-2 text-xs">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  comprarRuna, seguir, xpDoAndar, construir, corrupcaoAoChegar, custoConstrucao, custoRuna, melhorarEquipado, precoDe, batalhaDaExpedicao, concluirBatalha, criarAluno, criarSorte, encaixarRuna, equipar, equiparMelhores, FEITICOS, feiticoDasRunas, gerarItem,
-  iniciarExpedicao, melhoriasNaMochila, metaAtual, novoJogo, poderDeCombate, receberMeta, receberOffline, recrutar, RUINA, RUNAS, simularBatalha, vender,
+  comprarRuna, custoRecrutar, seguir, xpDoAndar, construir, corrupcaoAoChegar, custoConstrucao, custoRuna, melhorarEquipado, precoDe, batalhaDaExpedicao, concluirBatalha, criarAluno, criarSorte, encaixarRuna, equipar, equiparMelhores, FEITICOS, feiticoDasRunas, gerarItem,
+  iniciarExpedicao, melhoriasNaMochila, metaAtual, novoJogo, poderDeCombate, receberMeta, receberOffline, recrutar, ANDARES, HEROIS, localDo, RUNAS, simularBatalha, vender,
   type Aluno, type EspacosDeRuna, type EstadoJogo, type Materia, type Runa,
 } from '../src/index.ts'
 
@@ -29,7 +29,7 @@ describe('feitiços', () => {
 
 describe('batalha', () => {
   const grupo = [aluno('g', 'runas', { runas: ['agua', 'agua', null] }), aluno('el', 'elementos', { runas: ['fogo', 'vento', null] })]
-  const entrada = { grupo, inimigos: RUINA.inimigos[7]!, andar: 8, semente: 42 }
+  const entrada = { grupo, inimigos: localDo(8).inimigos, andar: 8, semente: 42 }
 
   it('é determinística', () => expect(simularBatalha(entrada)).toEqual(simularBatalha(entrada)))
 
@@ -143,7 +143,7 @@ describe('jogo', () => {
         expect(d.expedicao!.fase).toBe('lutando')
         if (r.vitoria) {
           vitorias++
-          expect(d.expedicao!.andar).toBe(Math.min(10, andar + 1))
+          expect(d.expedicao!.andar).toBe(Math.min(ANDARES, andar + 1))
         } else {
           derrotas++
           expect(d.expedicao!.andar).toBe(andar)
@@ -168,6 +168,29 @@ describe('jogo', () => {
     const venceu = seguir(concluirBatalha(iniciarExpedicao({ ...e, parada: 1 })))
     expect(venceu.derrotas).toBe(0)
     expect(venceu.expedicao!.determinacao).toBe(0)
+  })
+
+  it('depois do Boitatá começa a segunda Ruína, com a corrupção zerada', () => {
+    const forte = novoJogo(1, 0)
+    let e: EstadoJogo = { ...forte, maiorAndar: 9, parada: 10, derrotas: 10, alunos: forte.alunos.map((a) => ({ ...a, nivel: 20, runas: ['vento', 'vento', null] })) }
+    e = concluirBatalha(iniciarExpedicao(e))
+    expect(e.ultima!.vitoria).toBe(true)
+    e = seguir(e)
+    expect(e.expedicao).toMatchObject({ andar: 11, corrupcao: 0, vidas: {} })
+    expect(localDo(11)).toMatchObject({ indice: 1, andar: 1 })
+    expect(localDo(20).chefe).toBe(true)
+  })
+
+  it('heróis entram um por vitória, uma vez só, e usam o feitiço próprio', () => {
+    const forte = novoJogo(1, 0)
+    let e: EstadoJogo = { ...forte, maiorAndar: 12, parada: 1, alunos: forte.alunos.map((a) => ({ ...a, nivel: 15 })) }
+    const chegaram: (string | undefined)[] = []
+    for (let k = 0; k < 4; k++) { e = concluirBatalha(iniciarExpedicao(e, 1)); chegaram.push(e.ultima!.heroi) }
+    expect(chegaram).toEqual(['quiteria', 'zuri', undefined, undefined])
+    expect(e.grupo).toHaveLength(4)
+    expect(custoRecrutar(e)).toBe(custoRecrutar(forte))
+    const r = simularBatalha({ grupo: [e.alunos.find((a) => a.heroi === 'quiteria')!], inimigos: ['caixote', 'caixote'], andar: 9, semente: 2 })
+    expect(r.eventos.some((x) => x.tipo === 'acao' && x.nome === HEROIS.quiteria.feitico.nome)).toBe(true)
   })
 
   it('sem nenhum comando, o grupo passa do andar 8', () => {

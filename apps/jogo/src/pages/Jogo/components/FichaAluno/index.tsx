@@ -1,6 +1,6 @@
 import {
-  AFINIDADE, ATRIBUTOS, atributosDe, AURAS, custoMelhoria, encaixarRuna, explicarFeitico, feiticoDasRunas, melhorMateriaPara, MELHORIA_MAXIMA, melhorarEquipado, NIVEL_MAXIMO, NOME_ATRIBUTO, NOME_MATERIA, NOME_RUNA, NOME_TIPO,
-  RUNAS, SOBRE_ATRIBUTO, SOBRE_MATERIA, SOBRE_RUNA, TIPOS_ITEM, TRACOS, xpParaSubir, type Aluno, type EspacosDeRuna, type Runa,
+  ACOES_DO_FEITICO_PROPRIO, AFINIDADE, ATRIBUTOS, atributosDe, AURAS, custoMelhoria, encaixarRuna, explicarFeitico, feiticoDasRunas, HEROIS, melhorMateriaPara, MELHORIA_MAXIMA, melhorarEquipado, NIVEL_DA_PROVA, NIVEL_MAXIMO, NOME_ATRIBUTO, NOME_MATERIA, NOME_RUNA, NOME_TIPO,
+  prontoParaProva, RUNAS, SOBRE_ATRIBUTO, SOBRE_MATERIA, SOBRE_RUNA, TIPOS_ITEM, TRACOS, xpParaSubir, type Aluno, type EspacosDeRuna, type Runa,
 } from '@boitata/combate'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
@@ -18,7 +18,7 @@ export function FichaAluno({ aluno }: { aluno: Aluno }) {
   const [espaco, setEspaco] = useState<0 | 1 | 2 | null>(null)
   const magia = feiticoDasRunas(aluno.runas)
   const at = atributosDe(aluno)
-  const noTeto = aluno.nivel >= NIVEL_MAXIMO
+  const heroi = aluno.heroi && HEROIS[aluno.heroi]
 
   /** O que a runa formaria no espaço escolhido, sem estragar a surpresa do que ainda não foi descoberto. */
   const previsao = (runa: Runa) => {
@@ -45,6 +45,7 @@ export function FichaAluno({ aluno }: { aluno: Aluno }) {
         <Retrato aluno={aluno} className="size-28 shrink-0 rounded-lg" />
         <div className="min-w-0">
         <h3 className="font-heading text-2xl">{aluno.nome}</h3>
+        {heroi && <p className="text-sm font-semibold text-[#ffd98a]"><Ajuda alvo={heroi.titulo} titulo={aluno.nome}>{heroi.historia}</Ajuda></p>}
         <p className="text-sm text-muted-foreground"><Ajuda alvo={NOME_MATERIA[aluno.materia]} titulo={NOME_MATERIA[aluno.materia]} cor={COR_MATERIA[aluno.materia]} className="font-semibold text-foreground">{SOBRE_MATERIA[aluno.materia]}</Ajuda>{' e '}<Ajuda alvo={TRACOS[aluno.traco].nome} titulo={TRACOS[aluno.traco].nome} className="font-semibold text-foreground">{[TRACOS[aluno.traco].descricao, 'Cada aluno nasce com um traço, que não muda.']}</Ajuda></p>
         {aluno.mestre && <p className="mt-1 text-sm text-[#ffe08a]"><Ajuda alvo={AURAS[aluno.materia].nome} titulo={AURAS[aluno.materia].nome}>{[AURAS[aluno.materia].descricao, 'Só vale a aura do Mestre com maior poder no grupo. Se ele cair, passa para o próximo.']}</Ajuda></p>}
         </div>
@@ -70,6 +71,9 @@ export function FichaAluno({ aluno }: { aluno: Aluno }) {
             return <li key={k} className="rounded-md bg-muted px-2 py-1"><Ajuda alvo={nome} titulo={`${nome} ${v > 0 ? '+' : ''}${v}%`}>{`Alunos de ${NOME_MATERIA[aluno.materia]} rendem ${Math.abs(v)}% ${v > 0 ? 'mais' : 'menos'} com feitiços de ${nome.toLowerCase()}.`}</Ajuda> <strong className="tabular-nums" style={{ color: v > 0 ? '#a9f57e' : '#ff9d9d' }}>{v > 0 ? '+' : ''}{v}%</strong></li>
           })}
         </ul>
+        {heroi && (
+          <p className="mt-3 text-sm"><span className="text-muted-foreground">Só de {aluno.nome}: </span><strong style={{ color: COR_ELEMENTO[heroi.feitico.elemento] }}><Ajuda alvo={heroi.feitico.nome} titulo={heroi.feitico.nome} cor={COR_ELEMENTO[heroi.feitico.elemento]}>{[...explicarFeitico(heroi.feitico, aluno), `Sai sozinho a cada ${ACOES_DO_FEITICO_PROPRIO} ações, além do feitiço das runas.`]}</Ajuda></strong></p>
+        )}
         {espaco !== null && (
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Runas guardadas">
             {RUNAS.map((r) => (
@@ -115,15 +119,14 @@ export function FichaAluno({ aluno }: { aluno: Aluno }) {
         })}
       </ul>
 
-      {noTeto ? (
-        !aluno.mestre && (
+      {prontoParaProva(aluno) && (
           <div className="flex flex-col gap-2">
             <Button className="h-11" disabled={!!jogo.prova || provaPendente === aluno.id} onClick={() => definir({ provaPendente: aluno.id })}>{provaPendente === aluno.id ? 'Começa quando a luta acabar' : 'Fazer a Prova de Mestre'}</Button>
           </div>
-        )
-      ) : (
+      )}
+      {aluno.nivel < NIVEL_MAXIMO && (
         <div>
-          <div className="mb-1 flex justify-between text-sm"><Ajuda alvo={`Nível ${aluno.nivel}`} titulo="Nível">{['O aluno sobe de nível lutando, e todos os atributos crescem.', `No nível ${NIVEL_MAXIMO}, pode fazer a Prova de Mestre.`]}</Ajuda><span className="text-muted-foreground tabular-nums">{numero(aluno.xp)} / {numero(xpParaSubir(aluno.nivel))}</span></div>
+          <div className="mb-1 flex justify-between text-sm"><Ajuda alvo={`Nível ${aluno.nivel}`} titulo="Nível">{['O aluno sobe de nível lutando, e todos os atributos crescem.', `No nível ${NIVEL_DA_PROVA}, pode fazer a Prova de Mestre. O máximo é ${NIVEL_MAXIMO}.`]}</Ajuda><span className="text-muted-foreground tabular-nums">{numero(aluno.xp)} / {numero(xpParaSubir(aluno.nivel))}</span></div>
           <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(aluno.xp / xpParaSubir(aluno.nivel)) * 100}%` }} /></div>
         </div>
       )}

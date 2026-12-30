@@ -1,11 +1,11 @@
-import { ESPECIES, feiticoDasRunas, grupoAtual, NOME_RUNA, RUINA, SOBRE_INIMIGO, type Runa } from '@boitata/combate'
+import { ESPECIES, feiticoDasRunas, grupoAtual, localDo, NOME_RUNA, SOBRE_INIMIGO, type Runa } from '@boitata/combate'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
 
 /** Quem espera no andar, com fraquezas, e um aviso quando um feitiço do grupo não serve ali. */
 export function Previa({ andar }: { andar: number }) {
   const { jogo } = useJogo()
-  const inimigos = RUINA.inimigos[Math.min(andar, RUINA.andares) - 1]!
+  const { inimigos, andar: numero } = localDo(andar)
   const especies = [...new Set(inimigos)]
   const inuteis = grupoAtual(jogo).filter((a) => {
     const f = feiticoDasRunas(a.runas)?.feitico
@@ -15,7 +15,7 @@ export function Previa({ andar }: { andar: number }) {
 
   return (
     <div className="rounded-lg bg-muted px-3 py-2.5 text-sm">
-      <h4 className="font-semibold">No andar {Math.min(andar, RUINA.andares)}</h4>
+      <h4 className="font-semibold">No andar {numero}</h4>
       <ul className="mt-1 flex flex-col gap-0.5">
         {especies.map((e) => {
           const { nome: n, imune, fraco } = ESPECIES[e]

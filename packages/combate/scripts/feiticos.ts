@@ -1,5 +1,5 @@
 /** Compara os feitiços: troca o de um aluno e mede quantas lutas o grupo vence e quanta vida sobra. */
-import { CORRUPCAO_POR_ANDAR, criarAluno, criarSorte, FEITICOS, gerarItem, MATERIAS_INICIAIS, NOME_MATERIA, RUINA, simularBatalha, type Aluno, type EspacosDeRuna, type Runa } from '../src/index.ts'
+import { CORRUPCAO_POR_ANDAR, criarAluno, criarSorte, FEITICOS, gerarItem, MATERIAS_INICIAIS, NOME_MATERIA, localDo, simularBatalha, type Aluno, type EspacosDeRuna, type Runa } from '../src/index.ts'
 
 const PADRAO: EspacosDeRuna[] = [['agua', 'agua', null], ['fogo', 'vento', null], ['agua', 'vida', null]]
 /** Nível em que o Boitatá ainda é um desafio para três alunos. */
@@ -14,7 +14,7 @@ const medir = (quem: number, runas: EspacosDeRuna, andar: number, nivel: number)
       for (let k = 0; k < 3; k++) { const it = gerarItem(`${k}`, andar - 2, sorte); a.equipamentos[it.tipo] = it }
       return a
     })
-    const r = simularBatalha({ grupo, inimigos: RUINA.inimigos[andar - 1]!, andar, semente: s, corrupcao: CORRUPCAO_POR_ANDAR * (andar - 1) })
+    const r = simularBatalha({ grupo, inimigos: localDo(andar).inimigos, andar, semente: s, corrupcao: CORRUPCAO_POR_ANDAR * (localDo(andar).andar - 1) })
     if (r.vitoria) v++
     vida += Object.values(r.vidas).reduce((x, y) => x + y, 0) / 3
   }

@@ -29,6 +29,12 @@ export function brilho(cor: string, diametro: number, alpha: number) {
   return s
 }
 
+export function brilhoEm(cor: string, diametro: number, alpha: number, x: number, y: number) {
+  const s = brilho(cor, diametro, alpha)
+  s.position.set(x, y)
+  return s
+}
+
 export function vinheta(L: number, A: number) {
   penumbra ??= pintar([[0, 'rgba(6,14,20,0)'], [0.62, 'rgba(6,14,20,0)'], [1, 'rgba(6,14,20,.62)']])
   const s = new Sprite(penumbra)

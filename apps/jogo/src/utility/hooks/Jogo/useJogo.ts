@@ -50,14 +50,14 @@ export const useJogo = create<Loja>()(
     }),
     {
       name: 'academia-boitata',
-      version: 6,
+      version: 7,
       // Completa o que versões antigas não guardavam; a luta em andamento recomeça.
       migrate: (salvo) => {
         const s = salvo as Pick<Loja, 'jogo'>
         const { alunos, grupo, ouro, runas, itens, descobertos, maiorAndar, semente, ultimaVez, metas, construcoes, runasCompradas } = s.jogo
         const base = c.novoJogo(semente, ultimaVez)
         const jogo = { ...base, alunos, grupo, ouro, runas, itens, descobertos, maiorAndar, metas: metas ?? [], construcoes: construcoes ?? base.construcoes, runasCompradas: runasCompradas ?? 0 }
-        return { jogo: { ...jogo, parada: Math.min(s.jogo.parada ?? 10, c.andarLiberado(jogo)) }, andarEscolhido: null, guia: true } as Loja
+        return { jogo: { ...jogo, parada: maiorAndar >= 10 ? c.andarLiberado(jogo) : Math.min(s.jogo.parada ?? 1, c.andarLiberado(jogo)) }, andarEscolhido: null, guia: true } as Loja
       },
       partialize: ({ jogo, andarEscolhido, guia }) => ({ jogo, andarEscolhido, guia }),
     },

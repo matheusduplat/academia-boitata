@@ -1,5 +1,5 @@
-import type { Aluno } from '@boitata/combate'
-import { aparencia, COR_MATERIA, TRAJE } from '@/utility/enumsAndObject/visual'
+import type { Aluno, HeroiId } from '@boitata/combate'
+import { aparencia, corDaCapa, trajeDe } from '@/utility/enumsAndObject/visual'
 
 const TRAS = [
   'M22 52C16 22 32 12 50 12s34 10 28 40l-4 30H26z',
@@ -17,8 +17,8 @@ const FRANJA = [
 /** Busto desenhado em SVG; os traços vêm do próprio aluno, então o rosto é sempre o mesmo. */
 export function Retrato({ aluno, className }: { aluno: Aluno; className?: string }) {
   const { pele, cabelo, penteado } = aparencia(aluno.id, aluno.nome)
-  const cor = COR_MATERIA[aluno.materia]
-  const [claro, escuro] = TRAJE[aluno.materia]
+  const cor = corDaCapa(aluno.id, aluno.materia)
+  const [claro, escuro] = trajeDe(aluno.id, aluno.materia)
   return (
     <svg viewBox="0 0 100 100" className={className} role="img" aria-label={`Retrato de ${aluno.nome}`} preserveAspectRatio="xMidYMin slice">
       <rect width="100" height="100" fill="#17424b" />
@@ -39,12 +39,23 @@ export function Retrato({ aluno, className }: { aluno: Aluno; className?: string
       <g fill="#fff"><circle cx="43" cy="45.500" r=".9" /><circle cx="60" cy="45.500" r=".9" /></g>
       <g fill="none" stroke={cabelo} strokeWidth="2" strokeLinecap="round"><path d="M37 40q4-3 8-1M55 39q4-2 8 1" /></g>
       <path d="M44 57q6 5 12 0" fill="none" stroke="#4a1f16" strokeWidth="2" strokeLinecap="round" />
-      {aluno.materia === 'runas' && <><path d="M28 33q22-9 44 0v6q-22-9-44 0z" fill={cor} /><path d="M50 27l4 5-4 5-4-5z" fill="#fff" /></>}
-      {aluno.materia === 'elementos' && <path d="M50 88c-7-4-6-10-1-15c1 4 7 6 6 11c0 2-2 4-5 4" fill="#ffd35c" />}
-      {aluno.materia === 'alquimia' && <><path d="M18 32q32-14 64 0q-32 9-64 0" fill="#24506a" /><path d="M31 29C33 12 40 4 58 2c-6 6 8 14 11 27q-19-6-38 0" fill="#2f6a8a" /><path d="M31 29q19-6 38 0l-1-5q-18-5-36 0z" fill={cor} /></>}
-      {aluno.materia === 'invocacao' && <><path d="M28 32q22-9 44 0v6q-22-9-44 0z" fill="#c93a30" /><path d="M45 33h10l-5 14z" fill="#fff6df" /><g stroke="#150f1c" strokeWidth="1"><circle cx="38" cy="76" r="3" fill="#e0453a" /><circle cx="44" cy="81" r="3" fill="#2f7be0" /><circle cx="50" cy="83" r="3" fill="#ffd76a" /><circle cx="56" cy="81" r="3" fill="#4fae3a" /><circle cx="62" cy="76" r="3" fill="#e0453a" /></g></>}
-      {aluno.materia === 'ilusao' && <><path fillRule="evenodd" d="M31 39q19-8 38 0q2 10-5 15q-7 1-10-4h-8q-3 5-10 4q-7-5-5-15M41.500 41.500a5 5 0 1 0 .01 0M58.500 41.500a5 5 0 1 0 .01 0" fill="#ffe3a0" stroke="#7a4a30" /><path d="M46 36l4-11 4 11z" fill="#d59bff" /></>}
+      {!aluno.heroi && aluno.materia === 'runas' && <><path d="M28 33q22-9 44 0v6q-22-9-44 0z" fill={cor} /><path d="M50 27l4 5-4 5-4-5z" fill="#fff" /></>}
+      {!aluno.heroi && aluno.materia === 'elementos' && <path d="M50 88c-7-4-6-10-1-15c1 4 7 6 6 11c0 2-2 4-5 4" fill="#ffd35c" />}
+      {!aluno.heroi && aluno.materia === 'alquimia' && <><path d="M18 32q32-14 64 0q-32 9-64 0" fill="#24506a" /><path d="M31 29C33 12 40 4 58 2c-6 6 8 14 11 27q-19-6-38 0" fill="#2f6a8a" /><path d="M31 29q19-6 38 0l-1-5q-18-5-36 0z" fill={cor} /></>}
+      {!aluno.heroi && aluno.materia === 'invocacao' && <><path d="M28 32q22-9 44 0v6q-22-9-44 0z" fill="#c93a30" /><path d="M45 33h10l-5 14z" fill="#fff6df" /><g stroke="#150f1c" strokeWidth="1"><circle cx="38" cy="76" r="3" fill="#e0453a" /><circle cx="44" cy="81" r="3" fill="#2f7be0" /><circle cx="50" cy="83" r="3" fill="#ffd76a" /><circle cx="56" cy="81" r="3" fill="#4fae3a" /><circle cx="62" cy="76" r="3" fill="#e0453a" /></g></>}
+      {!aluno.heroi && aluno.materia === 'ilusao' && <><path fillRule="evenodd" d="M31 39q19-8 38 0q2 10-5 15q-7 1-10-4h-8q-3 5-10 4q-7-5-5-15M41.500 41.500a5 5 0 1 0 .01 0M58.500 41.500a5 5 0 1 0 .01 0" fill="#ffe3a0" stroke="#7a4a30" /><path d="M46 36l4-11 4 11z" fill="#d59bff" /></>}
+      {aluno.heroi && <Enfeite heroi={aluno.heroi} />}
       {aluno.mestre && <path d="M34 14l3-11 7 7 6-9 6 9 7-7 3 11q-16-4-32 0" fill="#ffe08a" stroke="#7a4a30" strokeWidth="1.500" />}
     </svg>
   )
+}
+
+/** O mesmo enfeite de cabeça que o herói usa na batalha. */
+function Enfeite({ heroi }: { heroi: HeroiId }) {
+  const t = { stroke: '#150f1c', strokeWidth: 1.5, strokeLinejoin: 'round' as const }
+  if (heroi === 'quiteria') return <><path d="M28 38C26 14 40 8 50 8s24 6 22 30q-22-12-44 0" fill="#d8443a" {...t} /><g fill="#fff6df"><circle cx="38" cy="20" r="2" /><circle cx="50" cy="14" r="2" /><circle cx="62" cy="20" r="2" /><circle cx="44" cy="26" r="2" /><circle cx="57" cy="26" r="2" /></g><g fill="none" stroke="#e2b45c" strokeWidth="2"><circle cx="41.500" cy="46" r="7" /><circle cx="58.500" cy="46" r="7" /><path d="M48.500 46h3" /></g></>
+  if (heroi === 'zuri') return <><path d="M28 32q22-10 44 0v5q-22-10-44 0z" fill="#d8f5f5" {...t} /><g fill="#ffb8a6" {...t}><path d="M32 32q-3-11 5-12q8 1 5 11z" /><path d="M43 29q-4-14 7-15q11 1 7 15z" /><path d="M58 31q-3-10 5-11q8 1 5 12z" /></g></>
+  if (heroi === 'tico') return <><path d="M32 28q0-20 18-20t18 20z" fill="#f2c865" {...t} /><path d="M32 25q18-7 36 0" fill="none" stroke="#c93a30" strokeWidth="5" /><path d="M14 33q36-17 72 0q-36 8-72 0" fill="#e2b04a" {...t} /><path d="M58 12q-2-9 6-10q8 0 7 8q-5 5-13 2" fill="#5cb0f0" {...t} /><circle cx="67" cy="5" r="1" /></>
+  if (heroi === 'icaro') return <><path d="M34 28L36 6q14-4 28 0l2 22z" fill="#3d3860" {...t} /><path d="M34.500 24q15-5 31 0" fill="none" stroke="#ffb347" strokeWidth="5" /><path d="M20 32q30-13 60 0q-30 6-60 0" fill="#2b2745" {...t} /></>
+  return <><g {...t}><path d="M34 32Q14 18 20 4Q36 12 42 30z" fill="#ffe08a" /><path d="M42 30Q30 10 40 0Q50 12 48 30z" fill="#7fe6dc" /><path d="M52 30Q50 12 60 0Q70 10 58 30z" fill="#ff8fc6" /><path d="M58 30Q64 12 80 4Q86 18 66 32z" fill="#ffe08a" /></g><path d="M28 34q22-10 44 0v5q-22-10-44 0z" fill="#e2b04a" {...t} /><circle cx="50" cy="31" r="3" fill="#e0453a" {...t} /></>
 }

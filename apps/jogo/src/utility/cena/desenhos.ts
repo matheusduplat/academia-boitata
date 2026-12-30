@@ -1,74 +1,10 @@
 import type { Elemento, EspecieInimigo, Materia } from '@boitata/combate'
-import { Container, FillGradient, Graphics } from 'pixi.js'
-import { aparencia, COR_ELEMENTO, COR_MATERIA, TRAJE } from '@/utility/enumsAndObject/visual'
+import { Container, Graphics } from 'pixi.js'
+import { aparencia, COR_ELEMENTO, COR_MATERIA, corDaCapa, trajeDe } from '@/utility/enumsAndObject/visual'
+import { desenharMonstroDaLadeira } from './ladeira'
+import { bezier, chama, grad, membro, montar, olho, perna, pernadas, ruido, sombra, TINTA, traco, type Figura } from './tracos'
 
-export interface Figura {
-  raiz: Container
-  altura: number
-  /** Meia largura, para saber onde parar ao chegar perto. */
-  raio: number
-  /** De onde saem os feitiços e onde fica o brilho. */
-  ponta: { x: number; y: number }
-  /** Parte que golpeia ou se ergue ao lançar um feitiço. */
-  braco?: Container
-  /** Movimento próprio da figura, chamado a cada quadro. */
-  quadro?: (t: number) => void
-  /** Passada: `fase` em radianos e `forca` de 0 (parado) a 1. */
-  passo?: (fase: number, forca: number) => void
-}
-
-const TINTA = '#150f1c'
-const traco = (width = 2.6) => ({ width, color: TINTA, join: 'round', cap: 'round' }) as const
-const sombra = (r: number, x = 0) => new Graphics().ellipse(x, 0, r, r * 0.2).fill({ color: 0x000000, alpha: 0.38 })
-
-const degrades = new Map<string, FillGradient>()
-/** Degradê vertical, guardado para não recriar a mesma textura a cada figura. */
-function grad(topo: string, base: string) {
-  const chave = topo + base
-  let g = degrades.get(chave)
-  if (!g) {
-    g = new FillGradient({ type: 'linear', start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, textureSpace: 'local', colorStops: [{ offset: 0, color: topo }, { offset: 1, color: base }] })
-    degrades.set(chave, g)
-  }
-  return g
-}
-
-function montar(partes: Container[], escala: number, altura: number, raio: number, ponta: { x: number; y: number }, extra: Partial<Figura> = {}): Figura {
-  const raiz = new Container()
-  const dentro = new Container({ scale: escala })
-  dentro.addChild(...partes)
-  raiz.addChild(dentro)
-  return { raiz, altura: altura * escala, raio: raio * escala, ponta: { x: ponta.x * escala, y: ponta.y * escala }, ...extra }
-}
-
-const membro = (g: Graphics, pontos: readonly number[], w: number, cor: string) => {
-  for (const [largura, c] of [[w + 5, TINTA], [w, cor]] as const) {
-    g.moveTo(pontos[0]!, pontos[1]!)
-    for (let i = 2; i < pontos.length; i += 2) g.lineTo(pontos[i]!, pontos[i + 1]!)
-    g.stroke({ width: largura, color: c, cap: 'round', join: 'round' })
-  }
-  return g
-}
-
-/** Perna presa ao quadril; `lado` é 1 para quem olha à direita e -1 à esquerda. */
-function perna(x: number, y: number, comprimento: number, w: number, calca: string, bota: string, lado: number) {
-  const g = new Graphics({ position: { x, y } })
-  membro(g, [0, 0, 0, comprimento - 6], w, calca)
-  g.moveTo(-w * 0.75, comprimento - 12).lineTo(w * 0.75, comprimento - 12).lineTo(w * 0.8, comprimento - 6)
-  if (lado > 0) g.quadraticCurveTo(w * 1.9, comprimento - 5, w * 1.75, comprimento).lineTo(-w * 0.85, comprimento)
-  else g.lineTo(w * 0.85, comprimento).lineTo(-w * 1.75, comprimento).quadraticCurveTo(-w * 1.9, comprimento - 5, -w * 0.8, comprimento - 6)
-  g.closePath().fill(bota).stroke(traco(2.2))
-  return g
-}
-
-const pernadas = (a: Container, b: Container, resto?: (fase: number, forca: number) => void) => (fase: number, forca: number) => {
-  a.rotation = Math.sin(fase) * 0.7 * forca
-  b.rotation = -Math.sin(fase) * 0.7 * forca
-  resto?.(fase, forca)
-}
-
-const chama = (g: Graphics, x: number, y: number, h: number, vento: number, cor: string) =>
-  g.moveTo(x - h * 0.32, y).quadraticCurveTo(x - h * 0.36, y - h * 0.5, x + vento, y - h).quadraticCurveTo(x + h * 0.4, y - h * 0.45, x + h * 0.32, y).quadraticCurveTo(x, y + h * 0.16, x - h * 0.32, y).fill(cor)
+export type { Figura }
 
 // ── Alunos ───────────────────────────────────────────────────────────────────
 
@@ -103,11 +39,43 @@ function cabeloFrente(g: Graphics, cor: string, claro: string, estilo: number) {
   g.moveTo(-9, -97).quadraticCurveTo(1, -101, 11, -96).stroke({ width: 2.6, color: '#ffffff', alpha: 0.22, cap: 'round' })
 }
 
+/** O que cada herói leva na cabeça e no rosto. */
+function enfeiteDoHeroi(f: Graphics, heroi: string) {
+  if (heroi === 'quiteria') {
+    // lenço de bolinhas, óculos e um raminho
+    f.moveTo(-20, -80).quadraticCurveTo(-24, -110, 3, -111).quadraticCurveTo(27, -109, 24, -86).quadraticCurveTo(4, -95, -20, -80).fill(grad('#ff6d5a', '#b3261e')).stroke(traco(2.4))
+    f.moveTo(-18, -84).quadraticCurveTo(-34, -86, -35, -72).quadraticCurveTo(-26, -74, -17, -76).closePath().fill('#c93a30').stroke(traco(2))
+    for (const [x, y] of [[-10, -98], [2, -104], [14, -100], [-2, -95], [10, -92], [19, -92]] as const) f.circle(x, y, 2.2).fill('#fff6df')
+    f.circle(5.5, -78, 7.5).circle(18, -78, 6).stroke({ width: 2.4, color: '#e2b45c' }).moveTo(-2, -78).lineTo(-13, -80).stroke({ width: 2, color: '#e2b45c' })
+  } else if (heroi === 'zuri') {
+    // tiara de conchas e onda
+    f.moveTo(-18, -88).quadraticCurveTo(2, -97, 23, -88).lineTo(23, -83).quadraticCurveTo(2, -91, -18, -82).closePath().fill(grad('#ffffff', '#8fd8e0')).stroke(traco(1.8))
+    for (const [x, y, k] of [[-10, -93, 0.8], [2, -98, 1.2], [14, -94, 0.9]] as const) f.moveTo(x - 7 * k, y + 5 * k).quadraticCurveTo(x - 9 * k, y - 8 * k, x, y - 10 * k).quadraticCurveTo(x + 9 * k, y - 8 * k, x + 7 * k, y + 5 * k).closePath().fill(grad('#ffe9dc', '#ff9f8a')).stroke(traco(1.6)).moveTo(x, y + 4 * k).lineTo(x, y - 7 * k).moveTo(x - 2 * k, y + 4 * k).lineTo(x - 5 * k, y - 4 * k).moveTo(x + 2 * k, y + 4 * k).lineTo(x + 5 * k, y - 4 * k).stroke({ width: 1.1, color: '#c96a5a' })
+    f.moveTo(9, -67).lineTo(15, -66).moveTo(10, -64.5).lineTo(15, -64).stroke({ width: 1.6, color: '#7fe6dc', cap: 'round' })
+  } else if (heroi === 'tico') {
+    // chapéu de palha e passarinho
+    f.moveTo(-15, -92).quadraticCurveTo(-14, -112, 4, -112).quadraticCurveTo(22, -111, 21, -92).closePath().fill(grad('#ffe7a0', '#d9a43f')).stroke(traco(2.2)).moveTo(-15, -95).quadraticCurveTo(3, -101, 21, -95).stroke({ width: 5, color: '#c93a30' })
+    f.moveTo(-33, -88).quadraticCurveTo(2, -104, 38, -88).quadraticCurveTo(2, -82, -33, -88).fill(grad('#ffe7a0', '#c98f2e')).stroke(traco(2.2))
+    f.moveTo(-14, -111).quadraticCurveTo(-18, -124, -6, -126).quadraticCurveTo(4, -126, 3, -115).quadraticCurveTo(-4, -108, -14, -111).fill(grad('#8fd8ff', '#2f7be0')).stroke(traco(1.8)).moveTo(3, -120).lineTo(9, -118).lineTo(3, -116).closePath().fill('#ffb347').stroke(traco(1.2)).circle(-1, -121, 1.5).fill(TINTA).moveTo(-14, -112).lineTo(-24, -117).lineTo(-17, -109).closePath().fill('#2f7be0').stroke(traco(1.6))
+  } else if (heroi === 'icaro') {
+    // cartola com chama e gola alta
+    f.moveTo(-14, -94).lineTo(-12, -119).quadraticCurveTo(4, -124, 20, -119).lineTo(20, -94).closePath().fill(grad('#5a5480', '#1f1c33')).stroke(traco(2.2)).moveTo(-13.500, -98).quadraticCurveTo(3, -103, 20, -98).stroke({ width: 5.5, color: '#ffb347' })
+    f.moveTo(-23, -91).quadraticCurveTo(3, -103, 30, -91).quadraticCurveTo(3, -86, -23, -91).fill('#2b2745').stroke(traco(2.2))
+    f.moveTo(4, -140).quadraticCurveTo(14, -126, 9, -118).quadraticCurveTo(3, -114, -2, -119).quadraticCurveTo(-6, -127, 4, -140).fill(grad('#ffe08a', '#ff6a24')).stroke(traco(1.8))
+  } else {
+    // plumas de bloco e meia máscara
+    for (const [x, h, c] of [[-20, 30, '#ffe08a'], [-10, 40, '#7fe6dc'], [2, 46, '#ff6fb5'], [14, 40, '#ffe08a'], [24, 30, '#7fe6dc']] as const) f.moveTo(x * 0.5, -94).quadraticCurveTo(x * 1.5 - 9, -98 - h * 0.5, x * 1.5, -96 - h).quadraticCurveTo(x * 1.5 + 9, -98 - h * 0.5, x * 0.5 + 4, -94).closePath().fill(c).stroke(traco(1.8))
+    f.moveTo(-18, -90).quadraticCurveTo(2, -99, 23, -90).lineTo(23, -84).quadraticCurveTo(2, -92, -18, -84).closePath().fill(grad('#fff0b0', '#e2a02e')).stroke(traco(1.8)).circle(2, -92, 3.6).fill('#e0453a').stroke(traco(1.4))
+    f.moveTo(11, -86).quadraticCurveTo(20, -90, 27, -88).quadraticCurveTo(26, -72, 17, -71).quadraticCurveTo(11, -74, 11, -86).fill(grad('#fff6d8', '#e2b04a')).ellipse(17, -78, 4.2, 6).cut().ellipse(17, -78, 4.2, 6).stroke(traco(1.4))
+  }
+}
+
 /** A base fica em y = 0 e a figura olha para a direita. */
 export function desenharAluno(materia: Materia, id: string, nome: string, mestre: boolean): Figura {
   const { pele, cabelo, mecha, penteado } = aparencia(id, nome)
-  const cor = COR_MATERIA[materia]
-  const [claro, escuro, calca] = TRAJE[materia]
+  const cor = corDaCapa(id, materia)
+  const heroi = id.startsWith('heroi-') ? id.slice(6) : null
+  const [claro, escuro, calca] = trajeDe(id, materia)
   const metal = mestre ? '#ffd76a' : '#d9e3e6'
 
   const pernaT = perna(-6, -27, 27, 9, calca, '#3b2418', 1)
@@ -169,8 +137,9 @@ export function desenharAluno(materia: Materia, id: string, nome: string, mestre
   }
   olhos.addChild(o)
   const f = new Graphics()
-  if (materia !== 'alquimia') cabeloFrente(f, cabelo, mecha, penteado)
-  if (materia === 'invocacao') {
+  if (heroi || materia !== 'alquimia') cabeloFrente(f, cabelo, mecha, penteado)
+  if (heroi) enfeiteDoHeroi(f, heroi)
+  else if (materia === 'invocacao') {
     // faixa com um dente de criatura
     f.moveTo(-18, -90).quadraticCurveTo(2, -98, 23, -90).lineTo(23, -85).quadraticCurveTo(2, -92, -18, -84).closePath().fill(grad('#e8574a', '#9c2a22')).stroke(traco(1.8))
     f.moveTo(5, -92).lineTo(15, -92).lineTo(10, -78).closePath().fill('#fff6df').stroke(traco(1.8))
@@ -181,7 +150,8 @@ export function desenharAluno(materia: Materia, id: string, nome: string, mestre
     f.ellipse(17, -78, 4.4, 6.4).ellipse(5.5, -78, 5.4, 6.4).stroke(traco(1.6)).moveTo(-9, -88).quadraticCurveTo(4, -95, 24, -88).quadraticCurveTo(26, -76, 18, -70).quadraticCurveTo(12, -73, 10, -73).quadraticCurveTo(2, -67, -6, -73).quadraticCurveTo(-11, -80, -9, -88).closePath().stroke(traco(1.8))
     f.moveTo(8, -90).lineTo(11, -101).lineTo(14, -90).closePath().fill('#d59bff').stroke(traco(1.5)).circle(-7, -89, 1.8).circle(22, -88, 1.8).fill('#e0453a')
   }
-  if (materia === 'runas') {
+  if (heroi) { /* o enfeite do herói já foi desenhado */ }
+  else if (materia === 'runas') {
     f.moveTo(-18, -90).quadraticCurveTo(2, -99, 23, -90).lineTo(23, -84).quadraticCurveTo(2, -93, -18, -83).closePath().fill(grad('#ffffff', '#93a7b8')).stroke(traco(2))
     f.moveTo(11, -101).lineTo(16, -92).lineTo(11, -83).lineTo(6, -92).closePath().fill(grad('#9fd2ff', '#2f7be0')).stroke(traco(1.8))
   } else if (materia === 'elementos') {
@@ -194,7 +164,7 @@ export function desenharAluno(materia: Materia, id: string, nome: string, mestre
     for (const x of [-2, 13]) f.circle(x, -97, 7).fill('#c99561').stroke(traco(2)).circle(x, -97, 4.300).fill(grad('#e9fbff', '#6fc3dd')).circle(x - 1.500, -98.500, 1.300).fill('#ffffff')
   }
   if (mestre) {
-    const y = materia === 'alquimia' ? -121 : -101
+    const y = heroi ? -109 : materia === 'alquimia' ? -121 : -101
     f.moveTo(-9, y).lineTo(-11, y - 13).lineTo(-3, y - 7).lineTo(3, y - 17).lineTo(9, y - 7).lineTo(17, y - 13).lineTo(15, y).quadraticCurveTo(3, y - 4, -9, y).fill(grad('#fff0b0', '#f0a92e')).stroke(traco(2)).circle(3, y - 5, 2).fill('#e0453a')
   }
   cabeca.addChild(atras, r, olhos, f)
@@ -252,7 +222,7 @@ export function desenharAluno(materia: Materia, id: string, nome: string, mestre
   const fase = id.length + nome.charCodeAt(0)
   let andando = 0
   const partes = materia === 'runas' ? [sombra(27), capa, pernaT, pernaF, braco, tronco, cabeca, bracoT] : [sombra(27), capa, bracoT, pernaT, pernaF, tronco, cabeca, braco]
-  return montar(partes, 1.1, mestre ? 118 : materia === 'alquimia' ? 122 : 106, 30, ponta, {
+  return montar(partes, heroi ? 1.16 : 1.1, heroi ? (mestre ? 132 : 124) : mestre ? 118 : materia === 'alquimia' ? 122 : 106, 30, ponta, {
     braco,
     passo: pernadas(pernaT, pernaF, (k, forca) => {
       andando = forca
@@ -275,16 +245,6 @@ export function desenharAluno(materia: Materia, id: string, nome: string, mestre
 }
 
 // ── Inimigos ─────────────────────────────────────────────────────────────────
-
-const bezier = (p: readonly number[], t: number) => {
-  const u = 1 - t
-  const [a, b, c, d] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]
-  return { x: a * p[0]! + b * p[2]! + c * p[4]! + d * p[6]!, y: a * p[1]! + b * p[3]! + c * p[5]! + d * p[7]! }
-}
-
-/** Olho bravo que brilha, usado por quase todos os monstros. */
-const olho = (g: Graphics, x: number, y: number, r: number, cor: string, pupila = 0.36) =>
-  g.circle(x, y, r).fill(cor).stroke(traco(1.8)).ellipse(x - r * 0.25, y, r * pupila * 0.7, r * 0.72).fill(TINTA).circle(x + r * 0.2, y - r * 0.4, r * 0.24).fill('#ffffff')
 
 function desenharRato(): Figura {
   const pernaT = perna(6, -20, 20, 8, '#3f3750', '#d98f95', -1)
@@ -605,13 +565,13 @@ export function desenharInimigo(especie: EspecieInimigo): Figura {
     case 'caixote': return desenharCaixote()
     case 'zelador': return desenharZelador()
     case 'boitata': return desenharBoitata()
+    case 'gato': case 'lampiao': case 'cao': case 'pedra': case 'bonde': case 'mula': return desenharMonstroDaLadeira(especie)
     default: return desenharEco(especie.replace('eco-', '') as Materia)
   }
 }
 
 // ── Cenário ──────────────────────────────────────────────────────────────────
 
-const ruido = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return s - Math.floor(s) }
 export const quantosArcos = (L: number) => Math.max(3, Math.round(L / 330))
 
 const medidasDoArco = (L: number, chao: number) => {
@@ -713,15 +673,19 @@ export function criarCorredor(L: number, chao: number, comEscada: boolean) {
 /** Quanto o chão corre a mais que a parede em cada altura: quanto mais perto, mais rápido. */
 export const ritmoDoChao = (y: number, A: number, chao: number) => 1 + ((y - chao) / (A - chao)) * 0.9
 
-const TONS_PISO = ['#35595b', '#3b6263', '#305254', '#416a69']
+const PISOS = [
+  { fundo: '#213f43', tons: ['#35595b', '#3b6263', '#305254', '#416a69'], laje: 74 },
+  { fundo: '#1c1c33', tons: ['#4a4866', '#54516f', '#413f5c', '#5d5878'], laje: 46 },
+] as const
 /** Lajes em perspectiva, já deslocadas por `avanco`. */
-export function desenharPiso(g: Graphics, L: number, A: number, chao: number, avanco: number) {
-  g.clear().rect(0, chao, L, A - chao).fill('#213f43')
-  const largura = L / Math.ceil(L / 74)
+export function desenharPiso(g: Graphics, L: number, A: number, chao: number, avanco: number, lugar = 0) {
+  const { fundo, tons, laje } = PISOS[lugar] ?? PISOS[0]
+  g.clear().rect(0, chao, L, A - chao).fill(fundo)
+  const largura = L / Math.ceil(L / laje)
   const alturas = [0, 0.1, 0.24, 0.43, 0.68, 1].map((k) => chao + (A - chao) * k)
   const lado = (x: number, y: number) => L / 2 + (x - avanco - L / 2) * ritmoDoChao(y, A, chao)
   // Agrupar as lajes por tom reduz de quase cem preenchimentos para quatro por quadro.
-  const porTom: number[][][] = TONS_PISO.map(() => [])
+  const porTom: number[][][] = tons.map(() => [])
   for (let r = 0; r < 5; r++) {
     const d = r % 2 ? 0.5 : 0
     const [ya, yb] = [alturas[r]! + 1, alturas[r + 1]! - 1]
@@ -735,7 +699,7 @@ export function desenharPiso(g: Graphics, L: number, A: number, chao: number, av
   porTom.forEach((lajes, i) => {
     if (!lajes.length) return
     for (const p of lajes) g.poly(p)
-    g.fill(TONS_PISO[i]!)
+    g.fill(tons[i]!)
   })
 }
 

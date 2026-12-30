@@ -1,4 +1,5 @@
-import { alternarNoGrupo, NIVEL_MAXIMO, NOME_MATERIA, poderDeCombate, TAMANHO_GRUPO, type Aluno } from '@boitata/combate'
+import { alternarNoGrupo, NOME_MATERIA, poderDeCombate, prontoParaProva, TAMANHO_GRUPO, type Aluno } from '@boitata/combate'
+import { Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { COR_MATERIA, numero } from '@/utility/enumsAndObject/visual'
@@ -20,9 +21,9 @@ export function Grupo() {
         <span className="relative block">
           <Retrato aluno={a} className="aspect-square w-full" />
           <span className="absolute bottom-1 left-1 rounded bg-[#0a1d22e0] px-1.5 py-0.5 text-xs font-semibold" style={{ color: COR_MATERIA[a.materia] }}>{NOME_MATERIA[a.materia]} {a.nivel}</span>
-          {a.nivel >= NIVEL_MAXIMO && !a.mestre && <span className="absolute top-1 right-1 rounded bg-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground">Prova!</span>}
+          {prontoParaProva(a) && <span className="absolute top-1 right-1 rounded bg-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground">Prova!</span>}
         </span>
-        <span className="block truncate px-1 pt-1.5 font-semibold">{a.nome}</span>
+        <span className="flex items-center justify-center gap-1 px-1 pt-1.5 font-semibold">{a.heroi && <Star className="size-4 shrink-0 fill-[#ffd98a] text-[#ffd98a]" role="img" aria-label="Herói" />}<span className="truncate">{a.nome}</span></span>
         <span className="block pb-1.5 text-sm text-[#ffd98a] tabular-nums">{numero(poderDeCombate(a))}</span>
       </button>
     </li>

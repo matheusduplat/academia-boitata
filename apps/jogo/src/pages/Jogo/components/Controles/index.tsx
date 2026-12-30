@@ -1,4 +1,4 @@
-import { auraDoGrupo, determinacaoDe, grupoAtual, NOME_RUNA, RUINA, type EstadoJogo } from '@boitata/combate'
+import { auraDoGrupo, determinacaoDe, grupoAtual, localDo, NOME_RUNA, type EstadoJogo } from '@boitata/combate'
 import { COR_ELEMENTO, COR_MATERIA, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
@@ -8,13 +8,13 @@ import { Previa } from '../Previa'
 /** O que o grupo está fazendo agora, em uma frase. */
 function situacao({ expedicao: x, derrotas, parada, prova }: EstadoJogo) {
   if (prova) return { titulo: 'Prova de Mestre', texto: `${prova.aluno.nome} luta sem ajuda. Se passar, vira Mestre.` }
-  const andar = x?.andar ?? parada
+  const { ruina, andar, chefe } = localDo(x?.andar ?? parada)
   if (derrotas > 0) return {
     titulo: x?.fase === 'perdeu' ? 'O grupo caiu' : `${derrotas + 1}ª tentativa no andar ${andar}`,
     texto: <><Ajuda alvo="Determinação" titulo="Determinação">{['Cada derrota seguida no mesmo andar deixa o grupo 6% mais forte, até 60%.', 'O bônus some quando ele vence ou troca de andar.']}</Ajuda>: o grupo volta {Math.round(determinacaoDe(derrotas) * 100)}% mais forte.</>,
   }
-  if (x?.fase === 'venceu' && x.andar === RUINA.andares) return { titulo: 'O Boitatá foi vencido!', texto: 'O grupo se prepara para enfrentá-lo de novo.' }
-  return { titulo: `Descendo o porão, andar ${andar}`, texto: 'Se o grupo cair, recomeça este andar com todos curados.' }
+  if (x?.fase === 'venceu' && chefe) return { titulo: `Vitória contra ${ruina.chefe}!`, texto: localDo(parada).indice > localDo(x.andar).indice ? `O caminho para as ${localDo(parada).ruina.nome} se abriu.` : 'O grupo se prepara para mais uma luta.' }
+  return { titulo: `${ruina.nome}, andar ${andar}`, texto: 'Se o grupo cair, recomeça este andar com todos curados.' }
 }
 
 export function Controles() {

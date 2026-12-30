@@ -17,6 +17,12 @@ export const ESPECIES: Record<EspecieInimigo, Especie> = {
   caixote: { nome: 'Caixote Assombrado', base: a(125, 12, 16, 60), fraco: 'fogo' },
   zelador: { nome: 'Zelador Esquecido', base: a(260, 17, 8, 80), fraco: 'vida' },
   boitata: { nome: 'Boitatá', base: a(500, 25, 9, 95, 8), imune: 'fogo', fraco: 'agua' },
+  gato: { nome: 'Gato de Ladeira', base: a(44, 12, 3, 150, 14), fraco: 'agua' },
+  lampiao: { nome: 'Lampião Errante', base: a(60, 17, 3, 100), imune: 'fogo', fraco: 'agua' },
+  cao: { nome: 'Cão da Meia-Noite', base: a(82, 13, 5, 130, 8), imune: 'sombra', fraco: 'vida' },
+  pedra: { nome: 'Golem de Calçada', base: a(135, 13, 18, 72), fraco: 'vento' },
+  bonde: { nome: 'Bonde Fantasma', base: a(290, 15, 12, 100), fraco: 'vento' },
+  mula: { nome: 'Mula sem Cabeça', base: a(520, 22, 9, 120, 10), imune: 'fogo', fraco: 'vento' },
   'eco-runas': { nome: 'Eco da Muralha', base: a(640, 46, 14, 85) },
   'eco-elementos': { nome: 'Eco da Tormenta', base: a(720, 32, 8, 90) },
   'eco-invocacao': { nome: 'Eco do Chamado', base: a(980, 48, 9, 95) },
@@ -28,9 +34,23 @@ export const ECO_DA_PROVA: Record<Materia, EspecieInimigo> = {
   runas: 'eco-runas', elementos: 'eco-elementos', alquimia: 'eco-alquimia', invocacao: 'eco-invocacao', ilusao: 'eco-ilusao',
 }
 
-export const RUINA = {
+export interface Ruina {
+  nome: string
+  /** Como se fala do lugar no meio de uma frase. */
+  lugar: string
+  chefe: string
+  descanso: number
+  recomendado: number[]
+  inimigos: EspecieInimigo[][]
+}
+
+/** Andares de cada Ruína; a numeração segue sem recomeçar: o 11 é o primeiro da segunda. */
+export const ANDARES_POR_RUINA = 10
+
+const POROES: Ruina = {
   nome: 'Porões do Casarão',
-  andares: 10,
+  lugar: 'o porão',
+  chefe: 'Boitatá',
   /** Depois deste andar o grupo descansa e recupera boa parte da vida. */
   descanso: 5,
   /** Poder do grupo sugerido por andar; estimado com scripts/recomendar.ts. */
@@ -46,10 +66,43 @@ export const RUINA = {
     ['caixote', 'vela', 'caixote'],
     ['vela', 'caixote', 'morcego', 'vela'],
     ['boitata'],
-  ] satisfies EspecieInimigo[][] as EspecieInimigo[][],
+  ],
 }
 
-export const vidaDoAndar = (andar: number) => 1 + 0.62 * (andar - 1)
-export const poderDoAndar = (andar: number) => 1 + 0.38 * (andar - 1)
-export const xpDoAndar = (andar: number) => 14 + 6 * andar
+const LADEIRAS: Ruina = {
+  nome: 'Ladeiras Assombradas',
+  lugar: 'a ladeira',
+  chefe: 'Mula sem Cabeça',
+  descanso: 5,
+  recomendado: [2400, 2450, 2500, 2550, 2750, 2800, 3000, 3100, 3800, 4800],
+  inimigos: [
+    ['gato', 'gato'],
+    ['gato', 'lampiao', 'gato'],
+    ['cao', 'cao'],
+    ['gato', 'pedra', 'gato'],
+    ['lampiao', 'bonde', 'lampiao'],
+    ['cao', 'lampiao', 'cao'],
+    ['gato', 'gato', 'cao', 'gato'],
+    ['pedra', 'lampiao', 'pedra'],
+    ['cao', 'pedra', 'lampiao', 'gato'],
+    ['mula'],
+  ],
+}
+
+export const RUINAS: readonly Ruina[] = [POROES, LADEIRAS]
+export const ANDARES = RUINAS.length * ANDARES_POR_RUINA
+
+/** Traduz o número corrido do andar para a Ruína e o andar dentro dela. */
+export function localDo(andar: number) {
+  const n = Math.max(1, Math.min(ANDARES, andar))
+  const indice = Math.floor((n - 1) / ANDARES_POR_RUINA)
+  const local = n - indice * ANDARES_POR_RUINA
+  const ruina = RUINAS[indice]!
+  return { ruina, indice, andar: local, chefe: local === ANDARES_POR_RUINA, descanso: local === ruina.descanso, inimigos: ruina.inimigos[local - 1]! }
+}
+
+/** A partir da segunda Ruína a subida é mais íngreme. */
+export const vidaDoAndar = (andar: number) => 1 + 0.62 * (andar - 1) + Math.max(0, andar - 10) * 0.5
+export const poderDoAndar = (andar: number) => 1 + 0.38 * (andar - 1) + Math.max(0, andar - 10) * 0.2
+export const xpDoAndar = (andar: number) => 14 + 6 * andar + Math.max(0, andar - 10) * 24
 export const ouroDoAndar = (andar: number) => 8 + 4 * andar

@@ -1,4 +1,4 @@
-import { custoConstrucao, custoMelhoria, equiparMelhores, grupoAtual, MELHORIA_MAXIMA, melhorarEquipado, melhoriasNaMochila, podeMatricular, prontoParaProva, RUNAS, TIPOS_ITEM, type EstadoJogo } from '@boitata/combate'
+import { custoConstrucao, custoMelhoria, equiparMelhores, grupoAtual, localDo, MELHORIA_MAXIMA, melhorarEquipado, melhoriasNaMochila, podeMatricular, prontoParaProva, RUNAS, TIPOS_ITEM, type EstadoJogo } from '@boitata/combate'
 import { Lightbulb, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
@@ -16,15 +16,15 @@ function dicaPara(e: EstadoJogo, { aplicar, definir }: Pick<ReturnType<typeof us
     return { texto: `${espacoVago.nome} tem um espaço de runa livre. Misture runas para descobrir feitiços novos.`, botao: 'Trocar runas', acao: abrir(espacoVago.id) }
   if (podeMatricular(e)) return { texto: 'O grupo leva quatro alunos, e você já tem ouro para matricular mais um.', botao: 'Ir à escola', acao: () => definir({ aba: 'escola' }) }
   const pronto = e.alunos.find(prontoParaProva)
-  if (pronto) return { texto: `${pronto.nome} chegou ao nível máximo e pode virar Mestre, com um bônus para o grupo todo.`, botao: 'Ver a prova', acao: abrir(pronto.id) }
+  if (pronto) return { texto: `${pronto.nome} já pode virar Mestre, com um bônus para o grupo todo.`, botao: 'Ver a prova', acao: abrir(pronto.id) }
   if (melhoriasNaMochila(e) > 0) return { texto: 'Há itens melhores guardados na mochila.', botao: 'Equipar o grupo', acao: () => aplicar((x) => equiparMelhores(x)) }
   if (Object.values(e.construcoes).every((n) => n === 0) && e.ouro >= custoConstrucao(e, 'laboratorio')!)
     return { texto: 'Você já tem ouro para a primeira construção da escola. O bônus é permanente.', botao: 'Ir à escola', acao: () => definir({ aba: 'escola' }) }
   if (e.derrotas >= 3) {
     const melhoravel = grupo.flatMap((a) => TIPOS_ITEM.map((t) => ({ a, t, item: a.equipamentos[t] })))
       .filter((x) => x.item && (x.item.melhoria ?? 0) < MELHORIA_MAXIMA && e.ouro >= custoMelhoria(x.item)).sort((x, y) => custoMelhoria(x.item!) - custoMelhoria(y.item!))[0]
-    if (melhoravel) return { texto: `O andar ${e.parada} está resistindo. Melhorar ${melhoravel.item!.nome}, de ${melhoravel.a.nome}, custa ${custoMelhoria(melhoravel.item!)} de ouro.`, botao: 'Melhorar', acao: () => aplicar((x) => melhorarEquipado(x, melhoravel.a.id, melhoravel.t)) }
-    return { texto: `O andar ${e.parada} está resistindo. Veja as fraquezas de quem está lá e teste outras runas.`, botao: 'Trocar runas', acao: abrir(grupo[0]!.id) }
+    if (melhoravel) return { texto: `O andar ${localDo(e.parada).andar} está resistindo. Melhorar ${melhoravel.item!.nome}, de ${melhoravel.a.nome}, custa ${custoMelhoria(melhoravel.item!)} de ouro.`, botao: 'Melhorar', acao: () => aplicar((x) => melhorarEquipado(x, melhoravel.a.id, melhoravel.t)) }
+    return { texto: `O andar ${localDo(e.parada).andar} está resistindo. Veja as fraquezas de quem está lá e teste outras runas.`, botao: 'Trocar runas', acao: abrir(grupo[0]!.id) }
   }
   if ((e.expedicao?.corrupcao ?? 0) >= 30 && e.maiorAndar < 8) return { texto: 'A corrupção deixa os feitiços mais fortes, mas eles começam a falhar. Quem tem mais Controle aguenta melhor.' }
   return null

@@ -30,6 +30,8 @@ export interface Item {
   original?: Partial<Atributos>
 }
 
+export type HeroiId = 'quiteria' | 'zuri' | 'tico' | 'icaro' | 'selma'
+
 export type EspacosDeRuna = [Runa | null, Runa | null, Runa | null]
 
 export interface Aluno {
@@ -44,6 +46,8 @@ export interface Aluno {
   runas: EspacosDeRuna
   equipamentos: Partial<Record<TipoItem, Item>>
   mestre: boolean
+  /** Preenchido só nos heróis únicos. */
+  heroi?: HeroiId
 }
 
 export type AlvoFeitico = 'inimigo' | 'inimigos' | 'aliado' | 'aliados'
@@ -70,6 +74,7 @@ export interface Feitico {
 
 export type EspecieInimigo =
   | 'rato' | 'morcego' | 'vela' | 'caixote' | 'zelador' | 'boitata'
+  | 'gato' | 'lampiao' | 'cao' | 'pedra' | 'bonde' | 'mula'
   | 'eco-runas' | 'eco-elementos' | 'eco-alquimia' | 'eco-invocacao' | 'eco-ilusao'
 
 export interface Lutador {
@@ -79,6 +84,7 @@ export interface Lutador {
   materia?: Materia
   especie?: EspecieInimigo
   mestre?: boolean
+  heroi?: HeroiId
   /** Só nas criaturas invocadas: quem chamou e o elemento delas. */
   dono?: string
   elemento?: Elemento

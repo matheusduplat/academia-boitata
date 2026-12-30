@@ -1,11 +1,12 @@
-import { AURAS, ANDAR_DA_MATERIA, MATERIAS_INICIAIS, NIVEL_MAXIMO, atributosDe, criarAluno, ganharXp, mestresPorPoder, poderDeCombate, pontuar } from './alunos.ts'
+import { AURAS, ANDAR_DA_MATERIA, MATERIAS_INICIAIS, NIVEL_DA_PROVA, atributosDe, criarAluno, ganharXp, mestresPorPoder, poderDeCombate, pontuar } from './alunos.ts'
 import { simularBatalha } from './batalha.ts'
 import { feiticoDasRunas, RUNAS } from './feiticos.ts'
 import { ESCOLA_VAZIA, efeitoDaEscola, type Construcoes } from './escola.ts'
 import { custoMelhoria, gerarItem, MELHORIA_MAXIMA, melhorado, precoDe } from './itens.ts'
-import { ECO_DA_PROVA, ouroDoAndar, RUINA, xpDoAndar } from './ruinas.ts'
+import { criarHeroi, HEROI_IDS, HEROIS } from './herois.ts'
+import { ANDARES, ECO_DA_PROVA, localDo, ouroDoAndar, xpDoAndar } from './ruinas.ts'
 import { criarSorte } from './sorte.ts'
-import type { Aluno, EspacosDeRuna, Item, ResultadoBatalha, Runa, TipoItem } from './tipos.ts'
+import type { Aluno, EspacosDeRuna, HeroiId, Item, ResultadoBatalha, Runa, TipoItem } from './tipos.ts'
 
 export const TAMANHO_GRUPO = 4
 export const MAXIMO_ALUNOS = 8
@@ -27,7 +28,7 @@ export interface Expedicao {
 }
 
 /** O que a última luta rendeu. */
-export interface Resultado { andar: number; vitoria: boolean; ouro: number; xp: number; itens: Item[]; runas: Runa[] }
+export interface Resultado { andar: number; vitoria: boolean; ouro: number; xp: number; itens: Item[]; runas: Runa[]; heroi?: HeroiId }
 
 export interface EstadoJogo {
   versao: 1
@@ -82,7 +83,7 @@ export function novoJogo(semente: number, agora: number): EstadoJogo {
 
 export const grupoAtual = (e: EstadoJogo) => e.grupo.map((id) => e.alunos.find((a) => a.id === id)!)
 export const poderDoGrupo = (grupo: Aluno[]) => grupo.reduce((s, a) => s + poderDeCombate(a), 0)
-export const andarLiberado = (e: EstadoJogo) => Math.min(RUINA.andares, e.maiorAndar + 1)
+export const andarLiberado = (e: EstadoJogo) => Math.min(ANDARES, e.maiorAndar + 1)
 export const auraDoGrupo = (grupo: Aluno[]) => {
   const lider = mestresPorPoder(grupo)[0]
   return lider ? { lider, ...AURAS[lider.materia] } : null
@@ -90,7 +91,7 @@ export const auraDoGrupo = (grupo: Aluno[]) => {
 
 // ── Expedição ────────────────────────────────────────────────────────────────
 
-export const corrupcaoAoChegar = (c: Construcoes, andar: number) => Math.round(CORRUPCAO_POR_ANDAR * efeitoDaEscola(c).corrupcao * (andar - 1) * 10) / 10
+export const corrupcaoAoChegar = (c: Construcoes, andar: number) => Math.round(CORRUPCAO_POR_ANDAR * efeitoDaEscola(c).corrupcao * (localDo(andar).andar - 1) * 10) / 10
 
 /** Começa um andar do zero, com todos curados. */
 export function iniciarExpedicao(e: EstadoJogo, andarInicial = e.parada): EstadoJogo {
@@ -111,7 +112,7 @@ export const DETERMINACAO_MAXIMA = 0.6
 export const determinacaoDe = (derrotas: number) => Math.min(DETERMINACAO_MAXIMA, derrotas * PASSO_DETERMINACAO)
 
 export const batalhaDaExpedicao = (x: Expedicao): ResultadoBatalha =>
-  simularBatalha({ grupo: x.grupo, inimigos: RUINA.inimigos[x.andar - 1]!, andar: x.andar, semente: x.semente, vidas: x.vidas, corrupcao: x.corrupcao, determinacao: x.determinacao })
+  simularBatalha({ grupo: x.grupo, inimigos: localDo(x.andar).inimigos, andar: x.andar, semente: x.semente, vidas: x.vidas, corrupcao: x.corrupcao, determinacao: x.determinacao })
 
 /** Parte do prêmio do andar que uma derrota rende, conforme o quanto o grupo feriu os inimigos. */
 const PREMIO_DA_DERROTA = 0.8
@@ -123,8 +124,8 @@ export function concluirBatalha(e: EstadoJogo): EstadoJogo {
   const { semente, sorte } = sortear(e)
   const escola = efeitoDaEscola(e.construcoes)
   const aura = mestresPorPoder(x.grupo).find((m) => (r.vidas[m.id] ?? 0) > 0)?.materia
-  const chefe = x.andar === RUINA.andares
-  const marco = r.vitoria && (chefe || x.andar === RUINA.descanso)
+  const { chefe, descanso } = localDo(x.andar)
+  const marco = r.vitoria && (chefe || descanso)
   const parte = r.vitoria ? 1 : PREMIO_DA_DERROTA * r.progresso
   const ganancia = x.grupo.some((a) => a.traco === 'ganancioso') ? 1.15 : 1
   const xp = Math.round(xpDoAndar(x.andar) * (marco ? (chefe ? 3 : 1.8) : 1) * escola.xp * parte)
@@ -134,7 +135,7 @@ export function concluirBatalha(e: EstadoJogo): EstadoJogo {
   const runas = marco || (r.vitoria && sorte.chance(0.14 * saque)) ? [sorte.escolher(x.andar >= 4 ? RUNAS : RUNAS.slice(0, 4))] : []
 
   const ids = new Set(x.grupo.map((a) => a.id))
-  const recupera = (x.andar === RUINA.descanso ? 0.45 : 0.1) + (aura === 'alquimia' ? 0.08 : 0) + escola.recuperacao
+  const recupera = (descanso ? 0.45 : 0.1) + (aura === 'alquimia' ? 0.08 : 0) + escola.recuperacao
   const estoque = { ...e.runas }
   for (const n of runas) estoque[n]++
   const novo: EstadoJogo = {
@@ -143,7 +144,7 @@ export function concluirBatalha(e: EstadoJogo): EstadoJogo {
     itens: [...e.itens, ...itens],
     alunos: e.alunos.map((a) => (ids.has(a.id) ? ganharXp(a, xp) : a)),
     maiorAndar: r.vitoria ? Math.max(e.maiorAndar, x.andar) : e.maiorAndar,
-    parada: r.vitoria ? Math.min(RUINA.andares, x.andar + 1) : x.andar,
+    parada: r.vitoria ? Math.min(ANDARES, x.andar + 1) : x.andar,
     derrotas: r.vitoria ? 0 : e.derrotas + 1,
     ultima: { andar: x.andar, vitoria: r.vitoria, ouro, xp, itens, runas },
     expedicao: {
@@ -153,21 +154,34 @@ export function concluirBatalha(e: EstadoJogo): EstadoJogo {
       vidas: Object.fromEntries(Object.entries(r.vidas).map(([id, v]) => [id, v > 0 ? Math.min(1, v + recupera) : 0])),
     },
   }
-  return equiparMelhores(novo, itens.map((n) => n.id))
+  return equiparMelhores(r.vitoria ? receberHeroi(novo) : novo, itens.map((n) => n.id))
+}
+
+/** O próximo herói cujo andar já foi vencido entra para a academia, no nível do grupo. */
+function receberHeroi(e: EstadoJogo): EstadoJogo {
+  const id = HEROI_IDS.find((h) => HEROIS[h].andar <= e.maiorAndar && !e.alunos.some((a) => a.heroi === h))
+  if (!id) return e
+  const heroi = criarHeroi(id, Math.max(1, Math.min(...grupoAtual(e).map((a) => a.nivel))))
+  const feitico = feiticoDasRunas(heroi.runas)!.feitico.id
+  return {
+    ...e, alunos: [...e.alunos, heroi], ultima: { ...e.ultima!, heroi: id },
+    grupo: e.grupo.length < TAMANHO_GRUPO ? [...e.grupo, heroi.id] : e.grupo,
+    descobertos: e.descobertos.includes(feitico) ? e.descobertos : [...e.descobertos, feitico],
+  }
 }
 
 /** Depois de cada luta: desce mais um andar ou, se perdeu, recomeça o mesmo. */
 export function seguir(e: EstadoJogo): EstadoJogo {
   const x = e.expedicao
   if (!x || x.fase === 'lutando') return e
-  if (x.fase === 'perdeu' || x.andar === RUINA.andares) return iniciarExpedicao(e)
+  if (x.fase === 'perdeu' || localDo(x.andar).chefe) return iniciarExpedicao(e)
   const { semente } = sortear(e)
   return { ...e, semente, expedicao: { ...x, grupo: grupoAtual(e), andar: x.andar + 1, fase: 'lutando', determinacao: 0, semente } }
 }
 
 // ── Prova de Mestre ──────────────────────────────────────────────────────────
 
-export const prontoParaProva = (a: Aluno) => a.nivel >= NIVEL_MAXIMO && !a.mestre
+export const prontoParaProva = (a: Aluno) => a.nivel >= NIVEL_DA_PROVA && !a.mestre
 /** A prova acontece entre uma luta e outra. */
 export const podeFazerProva = (e: EstadoJogo, a: Aluno) => prontoParaProva(a) && e.expedicao?.fase !== 'lutando' && !e.prova
 
@@ -265,9 +279,11 @@ export function melhorarEquipado(e: EstadoJogo, alunoId: string, tipo: TipoItem)
 }
 
 export const materiaLiberada = (e: EstadoJogo, m: Aluno['materia']) => e.maiorAndar >= (ANDAR_DA_MATERIA[m] ?? 0)
-export const custoRecrutar = (e: EstadoJogo) => 150 * (e.alunos.length - 2)
+/** Heróis não ocupam vaga nem encarecem a matrícula. */
+export const matriculados = (e: EstadoJogo) => e.alunos.filter((a) => !a.heroi).length
+export const custoRecrutar = (e: EstadoJogo) => 150 * (matriculados(e) - 2)
 export function recrutar(e: EstadoJogo, materia: Aluno['materia']): EstadoJogo {
-  if (!materiaLiberada(e, materia) || e.alunos.length >= MAXIMO_ALUNOS || e.ouro < custoRecrutar(e)) return e
+  if (!materiaLiberada(e, materia) || matriculados(e) >= MAXIMO_ALUNOS || e.ouro < custoRecrutar(e)) return e
   const { semente, sorte } = sortear(e)
   const nivel = Math.max(1, Math.min(...grupoAtual(e).map((a) => a.nivel)) - 2)
   const novo = criarAluno(`aluno-${e.alunos.length + 1}`, materia, nivel, sorte, e.alunos.map((a) => a.nome))
@@ -277,7 +293,7 @@ export function recrutar(e: EstadoJogo, materia: Aluno['materia']): EstadoJogo {
   }
 }
 
-export const podeMatricular = (e: EstadoJogo) => e.alunos.length < TAMANHO_GRUPO && e.ouro >= custoRecrutar(e)
+export const podeMatricular = (e: EstadoJogo) => e.grupo.length < TAMANHO_GRUPO && e.alunos.length < TAMANHO_GRUPO && e.ouro >= custoRecrutar(e)
 export const alunosProntosParaProva = (e: EstadoJogo) => e.alunos.filter(prontoParaProva).length
 
 // ── Offline ──────────────────────────────────────────────────────────────────
@@ -289,7 +305,7 @@ export function receberOffline(e: EstadoJogo, agora: number): { estado: EstadoJo
   const segundos = Math.min(OFFLINE_MAXIMO, Math.floor((agora - e.ultimaVez) / 1000))
   const estado = { ...e, ultimaVez: agora }
   if (segundos < OFFLINE_MINIMO || e.maiorAndar === 0) return { estado, ganho: null }
-  const andar = Math.min(e.maiorAndar, RUINA.andares - 1)
+  const andar = e.maiorAndar - (localDo(e.maiorAndar).chefe ? 1 : 0)
   const vezes = segundos / OFFLINE_POR_ANDAR
   const xp = Math.round(xpDoAndar(andar) * vezes)
   const ouro = Math.round(ouroDoAndar(andar) * vezes)

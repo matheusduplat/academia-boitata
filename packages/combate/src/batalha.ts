@@ -1,8 +1,9 @@
 import { AFINIDADE, atributosDe, mestresPorPoder } from './alunos.ts'
 import { feiticoDasRunas } from './feiticos.ts'
+import { ACOES_DO_FEITICO_PROPRIO, HEROIS } from './herois.ts'
 import { ESPECIES, poderDoAndar, vidaDoAndar } from './ruinas.ts'
 import { criarSorte } from './sorte.ts'
-import type { Aluno, Atributos, Elemento, EspecieInimigo, Evento, Feitico, Lutador, ResultadoBatalha } from './tipos.ts'
+import type { Aluno, Atributos, Elemento, EspecieInimigo, Evento, Feitico, HeroiId, Lutador, ResultadoBatalha } from './tipos.ts'
 
 const TICK = 0.22
 const MEDIDOR_CHEIO = 1000
@@ -30,6 +31,7 @@ interface Unidade extends Lutador {
   vulneravel: number
   magia: { feitico: Feitico; reforco: number } | null
   corajoso: boolean
+  heroi?: HeroiId
   /** Contagem para a criatura voltar. */
   retorno: number
 }
@@ -69,7 +71,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     const vidaMaxima = Math.round(at.vida)
     return nova(
       { id: al.id, nome: al.nome, lado: 'grupo', materia: al.materia, mestre: al.mestre, vida: Math.round(vidaMaxima * (vidas[al.id] ?? 1)), vidaMaxima },
-      at, { magia: feiticoDasRunas(al.runas), corajoso: al.traco === 'corajoso' },
+      at, { magia: feiticoDasRunas(al.runas), corajoso: al.traco === 'corajoso', heroi: al.heroi },
     )
   })
   const chamar = (dono: Unidade, elemento: Elemento, sufixo: string, forca = 1): Unidade => {
@@ -94,7 +96,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     return nova({ id: `${especie}-${i}`, nome, lado: 'inimigos', especie, vida: vidaMaxima, vidaMaxima }, at)
   })
   const todos = [...aliados, ...oponentes]
-  const lutadores: Lutador[] = todos.map(({ id, nome, lado, materia, especie, mestre, dono, elemento, vida, vidaMaxima }) => ({ id, nome, lado, materia, especie, mestre, dono, elemento, vida, vidaMaxima }))
+  const lutadores: Lutador[] = todos.map(({ id, nome, lado, materia, especie, mestre, heroi, dono, elemento, vida, vidaMaxima }) => ({ id, nome, lado, materia, especie, mestre, heroi, dono, elemento, vida, vidaMaxima }))
 
   const vivos = (us: Unidade[]) => us.filter((u) => u.vida > 0)
   const fracao = (u: Unidade) => u.vida / u.vidaMaxima
@@ -220,6 +222,10 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
       c.queima.turnos = 0
       eventos.push({ t: t(), tipo: 'invocar', autor: u.id, alvo: c.id, vida: c.vida })
     }
+    if (u.heroi && u.acoes % ACOES_DO_FEITICO_PROPRIO === 0) {
+      lancar(u, { feitico: HEROIS[u.heroi].feitico, reforco: 1 })
+      return
+    }
     if (u.magia && u.recarga <= 0 && valeLancar(u.magia.feitico)) {
       u.recarga = RECARGA
       lancar(u, u.magia)
@@ -235,6 +241,8 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     const especial =
       u.especie === 'boitata' && u.acoes % 3 === 0 ? { nome: 'Olhos de Brasa', elemento: 'fogo' as const, mult: fracao(u) < 0.5 ? 1.15 : 0.85, queima: 0.12 }
       : u.especie === 'zelador' && u.acoes % 4 === 0 ? { nome: 'Molho de Chaves', elemento: 'neutro' as const, mult: 0.8, queima: 0 }
+      : u.especie === 'bonde' && u.acoes % 4 === 0 ? { nome: 'Sineta Assombrada', elemento: 'neutro' as const, mult: 0.7, queima: 0 }
+      : u.especie === 'mula' && u.acoes % 3 === 0 ? { nome: 'Atropelo', elemento: 'fogo' as const, mult: 0.75, queima: 0.08 }
       : null
     if (especial) {
       eventos.push({ t: t(), tipo: 'acao', autor: u.id, nome: especial.nome, feitico: true, elemento: especial.elemento, alvos: v.map((y) => y.id) })
@@ -247,7 +255,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     // Guardiões de Runas atraem a maior parte dos golpes.
     const guardioes = v.filter((y) => y.materia === 'runas')
     const alvo = guardioes.length && sorte.chance(0.6) ? sorte.escolher(guardioes) : sorte.escolher(v)
-    const elemento: Elemento = u.especie === 'vela' || u.especie === 'boitata' ? 'fogo' : 'neutro'
+    const elemento: Elemento = u.especie === 'vela' || u.especie === 'boitata' || u.especie === 'lampiao' || u.especie === 'mula' ? 'fogo' : 'neutro'
     eventos.push({ t: t(), tipo: 'acao', autor: u.id, nome: 'Golpe', feitico: false, elemento, alvos: [alvo.id] })
     atacar(u, alvo, 1, elemento)
   }
@@ -276,7 +284,9 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     tick++
     for (const u of todos) {
       if (u.vida <= 0) continue
-      u.medidor += u.at.velocidade * (u.lento > 0 ? 0.7 : 1)
+      // Com menos da metade da vida, a Mula dispara.
+      const disparada = u.especie === 'mula' && fracao(u) < 0.5 ? 1.25 : 1
+      u.medidor += u.at.velocidade * (u.lento > 0 ? 0.7 : 1) * disparada
       if (u.medidor < MEDIDOR_CHEIO) continue
       u.medidor -= MEDIDOR_CHEIO
       agir(u)
