@@ -8,10 +8,19 @@ export const ESCOLA_VAZIA: Construcoes = { biblioteca: 0, laboratorio: 0, enferm
 export const NIVEL_MAXIMO_CONSTRUCAO = 5
 const CUSTOS = [90, 220, 450, 800, 1300]
 
-export const CONSTRUCOES: Record<Construcao, { nome: string; efeito: (nivel: number) => string }> = {
-  biblioteca: { nome: 'Biblioteca', efeito: (n) => `+${n * 6}% de experiência nas ruínas` },
-  laboratorio: { nome: 'Laboratório', efeito: (n) => `A corrupção sobe ${n * 7}% mais devagar` },
-  enfermaria: { nome: 'Enfermaria', efeito: (n) => `O grupo recupera mais ${n * 2}% da vida entre os andares` },
+export const CONSTRUCOES: Record<Construcao, { nome: string; sobre: string; medida: string; valor: (nivel: number) => string }> = {
+  biblioteca: {
+    nome: 'Biblioteca', sobre: 'Quem lê mais aprende mais rápido: os alunos ganham mais experiência em cada luta e sobem de nível antes.',
+    medida: 'Experiência a mais', valor: (n) => `+${n * 6}%`,
+  },
+  laboratorio: {
+    nome: 'Laboratório', sobre: 'A corrupção sobe a cada andar e, quando passa do Controle do aluno, faz os feitiços falharem. O Laboratório deixa essa subida mais lenta.',
+    medida: 'Corrupção mais lenta', valor: (n) => `${n * 7}%`,
+  },
+  enfermaria: {
+    nome: 'Enfermaria', sobre: 'Entre um andar e outro, quem está de pé recupera parte da vida. A Enfermaria aumenta essa parte, e o grupo chega mais inteiro à próxima luta.',
+    medida: 'Vida recuperada a mais', valor: (n) => `+${n * 2}%`,
+  },
 }
 
 export const efeitoDaEscola = (c: Construcoes) => ({

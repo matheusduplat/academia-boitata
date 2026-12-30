@@ -1,18 +1,24 @@
 import {
-  ACOES_DO_FEITICO_PROPRIO, AFINIDADE, encaixarRuna, explicarFeitico, feiticoDasRunas, HEROIS, melhorMateriaPara, NOME_MATERIA, NOME_RUNA, prontoParaProva, RUNAS, SOBRE_RUNA, type Aluno, type EspacosDeRuna, type Runa,
+  ACOES_DO_FEITICO_PROPRIO, AFINIDADE, AURAS, chanceDePassar, encaixarRuna, explicarFeitico, feiticoDasRunas, HEROIS, melhorMateriaPara, NOME_MATERIA, NOME_RUNA, prontoParaProva, RUNAS, SOBRE_RUNA, type Aluno, type EspacosDeRuna, type Runa,
 } from '@boitata/combate'
 import { Plus } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { COR_ELEMENTO } from '@/utility/enumsAndObject/visual'
+import { lerChance } from '@/utility/hooks/Jogo/useChances'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda, AjudaDoBotao } from '../Ajuda'
 import { IconeRuna } from '../Runa'
 import { Atributos } from './Atributos'
 import { Capa } from './Capa'
 import { Equipamentos } from './Equipamentos'
+
+function ChanceDaProva({ aluno }: { aluno: Aluno }) {
+  const { nome, cor } = lerChance(useMemo(() => chanceDePassar(aluno), [aluno]))
+  return <span><Ajuda alvo="Chance de passar" titulo="Chance de passar">{['O jogo testa este aluno de agora na prova.', 'Níveis, itens melhores e o feitiço das runas aumentam a chance.']}</Ajuda>: <strong style={{ color: cor }}>{nome}</strong></span>
+}
 
 export function FichaAluno({ aluno, acoes }: { aluno: Aluno; acoes?: ReactNode }) {
   const { jogo, provaPendente, aplicar, definir } = useJogo()
@@ -45,6 +51,10 @@ export function FichaAluno({ aluno, acoes }: { aluno: Aluno; acoes?: ReactNode }
       {acoes}
       {prontoParaProva(aluno) && (
           <div className="flex flex-col gap-2">
+            <p className="flex flex-wrap justify-between gap-x-3 text-sm">
+              <span><Ajuda alvo="Prova de Mestre" titulo="Prova de Mestre">{[`${aluno.nome} luta sem o grupo contra um eco da própria matéria.`, `Se passar, vira Mestre: fica 10% mais forte e pode dar ao grupo a ${AURAS[aluno.materia].nome}. ${AURAS[aluno.materia].descricao}`, 'Se não passar, não perde nada e pode tentar de novo.']}</Ajuda></span>
+              <ChanceDaProva aluno={aluno} />
+            </p>
             <Button className="h-11" disabled={!!jogo.prova || provaPendente === aluno.id} onClick={() => definir({ provaPendente: aluno.id })}>{provaPendente === aluno.id ? 'Começa quando a luta acabar' : 'Fazer a Prova de Mestre'}</Button>
           </div>
       )}
@@ -73,14 +83,18 @@ export function FichaAluno({ aluno, acoes }: { aluno: Aluno; acoes?: ReactNode }
           <p className="mt-3 text-sm"><span className="text-muted-foreground">Só de {aluno.nome}: </span><strong style={{ color: COR_ELEMENTO[heroi.feitico.elemento] }}><Ajuda alvo={heroi.feitico.nome} titulo={heroi.feitico.nome} cor={COR_ELEMENTO[heroi.feitico.elemento]}>{[...explicarFeitico(heroi.feitico, aluno), `Sai sozinho a cada ${ACOES_DO_FEITICO_PROPRIO} ações, além do feitiço das runas.`]}</Ajuda></strong></p>
         )}
         {espaco !== null && (
-          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Runas guardadas">
-            {RUNAS.map((r) => (
-              <AjudaDoBotao key={r} titulo={`Runa de ${NOME_RUNA[r]}`} cor={COR_ELEMENTO[r]} botao={(
-                <Button variant="secondary" className="h-10 disabled:pointer-events-auto" disabled={jogo.runas[r] <= 0} onClick={() => encaixar(r)}>
-                  <IconeRuna runa={r} className="size-4" /> {NOME_RUNA[r]} {jogo.runas[r]}
+          <div className="mt-3 flex flex-col items-start gap-1.5" role="group" aria-label="Runas guardadas">
+            <p className="text-sm text-muted-foreground">Escolha a runa do espaço {espaco + 1}.{aluno.runas[espaco] && ' A que sair volta para a mochila.'}</p>
+            {RUNAS.map((r) => {
+              const tem = jogo.runas[r] > 0
+              return (
+                <Button key={r} variant="secondary" className="h-auto min-h-11 w-full justify-start gap-3 px-3 py-1.5 text-left whitespace-normal" disabled={!tem} onClick={() => encaixar(r)}>
+                  <IconeRuna runa={r} className="size-5" />
+                  <span className="w-20 shrink-0">{NOME_RUNA[r]} <span className="tabular-nums">{jogo.runas[r]}</span></span>
+                  <span className="min-w-0 flex-1 text-sm font-medium">{tem ? previsao(r) : 'Você não tem. Dá para comprar na Escola.'}</span>
                 </Button>
-              )}>{[SOBRE_RUNA[r], previsao(r), jogo.runas[r] <= 0 ? 'Você não tem nenhuma. Dá para comprar na Escola.' : null]}</AjudaDoBotao>
-            ))}
+              )
+            })}
             {aluno.runas[espaco] && <Button variant="ghost" className="h-10" onClick={() => encaixar(null)}>Tirar</Button>}
           </div>
         )}

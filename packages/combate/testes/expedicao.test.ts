@@ -61,6 +61,26 @@ describe('expedição', () => {
     expect(localDo(11)).toMatchObject({ indice: 1, andar: 1 })
     expect(localDo(20).chefe).toBe(true)
   })
+  it('depois da Mula começa o Forte, e o jogo para no último andar dele', () => {
+    expect(localDo(21)).toMatchObject({ indice: 2, andar: 1 })
+    expect(localDo(30)).toMatchObject({ chefe: true, inimigos: ['ipupiara'] })
+    const base = novoJogo(1, 0)
+    const forte: EstadoJogo = { ...base, maiorAndar: 20, parada: 20, derrotas: 10, alunos: base.alunos.map((a) => ({ ...a, nivel: 40, runas: ['vento', 'vento', null] })) }
+    const e = seguir(concluirBatalha(iniciarExpedicao(forte)))
+    expect(e.expedicao).toMatchObject({ andar: 21, corrupcao: 0 })
+    expect(localDo(ANDARES + 5).andar).toBe(10)
+  })
+  it('o Ipupiara resiste a Água, é fraco contra Fogo e molha o grupo todo', () => {
+    const base = novoJogo(1, 0)
+    const grupo = base.alunos.map((a) => ({ ...a, nivel: 40 }))
+    const dano = (runa: 'fogo' | 'agua') => {
+      const r = simularBatalha({ grupo: grupo.map((a) => ({ ...a, runas: [runa, 'vento', null] })), inimigos: ['ipupiara'], andar: 30, semente: 4 })
+      expect(r.eventos.some((x) => x.tipo === 'acao' && x.nome === 'Maré Alta' && x.alvos.length > 1)).toBe(true)
+      return r.eventos.filter((x) => x.tipo === 'dano' && x.alvo === 'ipupiara-0' && x.elemento === runa)
+    }
+    expect(dano('agua').every((x) => x.tipo === 'dano' && x.resistiu)).toBe(true)
+    expect(dano('fogo').some((x) => x.tipo === 'dano' && !x.resistiu)).toBe(true)
+  })
   it('heróis entram um por vitória, uma vez só, e usam o feitiço próprio', () => {
     const forte = novoJogo(1, 0)
     let e: EstadoJogo = { ...forte, maiorAndar: 12, parada: 1, alunos: forte.alunos.map((a) => ({ ...a, nivel: 15 })) }

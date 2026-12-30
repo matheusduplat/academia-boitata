@@ -1,6 +1,6 @@
 /** Joga partidas inteiras com um jogador automático e mede o ritmo do protótipo. */
 import {
-  comprarRuna, seguir, construir, custoConstrucao, custoMelhoria, melhorarEquipado, TIPOS_ITEM, batalhaDaExpedicao, concluirBatalha, concluirProva, custoRecrutar,
+  ANDARES, comprarRuna, seguir, construir, custoConstrucao, custoMelhoria, melhorarEquipado, TIPOS_ITEM, batalhaDaExpedicao, concluirBatalha, concluirProva, custoRecrutar,
   encaixarRuna, equiparMelhores, iniciarExpedicao, iniciarProva, novoJogo, podeFazerProva, poderDeCombate,
   receberMetas, recrutar, type EstadoJogo, type Runa,
 } from '../src/index.ts'
@@ -48,21 +48,23 @@ function cuidarDaEscola(e: EstadoJogo): EstadoJogo {
   return s
 }
 
-const marcos: Record<string, number[]> = { descanso: [], recrutou: [], andar8: [], chefe: [], nivel10: [], mestre: [], bonde: [], mula: [] }
+const marcos: Record<string, number[]> = { descanso: [], recrutou: [], andar8: [], chefe: [], nivel10: [], bonde: [], mula: [], nivel20: [], mestre: [], capitao: [], ipupiara: [], nivel30: [] }
 const provas = { runas: [0, 0], elementos: [0, 0], alquimia: [0, 0], invocacao: [0, 0], ilusao: [0, 0] }
 let derrotas = 0, lutas = 0, semFim = 0
-const durAndar: number[][] = Array.from({ length: 21 }, () => [])
+const durAndar: number[][] = Array.from({ length: ANDARES + 1 }, () => [])
 for (let p = 0; p < PARTIDAS; p++) {
   let e = novoJogo(1000 + p * 7919, 0)
   let seg = 0
   const feito = new Set<string>()
   const marcar = (k: string) => { if (!feito.has(k)) { feito.add(k); marcos[k]!.push(seg / 60) } }
-  while (seg < 6 * 3600 && !feito.has('mula')) {
+  while (seg < 6 * 3600 && !feito.has('ipupiara')) {
     // Aprendeu com a primeira derrota para o chefe: troca Fogo por Água.
     if (e.maiorAndar >= 9 && !feito.has('chefe')) {
       if (e.alunos[1]!.runas[0] !== 'agua' && e.runas.agua === 0) e = comprarRuna(e, 'agua')
       e = trocarRunas(e, 'aluno-2', ['agua', 'vento'])
     }
+    // Contra o Ipupiara, que resiste a Água, volta para o Fogo.
+    if (e.maiorAndar >= 29) e = trocarRunas(e, 'aluno-2', ['fogo', 'vento'])
     e = e.expedicao ? seguir(e) : iniciarExpedicao(e)
     lutas++
     const r = batalhaDaExpedicao(e.expedicao!)
@@ -75,11 +77,13 @@ for (let p = 0; p < PARTIDAS; p++) {
     if (e.maiorAndar >= 10) marcar('chefe')
     if (e.maiorAndar >= 15) marcar('bonde')
     if (e.maiorAndar >= 20) marcar('mula')
+    if (e.maiorAndar >= 25) marcar('capitao')
+    if (e.maiorAndar >= 30) marcar('ipupiara')
     if (!ATENTO) continue
     e = cuidarDaEscola(e)
     if (e.alunos.length > 3) marcar('recrutou')
     for (const a of e.alunos) {
-      if (a.nivel >= 10) marcar('nivel10')
+      for (const n of [10, 20, 30]) if (a.nivel >= n) marcar(`nivel${n}`)
       if (podeFazerProva(e, a)) {
         e = concluirProva(iniciarProva(e, a.id))
         const ok = e.alunos.find((x) => x.id === a.id)!.mestre
@@ -88,11 +92,11 @@ for (let p = 0; p < PARTIDAS; p++) {
       }
     }
   }
-  if (!feito.has('mula')) semFim++
+  if (!feito.has('ipupiara')) semFim++
 }
 const med = (l: number[]) => { const s = [...l].sort((a, b) => a - b); return s.length ? s.map((x) => x)[Math.floor(s.length / 2)]!.toFixed(1) : '-' }
 const q = (l: number[], f: number) => { const s = [...l].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) * f)]!.toFixed(1) : '-' }
-console.log(`${PARTIDAS} partidas · ${lutas} lutas · ${(derrotas / lutas * 100).toFixed(0)}% derrotas · ${semFim} sem vencer a Mula em 6 h`)
+console.log(`${PARTIDAS} partidas · ${lutas} lutas · ${(derrotas / lutas * 100).toFixed(0)}% derrotas · ${semFim} sem vencer o Ipupiara em 6 h`)
 console.table(Object.fromEntries(Object.entries(marcos).map(([k, l]) => [k, { chegaram: l.length, 'min (mediana)': med(l), p10: q(l, .1), p90: q(l, .9) }])))
 console.log('duração mediana por andar (s):', durAndar.slice(1).map(med).join('  '))
 console.log('provas [passou, reprovou]:', JSON.stringify(provas))

@@ -44,6 +44,9 @@ export function Alunos() {
     return () => removeEventListener('keydown', tecla)
   }, [trocando])
 
+  // Quem chega aqui por um aluno específico vai direto para a ficha dele.
+  useEffect(() => { if (alunoAberto && innerWidth < 1024) rolarAte(fichaRef.current) }, [])
+
   const quando = jogo.expedicao?.fase === 'lutando' ? ' Vale a partir da próxima luta.' : ''
 
   const trocar = (a: string, b: string) => {

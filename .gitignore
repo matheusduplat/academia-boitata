@@ -3,3 +3,5 @@ dist
 /versao-de-teste*
 *.local
 *.tsbuildinfo
+test-results
+playwright-report

@@ -1,14 +1,15 @@
 /** Estima o Poder do grupo com que cada andar é vencido em 8 de 10 tentativas, na média dos grupos que um jogador monta. */
-import { ANDARES, corrupcaoAoChegar, ESCOLA_VAZIA, localDo, poderDoGrupo, simularBatalha } from '../src/index.ts'
+import { ANDARES, corrupcaoAoChegar, ESCOLA_VAZIA, localDo, NIVEL_MAXIMO, poderDoGrupo, simularBatalha } from '../src/index.ts'
 import { GRUPOS, montar } from './apoio.ts'
 
 const META = 0.8
 const FAIXA = 100
 const linhas: string[] = []
-for (let andar = 1; andar <= ANDARES; andar++) {
+const [DE, ATE] = [Number(process.argv[2] ?? 1), Number(process.argv[3] ?? ANDARES)]
+for (let andar = DE; andar <= ATE; andar++) {
   const faixas = new Map<number, { v: number; n: number; d: number }>()
-  for (const vagas of Object.values(GRUPOS)) for (let s = 0; s < 1500; s++) {
-    const grupo = montar(vagas, 1 + (s % 20), andar, s)
+  for (const vagas of Object.values(GRUPOS)) for (let s = 0; s < 2400; s++) {
+    const grupo = montar(vagas, 1 + (s % NIVEL_MAXIMO), andar, s)
     const f = Math.round(poderDoGrupo(grupo) / FAIXA) * FAIXA
     const l = simularBatalha({ grupo, inimigos: localDo(andar).inimigos, andar, semente: s, corrupcao: corrupcaoAoChegar(ESCOLA_VAZIA, andar) })
     const x = faixas.get(f) ?? { v: 0, n: 0, d: 0 }

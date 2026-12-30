@@ -75,6 +75,7 @@ export interface Feitico {
 export type EspecieInimigo =
   | 'rato' | 'morcego' | 'vela' | 'caixote' | 'zelador' | 'boitata'
   | 'gato' | 'lampiao' | 'cao' | 'pedra' | 'bonde' | 'mula'
+  | 'siri' | 'gaivota' | 'polvora' | 'sentinela' | 'capitao' | 'ipupiara'
   | 'eco-runas' | 'eco-elementos' | 'eco-alquimia' | 'eco-invocacao' | 'eco-ilusao'
 
 export interface Lutador {

@@ -19,21 +19,21 @@ export function PainelDoGrupo() {
         </h2>
         {melhorias > 0 && <Button className="h-10 px-4" onClick={() => aplicar((e) => equiparMelhores(e))}>Equipar os melhores itens</Button>}
       </div>
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <ul className="grid grid-cols-4 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
         {grupo.map((a) => {
           const vida = vidas[a.id] ?? 1
           const magia = feiticoDasRunas(a.runas)
           return (
             <li key={a.id}>
               <AjudaDoBotao lado="bottom" titulo={`${a.nome}, ${NOME_MATERIA[a.materia]}`} cor={COR_MATERIA[a.materia]} botao={<button type="button" onClick={() => definir({ aba: 'alunos', alunoAberto: a.id })} style={{ borderColor: COR_MATERIA[a.materia] }}
-                className="flex w-full items-stretch overflow-hidden rounded-xl border-2 bg-muted text-left outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring max-sm:flex-col">
-                <Retrato aluno={a} className={`w-full shrink-0 max-sm:h-24 sm:w-24 ${vida <= 0 ? 'grayscale' : ''}`} />
-                <span className="flex min-w-0 flex-1 flex-col justify-between gap-1.5 p-2.5">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <strong className="truncate">{a.nome}</strong>
-                    <span className="shrink-0 text-sm text-muted-foreground">nv. {a.nivel}</span>
+                className="flex h-full w-full items-stretch overflow-hidden rounded-xl border-2 bg-muted text-left outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring max-sm:flex-col">
+                <Retrato aluno={a} className={`w-full shrink-0 max-sm:aspect-square sm:w-24 ${vida <= 0 ? 'grayscale' : ''}`} />
+                <span className="flex min-w-0 flex-1 flex-col justify-between gap-1.5 px-1 py-1.5 sm:p-2.5">
+                  <span className="flex justify-between gap-x-2 max-sm:flex-col max-sm:text-xs max-sm:leading-tight sm:items-baseline">
+                    <strong className="line-clamp-2 sm:truncate">{a.nome}</strong>
+                    <span className="shrink-0 text-xs text-muted-foreground sm:text-sm">nv. {a.nivel}</span>
                   </span>
-                  <span className="flex justify-between gap-2 text-sm"><span style={{ color: COR_MATERIA[a.materia] }}>{NOME_MATERIA[a.materia]}</span><span className="font-semibold tabular-nums">{numero(poderDeCombate(a))}</span></span>
+                  <span className="flex justify-between gap-2 text-sm max-sm:hidden"><span style={{ color: COR_MATERIA[a.materia] }}>{NOME_MATERIA[a.materia]}</span><span className="font-semibold tabular-nums">{numero(poderDeCombate(a))}</span></span>
                   <span className="flex flex-col gap-1" aria-label={`Vida ${Math.round(vida * 100)}%`}>
                     <span className="h-2.5 overflow-hidden rounded-full bg-[#0a1d22]"><span className="block h-full rounded-full transition-[width] duration-200" style={{ width: `${vida * 100}%`, background: vida < 0.35 ? '#ffd35c' : '#8fe07a' }} /></span>
                     <span className="h-1.5 overflow-hidden rounded-full bg-[#0a1d22]"><span className="block h-full rounded-full bg-[#5cbcff]" style={{ width: `${a.nivel >= NIVEL_MAXIMO ? 100 : (a.xp / xpParaSubir(a.nivel)) * 100}%` }} /></span>
@@ -46,7 +46,7 @@ export function PainelDoGrupo() {
         {grupo.length < TAMANHO_GRUPO && (
           <li>
             <button type="button" onClick={() => definir({ aba: jogo.alunos.length > grupo.length ? 'alunos' : 'escola' })}
-              className="flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring">
+              className="flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 p-1 text-center sm:text-sm rounded-xl border-2 border-dashed border-border text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring">
               <Plus className="size-6" aria-hidden /> {jogo.alunos.length > grupo.length ? 'Escolher aluno' : 'Matricular aluno'}
             </button>
           </li>

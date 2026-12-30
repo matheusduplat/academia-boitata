@@ -1,0 +1,103 @@
+import { abrirCom, expect, irPara, item, partida, partidaComProva, test } from './apoio'
+
+test('entra com um nome e continua ao recarregar', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Jogar' }).click()
+  await expect(page.getByRole('alert')).toContainText('pelo menos 2 letras')
+  await page.getByLabel('Como quer ser chamado?').fill('Iara')
+  await page.getByRole('button', { name: 'Jogar' }).click()
+  await expect(page.getByRole('region', { name: 'Grupo' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Grupo' })).toBeVisible()
+})
+
+test('quem chega vê a dica de boas-vindas sem rolar', async ({ page }) => {
+  await abrirCom(page, partida())
+  await expect(page.getByText('Boas-vindas à Academia Boitatá!')).toBeInViewport({ ratio: 1 })
+})
+
+test('o grupo luta sozinho, vence e ganha ouro', async ({ page }) => {
+  await abrirCom(page, partida())
+  await expect(page.getByText('Última luta:')).toBeVisible({ timeout: 75_000 })
+  await expect(page.getByRole('region', { name: 'Batalha' })).toContainText('2 de 10')
+})
+
+test('troca uma runa sabendo antes o que ela forma', async ({ page }) => {
+  await abrirCom(page, partida({ maiorAndar: 1, parada: 2 }))
+  await page.getByRole('button', { name: 'Trocar runas' }).click()
+  const ficha = page.getByRole('article', { name: /Ficha de/ })
+  await expect(ficha.getByRole('heading', { name: 'Feitiço' })).toBeInViewport()
+  await ficha.getByRole('button', { name: 'Espaço 3: vazio' }).click()
+  const fogo = ficha.getByRole('group', { name: 'Runas guardadas' }).getByRole('button', { name: /Fogo/ })
+  await expect(fogo).toContainText('Forma')
+  await fogo.click()
+  await expect(ficha.getByRole('button', { name: 'Espaço 3: Fogo' })).toBeVisible()
+})
+
+test('equipa os achados da mochila', async ({ page }) => {
+  await abrirCom(page, partida({ maiorAndar: 6, parada: 6, itens: [item('achado')] }))
+  await irPara(page, 'Mochila')
+  await page.getByRole('button', { name: 'Equipar os melhores no grupo' }).click()
+  await expect(page.getByText('Nada guardado.')).toBeVisible()
+})
+
+test('matricula o quarto aluno', async ({ page }) => {
+  await abrirCom(page, partida({ maiorAndar: 3, parada: 4, ouro: 1000 }))
+  await irPara(page, 'Escola')
+  await expect(page.getByText('Seu grupo tem 1 vaga')).toBeVisible()
+  await expect(page.getByText('É o que ele estuda na escola de magia')).toBeVisible()
+  await page.getByRole('button', { name: 'Matricular aluno de Elementos' }).click()
+  await expect(page.getByText('Já está no grupo')).toBeVisible()
+  await page.getByRole('button', { name: 'Ver ficha' }).click()
+  await expect(page.getByRole('region', { name: 'Grupo' })).toContainText('4 de 4')
+})
+
+test('mostra o que o grupo ganhou com o jogo fechado', async ({ page }) => {
+  await abrirCom(page, partida({ maiorAndar: 3, parada: 3, ultimaVez: Date.now() - 2 * 3600_000 }))
+  const aviso = page.getByRole('alertdialog')
+  await expect(aviso).toContainText('Enquanto você dormia')
+  await aviso.getByRole('button', { name: 'Continuar' }).click()
+  await expect(aviso).toBeHidden()
+})
+
+test('nenhuma tela passa da largura, e toda aba abre do começo', async ({ page }) => {
+  await abrirCom(page, partida({ maiorAndar: 6, parada: 6, itens: [item('a'), item('b')] }))
+  for (const aba of ['Alunos', 'Mochila', 'Grimório', 'Escola', 'Batalha']) {
+    await page.evaluate(() => { scrollTo(0, 9999) })
+    await irPara(page, aba)
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), aba).toBeLessThanOrEqual(0)
+  }
+})
+
+test('faz a Prova de Mestre sabendo a chance de passar', async ({ page }) => {
+  await abrirCom(page, partidaComProva())
+  await irPara(page, 'Alunos')
+  const ficha = page.getByRole('article', { name: /Ficha de/ })
+  await expect(ficha).toContainText('Chance de passar: Alta')
+  await ficha.getByRole('button', { name: 'Fazer a Prova de Mestre' }).click()
+  await expect(ficha.getByRole('button', { name: 'Começa quando a luta acabar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Prova de/ })).toBeInViewport({ timeout: 40_000 })
+  await expect(page.getByText('agora é Mestre!')).toBeVisible({ timeout: 80_000 })
+})
+
+test('quem venceu a Mula encontra o Forte Esquecido', async ({ page }) => {
+  await abrirCom(page, partida({ maiorAndar: 20, parada: 21 }))
+  await expect(page.getByRole('region', { name: 'Batalha' })).toContainText('Forte Esquecido, 1 de 10')
+  const mapa = page.getByRole('region', { name: 'Mapa' })
+  await expect(mapa.getByRole('button', { name: 'Forte Esquecido' })).toBeEnabled()
+  await expect(mapa.getByRole('button', { name: /Andar 10, Ipupiara/ })).toBeDisabled()
+})
+
+test('compra uma runa e constrói, vendo o que muda', async ({ page }) => {
+  await abrirCom(page, partida({ maiorAndar: 3, parada: 1, ouro: 165 }))
+  await irPara(page, 'Escola')
+  const loja = page.getByRole('region', { name: 'Loja de runas' })
+  await loja.getByRole('button', { name: /Comprar Runa de Fogo/ }).click()
+  await expect(loja.getByRole('listitem').filter({ hasText: 'Fogo' })).toContainText('Você tem 2')
+  await expect(loja.getByRole('listitem').filter({ hasText: 'Sombra' })).toContainText('Vença o andar 4')
+  const obras = page.getByRole('region', { name: 'Construções' })
+  await obras.getByRole('button', { name: /Construir Biblioteca/ }).click()
+  await expect(obras.getByRole('img', { name: 'Nível 1 de 5' })).toHaveCount(1)
+  await expect(obras.getByRole('button', { name: /Ampliar Biblioteca/ })).toBeVisible()
+})

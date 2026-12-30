@@ -24,7 +24,7 @@ export function Navegacao() {
       {ABAS.map(({ id, nome, Icone }) => {
         const aviso = avisos[id]
         return (
-          <button key={id} type="button" aria-current={id === aba ? 'page' : undefined} onClick={() => definir({ aba: id })}
+          <button key={id} type="button" aria-current={id === aba ? 'page' : undefined} onClick={() => definir({ aba: id, alunoAberto: null })}
             className={cn(
               'flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-semibold text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring lg:min-w-22 lg:text-sm',
               id === aba && 'bg-accent text-foreground shadow-[inset_0_-3px_0_var(--primary)]',

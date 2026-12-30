@@ -38,6 +38,8 @@ export class CenaBatalha {
   private corAura: string | null = null
   private aoTerminar: (() => void) | null = null
   private largura = 960
+  /** Até onde o quadro do andar cobre a cena; em telas largas ele fica de lado e não atrapalha. */
+  private topo = 0
   /** Meio e meia largura do círculo da aura. */
   private roda = { centro: 0, meia: 0 }
   /** Avisa a interface quando a vida de um aluno muda, de 0 a 1. */
@@ -58,6 +60,7 @@ export class CenaBatalha {
   redimensionar(l: number, a: number) {
     this.largura = Math.max(560, (l / a) * this.altura)
     const escala = Math.min(l / this.largura, a / this.altura)
+    this.topo = l < 640 ? 64 / escala : 0
     this.mundo.scale.set(escala)
     this.textos.scale.set(escala)
     this.origem = { x: (l - this.largura * escala) / 2, y: (a - this.altura * escala) / 2 }
@@ -166,7 +169,7 @@ export class CenaBatalha {
     t.anchor.set(0.5)
     t.scale.set(Math.min(1, (this.largura * 0.9) / t.width))
     const escala = t.scale.x
-    t.position.set(this.largura / 2, 58)
+    t.position.set(this.largura / 2, Math.max(58, this.topo + 26))
     this.textos.addChild(t)
     this.animar(dura, (p) => {
       if (!this.calmo) t.scale.set(escala * (p < 0.15 ? 0.7 + p * 2 : 1))
@@ -179,7 +182,7 @@ export class CenaBatalha {
     linhas.forEach(({ texto, cor }, i) => {
       const t = new Text({ text: texto, style: { fontFamily: 'Figtree Variable, sans-serif', fontSize: 24, fontWeight: '800', fill: cor, stroke: { color: '#0a1d22', width: 6 } }, resolution: 2 })
       t.anchor.set(0.5)
-      const y = 112 + i * 30
+      const y = Math.max(112, this.topo + 70) + i * 30
       t.position.set(this.largura / 2, y)
       this.textos.addChild(t)
       this.animar(1.5, (p) => {
@@ -225,7 +228,7 @@ export class CenaBatalha {
     t.anchor.set(0.5)
     // O nome do feitiço sobe acima da barra de vida, para não cobrir o rosto.
     const x = Math.max(t.width / 2 + 6, Math.min(this.largura - t.width / 2 - 6, a.x + a.figura.x + (titulo ? 0 : (Math.random() - 0.5) * 34)))
-    const y = Math.max(titulo ? 62 : 40, a.y - a.altura - (titulo ? 30 : -a.altura * 0.25))
+    const y = Math.max(titulo ? Math.max(62, this.topo + 24) : 40, a.y - a.altura - (titulo ? 30 : -a.altura * 0.25))
     t.position.set(x, y)
     this.textos.addChild(t)
     this.animar(0.95, (p) => {
@@ -272,7 +275,7 @@ export class CenaBatalha {
     const s = a.dados.lado === 'grupo' ? 1 : -1
     const { braco, raio } = a.desenho
     const perto = Math.abs(alvo.x - a.x) < raio + alvo.desenho.raio + 46
-    if (!perto) this.efeitos.projetil(this.saida(a), this.centro(alvo), a.dados.elemento ?? (a.dados.especie === 'vela' || a.dados.especie === 'lampiao' ? 'fogo' : 'neutro'), VIAGEM)
+    if (!perto) this.efeitos.projetil(this.saida(a), this.centro(alvo), a.dados.elemento ?? (a.dados.especie === 'vela' || a.dados.especie === 'lampiao' || a.dados.especie === 'polvora' ? 'fogo' : 'neutro'), VIAGEM)
     const impulso = perto ? (a.altura > 170 ? 26 : 16) : 5
     // Recua um pouco, golpeia no instante do impacto e se recompõe.
     this.animar(0.62, (p) => {
@@ -430,6 +433,8 @@ export class CenaBatalha {
     // Barra, escudo e nome acompanham quem anda.
     for (const a of this.atores.values()) {
       a.barra.position.copyFrom(a.figura.position)
+      // A barra de quem é alto desce o bastante para não ficar atrás do quadro do andar.
+      if (this.topo) a.barra.y = Math.max(a.barra.y, this.topo + 26 + a.altura - a.y)
       a.bolha.position.copyFrom(a.figura.position)
       a.raiz.position.set(a.x + a.entrada + a.tranco, a.y)
       a.nome.position.set(a.raiz.x + a.figura.x, a.y + a.figura.y + 9)

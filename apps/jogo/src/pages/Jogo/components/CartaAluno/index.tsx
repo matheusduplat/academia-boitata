@@ -35,7 +35,7 @@ export function CartaAluno({ aluno: a, aberto, alvo, diferenca, sobre, apagado, 
         <Retrato aluno={a} className="pointer-events-none aspect-square w-full" />
         <span className="absolute bottom-1 left-1 rounded bg-[#0a1d22e6] px-1.5 py-0.5 text-xs font-bold tabular-nums">Nv {a.nivel}</span>
         {a.heroi && <Star className="absolute top-9 left-1 size-4 fill-[#ffd98a] stroke-[#150f1c]" role="img" aria-label="Herói" />}
-        {prontoParaProva(a) && !alvo && <span className="absolute right-1 bottom-1 rounded bg-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground"><Crown className="size-4 sm:hidden" role="img" aria-label="Pode fazer a Prova de Mestre" /><span className="max-sm:hidden">Prova!</span></span>}
+        {prontoParaProva(a) && !alvo && <span className="absolute right-1 bottom-1 max-sm:top-5 max-sm:bottom-auto rounded bg-primary px-1.5 max-sm:px-1 py-0.5 text-xs font-bold text-primary-foreground"><Crown className="size-4 sm:hidden" role="img" aria-label="Pode fazer a Prova de Mestre" /><span className="max-sm:hidden">Prova!</span></span>}
         {alvo && (
           <span className="absolute inset-0 grid place-items-center bg-[#0a1d2299]">
             <span className="flex flex-col items-center gap-1 font-bold">

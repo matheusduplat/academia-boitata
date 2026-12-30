@@ -25,6 +25,9 @@ export const NOME_CRIATURA: Record<Elemento, string> = {
   fogo: 'Raposa de Brasa', agua: 'Raposa de Maré', vento: 'Raposa de Vento', vida: 'Raposa de Broto', sombra: 'Raposa de Sombra', neutro: 'Espírito Antigo',
 }
 
+/** Inimigos cujo golpe comum tem elemento. */
+const ELEMENTO_DO_GOLPE: Partial<Record<EspecieInimigo, Elemento>> = { vela: 'fogo', boitata: 'fogo', lampiao: 'fogo', mula: 'fogo', polvora: 'fogo', ipupiara: 'agua' }
+
 interface Unidade extends Lutador {
   at: Atributos
   escudo: number
@@ -249,11 +252,14 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
       : u.especie === 'zelador' && u.acoes % 4 === 0 ? { nome: 'Molho de Chaves', elemento: 'neutro' as const, mult: 0.8, queima: 0 }
       : u.especie === 'bonde' && u.acoes % 4 === 0 ? { nome: 'Sineta Assombrada', elemento: 'neutro' as const, mult: 0.7, queima: 0 }
       : u.especie === 'mula' && u.acoes % 3 === 0 ? { nome: 'Atropelo', elemento: 'fogo' as const, mult: 0.75, queima: 0.08 }
+      : u.especie === 'capitao' && u.acoes % 4 === 0 ? { nome: 'Fogo, Canhões!', elemento: 'neutro' as const, mult: 0.75, queima: 0 }
+      : u.especie === 'ipupiara' && u.acoes % 3 === 0 ? { nome: 'Maré Alta', elemento: 'agua' as const, mult: 0.75, queima: 0 }
       : null
     if (especial) {
       eventos.push({ t: t(), tipo: 'acao', autor: u.id, nome: especial.nome, feitico: true, elemento: especial.elemento, alvos: v.map((y) => y.id) })
       for (const alvo of v) {
         atacar(u, alvo, especial.mult, especial.elemento)
+        if (u.especie === 'ipupiara' && alvo.vida > 0) alvo.lento = 2
         if (especial.queima && alvo.vida > 0) alvo.queima = { dano: u.at.poder * especial.queima, turnos: 3 }
       }
       return
@@ -261,7 +267,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     // Guardiões de Runas atraem a maior parte dos golpes.
     const guardioes = v.filter((y) => y.materia === 'runas')
     const alvo = guardioes.length && sorte.chance(0.6) ? sorte.escolher(guardioes) : sorte.escolher(v)
-    const elemento: Elemento = u.especie === 'vela' || u.especie === 'boitata' || u.especie === 'lampiao' || u.especie === 'mula' ? 'fogo' : 'neutro'
+    const elemento = ELEMENTO_DO_GOLPE[u.especie!] ?? 'neutro'
     eventos.push({ t: t(), tipo: 'acao', autor: u.id, nome: 'Golpe', feitico: false, elemento, alvos: [alvo.id] })
     atacar(u, alvo, 1, elemento)
   }

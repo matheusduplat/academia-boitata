@@ -1,4 +1,4 @@
-import { andarLiberado, ANDARES_POR_RUINA, localDo, RUINAS } from '@boitata/combate'
+import { andarLiberado, ANDARES, ANDARES_POR_RUINA, localDo, RUINAS } from '@boitata/combate'
 import { Flame, Lock, Tent } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,7 @@ import { lerChance, useChances } from '@/utility/hooks/Jogo/useChances'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
 
-const EM_BREVE = ['Forte Esquecido', 'Mercado das Sombras', 'Grutas da Baía', 'Torre dos Sonhos']
+const EM_BREVE = ['Mercado das Sombras', 'Grutas da Baía', 'Torre dos Sonhos']
 
 /** Os andares são portas em arco; a cor do número é a chance de o grupo vencer. */
 export function Mapa() {
@@ -69,7 +69,7 @@ export function Mapa() {
           )
         })}
       </ol>
-      <p className="mt-5 text-sm text-muted-foreground">Em breve: {EM_BREVE.join(', ')}.</p>
+      <p className="mt-5 text-sm text-muted-foreground">{jogo.maiorAndar >= ANDARES && <strong className="text-foreground">Você venceu todas as Ruínas abertas! </strong>}Em breve: {EM_BREVE.join(', ')}.</p>
     </section>
   )
 }

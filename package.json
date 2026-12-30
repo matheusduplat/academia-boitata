@@ -2,13 +2,17 @@
   "name": "academia-boitata",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w @boitata/jogo",
     "build": "npm run build -w @boitata/jogo",
     "versao-de-teste": "npm run build && node scripts/versao-de-teste.mjs",
     "test": "npm run test -w @boitata/combate",
     "typecheck": "npm run typecheck --workspaces",
-    "balancear": "npm run balancear -w @boitata/combate"
+    "balancear": "npm run balancear -w @boitata/combate",
+    "testar-telas": "npm run build && npm run testar -w @boitata/jogo"
   }
 }
