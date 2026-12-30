@@ -1,6 +1,7 @@
 import * as c from '@boitata/combate'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { chaveDoJogo, jogadorAtual } from '../../jogador'
 
 export type Aba = 'batalha' | 'alunos' | 'mochila' | 'grimorio' | 'escola'
 
@@ -49,7 +50,8 @@ export const useJogo = create<Loja>()(
       recomecar: () => set({ guia: true, aba: 'batalha', alunoAberto: null, jogo: novo(), andarEscolhido: null, provaPendente: null, ganhoSoneca: null }),
     }),
     {
-      name: 'academia-boitata',
+      // Este arquivo só carrega depois da tela do nome.
+      name: chaveDoJogo(jogadorAtual() ?? ''),
       version: 7,
       // Completa o que versões antigas não guardavam; a luta em andamento recomeça.
       migrate: (salvo) => {

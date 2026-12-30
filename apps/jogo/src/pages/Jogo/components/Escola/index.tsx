@@ -6,6 +6,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { COR_ELEMENTO, COR_MATERIA, numero } from '@/utility/enumsAndObject/visual'
+import { jogadorAtual, sair } from '@/utility/jogador'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
 import { IconeRuna } from '../Runa'
@@ -91,6 +92,7 @@ export function Escola() {
         </ul>
       </section>
       {!guia && <Button variant="ghost" className="h-10 self-start" onClick={() => definir({ guia: true })}>Voltar a mostrar dicas</Button>}
+      <Button variant="ghost" className="h-10 self-start" onClick={sair}>Jogando como {jogadorAtual()}. Trocar de jogador</Button>
       <AlertDialog open={confirmando} onOpenChange={setConfirmando}>
         <AlertDialogTrigger render={<Button variant="ghost" className="h-10 self-start text-muted-foreground" />}>Apagar progresso</AlertDialogTrigger>
         <AlertDialogContent>

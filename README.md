@@ -1,6 +1,6 @@
 # Academia Boitatá
 
-Protótipo de um RPG idle de escola de magia. Roda só no navegador, sem servidor: a Ruína 1 (Porões do Casarão), com 10 andares e o Boitatá no fim.
+Protótipo de um RPG idle de escola de magia. Roda só no navegador, sem servidor: duas Ruínas, Porões do Casarão e Ladeiras Assombradas, com 10 andares cada.
 
 ## Rodar
 
@@ -10,6 +10,16 @@ npm run dev
 ```
 
 Abra http://localhost:5173.
+
+## Versão de teste
+
+```
+npm run versao-de-teste
+```
+
+Gera `versao-de-teste.zip`. Extraia na hospedagem, na raiz do site ou em uma subpasta; não precisa de PHP nem de banco. Quem joga digita só um nome, e o progresso fica no navegador de cada pessoa.
+
+Para atualizar, gere de novo e substitua os arquivos. O progresso continua, desde que o endereço (domínio e http ou https) seja o mesmo.
 
 ## Pastas
 
