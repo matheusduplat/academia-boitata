@@ -33,7 +33,12 @@ O envio usa SSH, com uma chave só para o deploy, e precisa destes secrets no Gi
 - `SSH_SERVIDOR`, `SSH_PORTA` e `SSH_USUARIO`.
 - `SSH_CHAVE`: a chave privada inteira. A pública fica cadastrada na Hostinger.
 - `SSH_KNOWN_HOSTS`: a identidade do servidor, que `ssh-keyscan -t ed25519 -p PORTA SERVIDOR` mostra.
-- `SSH_PASTA`: a pasta do site, como `domains/exemplo.com/public_html`.
+
+Na hospedagem, essa chave só consegue rodar uma cópia do `scripts/receber-deploy.sh`, que aceita apenas os tipos de arquivo do jogo. A pasta do site está na linha da chave, em `~/.ssh/authorized_keys`. Precisam ser atualizados à mão no servidor:
+
+- o próprio `receber-deploy.sh`, em `~/deploy`;
+- o `.htaccess` do site: se ele mudar aqui, o deploy é recusado até a cópia de lá ser trocada;
+- a pasta do site, ao trocar de domínio.
 
 O deploy não apaga arquivos antigos do servidor.
 

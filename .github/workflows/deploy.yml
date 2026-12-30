@@ -68,10 +68,8 @@ jobs:
           SSH_CHAVE: ${{ secrets.SSH_CHAVE }}
           # Identidade do servidor, para não enviar a outro que se passe por ele.
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
-          # Pasta do site a partir da pasta inicial, como domains/exemplo.com/public_html.
-          SSH_PASTA: ${{ secrets.SSH_PASTA }}
         run: |
-          for nome in SSH_SERVIDOR SSH_PORTA SSH_USUARIO SSH_CHAVE SSH_KNOWN_HOSTS SSH_PASTA; do
+          for nome in SSH_SERVIDOR SSH_PORTA SSH_USUARIO SSH_CHAVE SSH_KNOWN_HOSTS; do
             if [ -z "${!nome}" ]; then
               echo "::error::Falta cadastrar $nome no GitHub. Veja o README."
               exit 1
@@ -82,10 +80,6 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_CHAVE" | tr -d '\r' > ~/.ssh/deploy
           printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
-          conexao="ssh -p $SSH_PORTA -i $HOME/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20"
-          destino="$SSH_USUARIO@$SSH_SERVIDOR"
-          $conexao "$destino" "test -d '$SSH_PASTA'" || { echo "::error::Não consegui entrar no servidor ou a pasta do site não existe."; exit 1; }
-          # O index.html vai por último: só aponta para a versão nova quando ela já está toda lá.
-          # Nada é apagado no servidor, para não quebrar quem está com a versão anterior aberta.
-          rsync -rcvz --chmod=D755,F644 --exclude=/index.html -e "$conexao" jogo/ "$destino:$SSH_PASTA/"
-          rsync -cvz --chmod=F644 -e "$conexao" jogo/index.html "$destino:$SSH_PASTA/index.html"
+          # Do outro lado, a chave só consegue rodar o scripts/receber-deploy.sh, que confere e publica.
+          tar -czf - -C jogo . | ssh -p "$SSH_PORTA" -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o ConnectTimeout=20 "$SSH_USUARIO@$SSH_SERVIDOR"
