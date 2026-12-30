@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect } from 'react'
+import horizontal from '@/assets/marca/horizontal.svg'
 import { numero } from '@/utility/enumsAndObject/visual'
 import { useExpedicao } from '@/utility/hooks/Jogo/useExpedicao'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
@@ -49,7 +50,7 @@ export default function Jogo() {
       <div className="azulejo h-[22px] border-b-4 border-[#7a4a30]" aria-hidden />
       <div className="mx-auto flex max-w-[1180px] flex-col gap-4 px-4 pt-3 pb-24 lg:pb-8">
         <header className="flex items-center justify-between gap-2 sm:gap-4">
-          <h1 className="font-heading text-2xl leading-none max-sm:w-min max-sm:text-xl max-sm:leading-[1.05] sm:whitespace-nowrap sm:text-3xl">Academia Boitatá</h1>
+          <h1 className="shrink-0"><img src={horizontal} alt="Academia Boitatá" width={720} height={290} className="h-12 w-auto sm:h-16" /></h1>
           <Navegacao />
           <div className="flex items-center gap-2">
           <Ajuda titulo="Ouro" cor="#ffd98a" className="rounded-lg no-underline"

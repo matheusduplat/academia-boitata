@@ -180,3 +180,15 @@ test('melhora um item em uso vendo quanto ele aumenta', async ({ page }) => {
   await detalhe.getByRole('button', { name: 'Fechar' }).click()
   await expect(detalhe).toBeHidden()
 })
+
+test('a marca aparece na entrada e no topo, e os ícones existem', async ({ page }) => {
+  const carregou = () => page.getByRole('img', { name: 'Academia Boitatá' }).evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)
+  await page.goto('/')
+  await expect.poll(carregou).toBe(true)
+  await page.getByLabel('Como quer ser chamado?').fill('Iara')
+  await page.getByRole('button', { name: 'Jogar' }).click()
+  await expect(page.getByRole('banner')).toBeVisible()
+  await expect.poll(carregou).toBe(true)
+  const manifesto = await (await page.request.get('/manifest.json')).json() as { icons: { src: string }[] }
+  for (const { src } of [...manifesto.icons, { src: 'icone-180.png' }, { src: 'icone.svg' }]) expect((await page.request.get(`/${src}`)).headers()['content-type'], src).toContain('image/')
+})
