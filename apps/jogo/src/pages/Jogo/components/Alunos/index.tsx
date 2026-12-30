@@ -157,10 +157,10 @@ export function Alunos() {
         <FichaAluno key={aluno.id} aluno={aluno}
           acoes={reserva.length > 0 && (
             <div className="flex flex-wrap gap-2">
-              <Button variant={prontoParaProva(aluno) ? 'secondary' : 'default'} className="h-11 flex-1 basis-44 text-base" onClick={() => pedirTroca(aluno)}>
-                {!noGrupo(aluno.id) && vagas > 0 ? <><Plus aria-hidden /> Colocar no grupo</> : <><ArrowLeftRight aria-hidden /> {noGrupo(aluno.id) ? 'Trocar por alguém da reserva' : 'Trocar com alguém do grupo'}</>}
+              <Button variant={prontoParaProva(aluno) ? 'secondary' : 'default'} className="h-11 flex-1 basis-40 text-base" onClick={() => pedirTroca(aluno)}>
+                {!noGrupo(aluno.id) && vagas > 0 ? <><Plus aria-hidden /> Colocar no grupo</> : <><ArrowLeftRight aria-hidden /> {noGrupo(aluno.id) ? 'Trocar pela reserva' : 'Colocar no grupo'}</>}
               </Button>
-              {noGrupo(aluno.id) && grupo.length > 1 && <Button variant="ghost" className="h-11" onClick={() => sair(aluno)}>Tirar do grupo</Button>}
+              {noGrupo(aluno.id) && grupo.length > 1 && <Button variant="ghost" className="h-11" onClick={() => sair(aluno)}>Tirar</Button>}
             </div>
           )} />
       </div>

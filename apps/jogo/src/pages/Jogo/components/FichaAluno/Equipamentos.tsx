@@ -12,7 +12,7 @@ export function Equipamentos({ aluno }: { aluno: Aluno }) {
   const { jogo, aplicar } = useJogo()
   return (
     <div>
-      <h4 className="mb-2 font-heading text-lg"><Ajuda alvo="Equipamentos" titulo="Equipamentos">{['O grupo veste sozinha os itens melhores que acha.', `Cada item pode ser melhorado ${MELHORIA_MAXIMA} vezes com ouro.`]}</Ajuda></h4>
+      <h4 className="mb-2 text-sm font-semibold"><Ajuda alvo="Como funcionam os itens" titulo="Itens">{['O grupo veste sozinha os itens melhores que acha.', `Cada item pode ser melhorado ${MELHORIA_MAXIMA} vezes com ouro.`]}</Ajuda></h4>
       <ul className="grid gap-2 text-sm sm:grid-cols-3">
         {TIPOS_ITEM.map((t) => {
           const item = aluno.equipamentos[t]
@@ -29,7 +29,7 @@ export function Equipamentos({ aluno }: { aluno: Aluno }) {
                 <div className="min-w-0"><p className="leading-tight font-semibold" style={{ color: cor }}>{item.nome}</p><p className="text-xs text-muted-foreground">{NOME_RARIDADE[item.raridade]}, nv. {item.nivel}</p></div>
               </div>
               <p className="flex gap-1" role="img" aria-label={`Melhoria ${melhoria} de ${MELHORIA_MAXIMA}`}>{Array.from({ length: MELHORIA_MAXIMA }, (_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < melhoria ? 'bg-[#ffd98a]' : 'bg-[#0a1d22]'}`} />)}</p>
-              <ul className="flex-1">{ATRIBUTOS.filter((a) => item.bonus[a]).map((a) => <li key={a} className="flex justify-between gap-2"><span className="text-muted-foreground">{NOME_ATRIBUTO[a]}</span><strong className="tabular-nums">+{item.bonus[a]!.toLocaleString('pt-BR')}</strong></li>)}</ul>
+              <ul className="flex-1">{ATRIBUTOS.filter((a) => item.bonus[a]).map((a) => <li key={a} className="flex justify-between gap-2"><span className="text-muted-foreground">{NOME_ATRIBUTO[a]}</span><strong className="tabular-nums">+{numero(item.bonus[a]!)}</strong></li>)}</ul>
               {melhoria >= MELHORIA_MAXIMA ? <p className="grid h-10 place-items-center font-semibold text-[#ffd98a]">No máximo</p> : (
                 <Button variant="secondary" className="h-10 w-full gap-1 px-1" disabled={jogo.ouro < custoMelhoria(item)} aria-label={`Melhorar ${item.nome} por ${custoMelhoria(item)} de ouro`} onClick={() => aplicar((e) => melhorarEquipado(e, aluno.id, t))}>Melhorar <Coins className="text-[#ffd98a]" aria-hidden />{numero(custoMelhoria(item))}</Button>
               )}

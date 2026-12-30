@@ -1,8 +1,14 @@
 import { metaAtual, METAS } from '@boitata/combate'
 import { Button } from '@/components/ui/button'
 import { numero } from '@/utility/enumsAndObject/visual'
-import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { useJogo, type AbaDaEscola, type AbaDaFicha } from '@/utility/hooks/Jogo/useJogo'
 import { IconeRuna } from '../Runa'
+
+/** Aba interna em que cada meta se resolve. */
+const DESTINO: Record<string, { abaDaEscola?: AbaDaEscola; abaDaFicha?: AbaDaFicha }> = {
+  'quarto-aluno': { abaDaEscola: 'matricula' }, construcao: { abaDaEscola: 'obras' }, 'melhoria-2': { abaDaFicha: 'itens' },
+  'feiticos-5': { abaDaFicha: 'feitico' }, 'feiticos-15': { abaDaFicha: 'feitico' }, 'feiticos-todos': { abaDaFicha: 'feitico' },
+}
 
 export function Metas() {
   const { jogo, aba, definir } = useJogo()
@@ -26,7 +32,7 @@ export function Metas() {
         Prêmio: <strong>{numero(ouro)} de ouro</strong>{runa && <> e <IconeRuna runa={runa} /></>}
       </p>
       {meta.onde !== aba && meta.onde !== 'batalha' && (
-        <Button variant="secondary" className="h-10 px-4" onClick={() => definir({ aba: meta.onde })}>Ir para lá</Button>
+        <Button variant="secondary" className="h-10 px-4" onClick={() => definir({ aba: meta.onde, ...DESTINO[meta.id] })}>Ir para lá</Button>
       )}
       <span className="sr-only">{jogo.metas.length} de {METAS.length} metas concluídas</span>
     </section>

@@ -41,7 +41,7 @@ export function Matricula() {
       <h3 className="font-heading text-xl">Matricular aluno</h3>
       <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">
         {lugares <= 0 ? `Todas as ${MAXIMO_ALUNOS} vagas estão ocupadas. Os heróis que você encontra nas Ruínas entram de graça e não ocupam vaga.`
-          : <>Mais alunos deixam o grupo mais forte: até {TAMANHO_GRUPO} lutam juntos, e os da reserva servem para trocar conforme o andar pede. Cada um custa ouro. {vagas > 0 ? <strong className="text-foreground">Seu grupo tem {vagas === 1 ? '1 vaga' : `${vagas} vagas`}: ele já entra lutando.</strong> : 'Seu grupo está completo: ele vai para a reserva, e você troca quando quiser.'}</>}
+          : <>Mais alunos, grupo mais forte: {TAMANHO_GRUPO} lutam, e os outros esperam na reserva. {vagas > 0 ? <strong className="text-foreground">Seu grupo tem {vagas === 1 ? '1 vaga' : `${vagas} vagas`}: quem chega já luta.</strong> : 'Seu grupo está completo: quem chega vai para a reserva.'}</>}
       </p>
       <ul className="mt-3 flex flex-wrap gap-2 text-sm">
         <li className="rounded-md bg-muted px-2.5 py-1">No grupo: <strong className="tabular-nums">{grupo.length} de {TAMANHO_GRUPO}</strong></li>
@@ -50,7 +50,7 @@ export function Matricula() {
       {lugares > 0 && <>
         <div className="mt-4 flex items-start gap-3 rounded-xl bg-muted p-3">
           <GraduationCap className="mt-0.5 size-6 shrink-0 text-[#ffd98a]" aria-hidden />
-          <p className="max-w-[75ch] text-sm leading-snug"><strong className="block text-base">Escolha a matéria do aluno</strong>É o que ele estuda na escola de magia, e decide o que ele faz na luta: defender, causar dano, curar. A matéria não muda depois. Um bom grupo mistura: alguém na defesa, alguém na cura e o resto no dano.</p>
+          <p className="max-w-[75ch] text-sm leading-snug"><strong className="block text-base">Escolha a matéria do aluno</strong>É o que ele estuda na escola de magia, e decide o papel dele na luta. Misture: um na defesa, um na cura e o resto no dano.</p>
         </div>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {MATERIAS.map((m) => {

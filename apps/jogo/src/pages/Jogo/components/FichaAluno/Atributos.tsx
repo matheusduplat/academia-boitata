@@ -15,7 +15,7 @@ export function Atributos({ aluno }: { aluno: Aluno }) {
 
   return (
     <div>
-      <h4 className="mb-2 font-heading text-lg"><Ajuda alvo="Atributos" titulo="Como ler as barras">{['Barra cheia é o melhor da academia naquele atributo.', 'Azul é do próprio aluno; dourado vem dos equipamentos.']}</Ajuda></h4>
+      <h4 className="mb-3 text-sm font-semibold"><Ajuda alvo="Como ler as barras" titulo="Como ler as barras">{['Barra cheia é o melhor da academia naquele atributo.', 'Azul é do próprio aluno; dourado vem dos equipamentos.']}</Ajuda></h4>
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         {ATRIBUTOS.map((a) => {
           const Icone = ICONE[a]

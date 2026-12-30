@@ -6,6 +6,7 @@ import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { useMetas } from '@/utility/hooks/Jogo/useMetas'
 import { usePresenca } from '@/utility/hooks/Jogo/usePresenca'
 import { Ajuda } from './components/Ajuda'
+import { Ajustes } from './components/Ajustes'
 import { Controles } from './components/Controles'
 import { PainelDoGrupo } from './components/PainelDoGrupo'
 import { Escola } from './components/Escola'
@@ -47,13 +48,16 @@ export default function Jogo() {
     <>
       <div className="azulejo h-[22px] border-b-4 border-[#7a4a30]" aria-hidden />
       <div className="mx-auto flex max-w-[1180px] flex-col gap-4 px-4 pt-3 pb-24 lg:pb-8">
-        <header className="flex items-center justify-between gap-6">
-          <h1 className="font-heading text-2xl leading-none whitespace-nowrap sm:text-3xl">Academia Boitatá</h1>
+        <header className="flex items-center justify-between gap-2 sm:gap-4">
+          <h1 className="font-heading text-2xl leading-none max-sm:w-min max-sm:text-xl max-sm:leading-[1.05] sm:whitespace-nowrap sm:text-3xl">Academia Boitatá</h1>
           <Navegacao />
+          <div className="flex items-center gap-2">
           <Ajuda titulo="Ouro" cor="#ffd98a" className="rounded-lg no-underline"
             alvo={<span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-2 text-lg font-bold tabular-nums"><Coins className="size-5 text-[#ffd98a]" role="img" aria-label="Ouro" /> {numero(jogo.ouro)}</span>}>
             {['Vem das lutas. Use para melhorar equipamentos, matricular alunos, construir e comprar runas.', ...SOBRE_SONECA]}
           </Ajuda>
+          <Ajustes />
+          </div>
         </header>
         <Palco aoTerminar={terminouLuta} />
         <main><Tela /></main>

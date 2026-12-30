@@ -45,7 +45,7 @@ export function PainelDoGrupo() {
         })}
         {grupo.length < TAMANHO_GRUPO && (
           <li>
-            <button type="button" onClick={() => definir({ aba: jogo.alunos.length > grupo.length ? 'alunos' : 'escola' })}
+            <button type="button" onClick={() => definir({ aba: jogo.alunos.length > grupo.length ? 'alunos' : 'escola', abaDaEscola: 'matricula' })}
               className="flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 p-1 text-center sm:text-sm rounded-xl border-2 border-dashed border-border text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring">
               <Plus className="size-6" aria-hidden /> {jogo.alunos.length > grupo.length ? 'Escolher aluno' : 'Matricular aluno'}
             </button>

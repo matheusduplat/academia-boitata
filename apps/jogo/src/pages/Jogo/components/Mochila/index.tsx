@@ -56,7 +56,7 @@ export function Mochila() {
                 <p className="text-sm text-muted-foreground">{NOME_TIPO[item.tipo]} {NOME_RARIDADE[item.raridade].toLowerCase()}, nv. {item.nivel}</p>
               </div>
             </div>
-            <p className="mt-2 text-sm">{ATRIBUTOS.filter((a) => item.bonus[a]).map((a) => `${NOME_ATRIBUTO[a]} +${item.bonus[a]!.toLocaleString('pt-BR')}`).join(', ')}</p>
+            <p className="mt-2 text-sm">{ATRIBUTOS.filter((a) => item.bonus[a]).map((a) => `${NOME_ATRIBUTO[a]} +${numero(item.bonus[a]!)}`).join(', ')}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {ganhos(item).filter((x) => x.ganho > 0).map(botao(item))}
               <Button variant="ghost" className="h-10" onClick={() => aplicar((e) => vender(e, [item.id]))}>Vender, {precoDe(item)}</Button>
