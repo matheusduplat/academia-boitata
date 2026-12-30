@@ -12,7 +12,9 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CI ? 2 : 6,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
-  use: { baseURL: `http://localhost:${PORTA}`, locale: 'pt-BR', trace: 'retain-on-failure' },
+  use: { baseURL: `http://localhost:${PORTA}`, locale: 'pt-BR', trace: 'retain-on-failure',
+    // O GitHub não tem placa de vídeo: menos animação evita que a luta fique lenta demais para o teste.
+    contextOptions: { reducedMotion: 'reduce' } },
   projects: [
     { name: 'computador', use: { ...devices['Desktop Chrome'], ...chrome } },
     { name: 'celular', use: { ...devices['Pixel 7'], ...chrome } },

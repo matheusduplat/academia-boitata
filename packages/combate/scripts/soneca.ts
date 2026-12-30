@@ -15,7 +15,7 @@ function jogar(e: EstadoJogo, ate: (e: EstadoJogo, seg: number) => boolean) {
 }
 const media = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
 const nivel = (e: EstadoJogo) => media(grupoAtual(e).map((a) => a.nivel))
-for (const alvo of [3, 6, 9, 10, 14, 17, 20]) {
+for (const alvo of [3, 6, 9, 13, 17, 20, 25]) {
   const linhas = [1, 2, 3, 4, 5, 6].map((s) => {
     const { e } = jogar(novoJogo(s * 7919, 0), (x) => x.maiorAndar >= alvo)
     const aberto = jogar(e, (_, seg) => seg >= 1800)

@@ -7,10 +7,12 @@ import { grupoAtual, sortear, type EstadoJogo } from './estado.ts'
 import type { Item, Runa } from './tipos.ts'
 
 /** Modo Soneca: com o jogo fechado, o grupo rende uma parte do que renderia aberto. */
-export const PARTE_DA_SONECA = 0.5
+export const PARTE_DA_SONECA = 0.3
 export const SONECA_MAXIMA = 8 * 3600
 const SONECA_MINIMA = 60
 const MEDIDA_MAXIMA = 1800
+/** Quantos andares o grupo volta ao vencer o último que alcançou; evita repetir sem parar o bônus de um chefe. */
+const RECUO = 4
 const HORAS_POR_ITEM = 1
 const HORAS_POR_RUNA = 2
 /** Caminhada e pausa entre uma luta e outra. */
@@ -28,7 +30,7 @@ export interface GanhoSoneca {
 
 /**
  * Quanto o grupo ganharia com o jogo aberto por esse tempo, no ritmo que tem agora.
- * Joga até meia hora em uma cópia e mantém a média: assim, uma noite longa não paga por andares que o grupo ainda não alcançou.
+ * Joga até meia hora em uma cópia, com a força de agora e só nos andares já alcançados, e mantém a média.
  */
 export function renderAberto(e: EstadoJogo, segundos: number) {
   const medida = Math.min(MEDIDA_MAXIMA, segundos)
@@ -39,6 +41,10 @@ export function renderAberto(e: EstadoJogo, segundos: number) {
     const luta = batalhaDaExpedicao(s.expedicao!)
     const dura = luta.duracao + (luta.vitoria ? ENTRE_LUTAS : ENTRE_LUTAS + 0.8)
     s = concluirBatalha(s, luta)
+    // Mede com a força de agora: na conta, ninguém sobe de nível, ganha itens ou entra no grupo.
+    s = { ...s, alunos: e.alunos, grupo: e.grupo, itens: [] }
+    // Andares novos, só com o jogo aberto: quem vence a fronteira volta alguns andares e sobe de novo.
+    if (s.maiorAndar > e.maiorAndar) s = { ...s, maiorAndar: e.maiorAndar, parada: Math.max(1, e.maiorAndar + 1 - RECUO), derrotas: 0, expedicao: null }
     // A última luta entra só pela parte que caberia no tempo.
     const parte = Math.min(1, (medida - tempo) / dura)
     ouro += s.ultima!.ouro * parte
