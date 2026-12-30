@@ -1,12 +1,9 @@
-import { localDo } from '@boitata/combate'
 import { Coins } from 'lucide-react'
-import {
-  AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { duracao, numero } from '@/utility/enumsAndObject/visual'
+import { numero } from '@/utility/enumsAndObject/visual'
 import { useExpedicao } from '@/utility/hooks/Jogo/useExpedicao'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { usePresenca } from '@/utility/hooks/Jogo/usePresenca'
+import { Ajuda } from './components/Ajuda'
 import { Controles } from './components/Controles'
 import { Equipe } from './components/Equipe'
 import { Escola } from './components/Escola'
@@ -17,6 +14,7 @@ import { Mapa } from './components/Mapa'
 import { Mochila } from './components/Mochila'
 import { Navegacao } from './components/Navegacao'
 import { Palco } from './components/Palco'
+import { SOBRE_SONECA, Soneca } from './components/Soneca'
 
 function Batalha() {
   return (
@@ -34,7 +32,7 @@ const TELAS = { batalha: Batalha, alunos: Grupo, mochila: Mochila, grimorio: Gri
 export default function Jogo() {
   usePresenca()
   const { terminouLuta } = useExpedicao()
-  const { jogo, ganhoOffline, aba, definir } = useJogo()
+  const { jogo, aba } = useJogo()
   const Tela = TELAS[aba]
 
   return (
@@ -44,27 +42,16 @@ export default function Jogo() {
         <header className="flex items-center justify-between gap-6">
           <h1 className="font-heading text-2xl leading-none whitespace-nowrap sm:text-3xl">Academia Boitatá</h1>
           <Navegacao />
-          <span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-2 text-lg font-bold tabular-nums" aria-label={`${numero(jogo.ouro)} de ouro`}>
-            <Coins className="size-5 text-[#ffd98a]" aria-hidden /> {numero(jogo.ouro)}
-          </span>
+          <Ajuda titulo="Ouro" cor="#ffd98a" className="rounded-lg no-underline"
+            alvo={<span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-2 text-lg font-bold tabular-nums"><Coins className="size-5 text-[#ffd98a]" role="img" aria-label="Ouro" /> {numero(jogo.ouro)}</span>}>
+            {['Vem das lutas. Use para melhorar equipamentos, matricular alunos, construir e comprar runas.', ...SOBRE_SONECA]}
+          </Ajuda>
         </header>
         <Palco aoTerminar={terminouLuta} />
         <main><Tela /></main>
       </div>
 
-      <AlertDialog open={!!ganhoOffline} onOpenChange={(aberto) => !aberto && definir({ ganhoOffline: null })}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>O grupo treinou sem você</AlertDialogTitle>
-            <AlertDialogDescription>
-              {ganhoOffline && `Em ${duracao(ganhoOffline.segundos)}, repetiu o andar ${localDo(ganhoOffline.andar).andar} de ${localDo(ganhoOffline.andar).ruina.nome} e trouxe ${numero(ganhoOffline.ouro)} de ouro e ${numero(ganhoOffline.xp)} de experiência para cada aluno.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => definir({ ganhoOffline: null })}>Continuar</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Soneca />
     </>
   )
 }

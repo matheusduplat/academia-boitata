@@ -11,7 +11,7 @@ function dicaPara(e: EstadoJogo, { aplicar, definir }: Pick<ReturnType<typeof us
   const abrir = (id: string) => () => definir({ aba: 'alunos', alunoAberto: id })
   const espacoVago = grupo.find((a) => a.runas.includes(null))
 
-  if (e.maiorAndar === 0) return { texto: 'Boas-vindas à Academia Boitatá! Seu grupo luta sozinho. Você cuida das runas, dos itens e da escola.' }
+  if (e.maiorAndar === 0) return { texto: 'Boas-vindas à Academia Boitatá! Seu grupo luta sozinho e continua treinando com o jogo fechado. Você cuida das runas, dos itens e da escola.' }
   if (e.descobertos.length <= 3 && espacoVago && RUNAS.some((r) => e.runas[r] > 0))
     return { texto: `${espacoVago.nome} tem um espaço de runa livre. Misture runas para descobrir feitiços novos.`, botao: 'Trocar runas', acao: abrir(espacoVago.id) }
   if (podeMatricular(e)) return { texto: 'O grupo leva quatro alunos, e você já tem ouro para matricular mais um.', botao: 'Ir à escola', acao: () => definir({ aba: 'escola' }) }

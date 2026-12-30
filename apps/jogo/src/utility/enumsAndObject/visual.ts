@@ -18,7 +18,7 @@ export const numero = (n: number) => Math.round(n).toLocaleString('pt-BR')
 export function duracao(segundos: number) {
   const h = Math.floor(segundos / 3600)
   const m = Math.floor((segundos % 3600) / 60)
-  return h ? `${h} h ${m} min` : `${m} min`
+  return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`
 }
 
 const PELES = ['#8a5a3c', '#b97f58', '#6b4330', '#d2a27c', '#a56b48', '#5f3a28']

@@ -17,7 +17,7 @@ export function useExpedicao() {
       if (passou) toast.success(`${nome} passou na prova e agora é Mestre!`)
       else toast(`${nome} não passou desta vez. Equipamentos melhores ajudam.`)
     } else {
-      aplicar(concluirBatalha)
+      aplicar((e) => concluirBatalha(e))
       const chegou = useJogo.getState().jogo.ultima?.heroi
       if (chegou) toast(`${HEROIS[chegou].nome} entrou para a academia!`, { description: HEROIS[chegou].historia, duration: 12_000, action: { label: 'Conhecer', onClick: () => definir({ aba: 'alunos', alunoAberto: `heroi-${chegou}` }) } })
     }

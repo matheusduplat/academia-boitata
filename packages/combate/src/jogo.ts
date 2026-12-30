@@ -11,10 +11,6 @@ import type { Aluno, EspacosDeRuna, HeroiId, Item, ResultadoBatalha, Runa, TipoI
 export const TAMANHO_GRUPO = 4
 export const MAXIMO_ALUNOS = 8
 export const CORRUPCAO_POR_ANDAR = 6
-const OFFLINE_MINIMO = 60
-export const OFFLINE_MAXIMO = 8 * 3600
-/** Segundos por andar repetido enquanto o jogador está fora: cerca de um décimo do ritmo de quem joga. */
-const OFFLINE_POR_ANDAR = 240
 
 export interface Expedicao {
   /** Cópia feita no começo de cada luta: trocas de equipamento e runas valem na luta seguinte. */
@@ -54,7 +50,7 @@ export interface EstadoJogo {
   ultimaVez: number
 }
 
-const sortear = (e: EstadoJogo) => {
+export const sortear = (e: EstadoJogo) => {
   const semente = (Math.imul(e.semente, 1664525) + 1013904223) >>> 0
   return { semente, sorte: criarSorte(semente) }
 }
@@ -117,10 +113,11 @@ export const batalhaDaExpedicao = (x: Expedicao): ResultadoBatalha =>
 /** Parte do prêmio do andar que uma derrota rende, conforme o quanto o grupo feriu os inimigos. */
 const PREMIO_DA_DERROTA = 0.8
 
-export function concluirBatalha(e: EstadoJogo): EstadoJogo {
+/** `luta` evita simular de novo quando quem chama já tem o resultado. */
+export function concluirBatalha(e: EstadoJogo, luta?: ResultadoBatalha): EstadoJogo {
   const x = e.expedicao
   if (!x || x.fase !== 'lutando') return e
-  const r = batalhaDaExpedicao(x)
+  const r = luta ?? batalhaDaExpedicao(x)
   const { semente, sorte } = sortear(e)
   const escola = efeitoDaEscola(e.construcoes)
   const aura = mestresPorPoder(x.grupo).find((m) => (r.vidas[m.id] ?? 0) > 0)?.materia
@@ -295,25 +292,5 @@ export function recrutar(e: EstadoJogo, materia: Aluno['materia']): EstadoJogo {
 
 export const podeMatricular = (e: EstadoJogo) => e.grupo.length < TAMANHO_GRUPO && e.alunos.length < TAMANHO_GRUPO && e.ouro >= custoRecrutar(e)
 export const alunosProntosParaProva = (e: EstadoJogo) => e.alunos.filter(prontoParaProva).length
-
-// ── Offline ──────────────────────────────────────────────────────────────────
-
-export interface GanhoOffline { segundos: number; ouro: number; xp: number; andar: number }
-
-/** Repete o maior andar comum já vencido, sem risco e sem itens. */
-export function receberOffline(e: EstadoJogo, agora: number): { estado: EstadoJogo; ganho: GanhoOffline | null } {
-  const segundos = Math.min(OFFLINE_MAXIMO, Math.floor((agora - e.ultimaVez) / 1000))
-  const estado = { ...e, ultimaVez: agora }
-  if (segundos < OFFLINE_MINIMO || e.maiorAndar === 0) return { estado, ganho: null }
-  const andar = e.maiorAndar - (localDo(e.maiorAndar).chefe ? 1 : 0)
-  const vezes = segundos / OFFLINE_POR_ANDAR
-  const xp = Math.round(xpDoAndar(andar) * vezes)
-  const ouro = Math.round(ouroDoAndar(andar) * vezes)
-  const ids = new Set(e.grupo)
-  return {
-    estado: { ...estado, ouro: e.ouro + ouro, alunos: e.alunos.map((a) => (ids.has(a.id) ? ganharXp(a, xp) : a)) },
-    ganho: { segundos, ouro, xp, andar },
-  }
-}
 
 export const vidaMaximaDe = (a: Aluno) => Math.round(atributosDe(a).vida)

@@ -17,9 +17,9 @@ interface Loja {
   andarEscolhido: number | null
   /** Aluno que fará a Prova de Mestre assim que a luta acabar. */
   provaPendente: string | null
-  ganhoOffline: c.GanhoOffline | null
+  ganhoSoneca: c.GanhoSoneca | null
   aplicar: (fn: (e: c.EstadoJogo) => c.EstadoJogo) => void
-  definir: (p: Partial<Pick<Loja, 'aba' | 'guia' | 'alunoAberto' | 'vidas' | 'andarEscolhido' | 'provaPendente' | 'ganhoOffline'>>) => void
+  definir: (p: Partial<Pick<Loja, 'aba' | 'guia' | 'alunoAberto' | 'vidas' | 'andarEscolhido' | 'provaPendente' | 'ganhoSoneca'>>) => void
   marcarPresenca: () => void
   voltar: () => void
   recomecar: () => void
@@ -37,16 +37,16 @@ export const useJogo = create<Loja>()(
       vidas: {},
       andarEscolhido: null,
       provaPendente: null,
-      ganhoOffline: null,
+      ganhoSoneca: null,
       aplicar: (fn) => set((s) => ({ jogo: fn(s.jogo) })),
       definir: (p) => set(p),
       marcarPresenca: () => set((s) => ({ jogo: { ...s.jogo, ultimaVez: Date.now() } })),
       voltar: () =>
         set((s) => {
-          const { estado, ganho } = c.receberOffline(s.jogo, Date.now())
-          return { jogo: estado, ganhoOffline: ganho ?? s.ganhoOffline }
+          const { estado, ganho } = c.receberSoneca(s.jogo, Date.now())
+          return { jogo: estado, ganhoSoneca: ganho && s.ganhoSoneca ? c.juntarSonecas(s.ganhoSoneca, ganho) : ganho ?? s.ganhoSoneca }
         }),
-      recomecar: () => set({ guia: true, aba: 'batalha', alunoAberto: null, jogo: novo(), andarEscolhido: null, provaPendente: null, ganhoOffline: null }),
+      recomecar: () => set({ guia: true, aba: 'batalha', alunoAberto: null, jogo: novo(), andarEscolhido: null, provaPendente: null, ganhoSoneca: null }),
     }),
     {
       name: 'academia-boitata',

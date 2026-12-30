@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useJogo } from './useJogo'
 
-/** Com a aba escondida a batalha pausa; ao voltar, o tempo fora vira ganho offline. */
+/** Com a aba escondida a batalha pausa; ao voltar, o tempo fora conta como Modo Soneca. */
 export function usePresenca() {
   useEffect(() => {
     const { voltar, marcarPresenca } = useJogo.getState()
