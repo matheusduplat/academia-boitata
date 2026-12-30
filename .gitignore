@@ -1,5 +1,5 @@
 node_modules
 dist
-versao-de-teste*
+/versao-de-teste*
 *.local
 *.tsbuildinfo
