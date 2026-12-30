@@ -1,0 +1,92 @@
+# Ideias e melhorias
+
+Levantadas em 30/12/2026, vendo cada tela do jogo no celular e no computador e estudando outros idles. São propostas: nada aqui foi aprovado nem construído.
+
+## 1. Melhorar o que já existe
+
+Do que mais ajuda quem está começando para o que menos ajuda.
+
+### Escola
+É a tela mais pesada: 5 telas de altura no celular e cerca de 360 palavras.
+- [ ] Dividir em três abas: **Alunos**, **Obras** e **Loja**.
+- [ ] Uma frase por assunto, com o resto na ajuda ao tocar.
+- [ ] Tirar daqui "Trocar de jogador" e "Apagar progresso". Vão para um menu de Ajustes.
+
+### Alunos
+3 telas de altura no celular.
+- [ ] Ficha em abas: **Feitiço**, **Atributos** e **Itens**.
+- [ ] Trocar "Dano -40%, Escudo +70%, Cura -30%" por "Melhor com: Escudo".
+- [ ] Números inteiros: "+11" no lugar de "+10,8".
+- [ ] Mostrar o nome do papel (Defesa, Dano, Cura) também nas cartas, como já é na matrícula.
+
+### Batalha
+- [ ] Juntar "situação" e "meta" em um cartão só: onde o grupo está, a chance e o próximo prêmio.
+- [ ] Ruínas como três cartões com o desenho do lugar. Hoje os botões ocupam três linhas no celular.
+- [ ] Porta do chefe com a silhueta dele, que ganha cor depois da vitória.
+- [ ] Depois de uma derrota, dizer o motivo em uma frase: "Faltou cura" ou "Suas runas perdem força aqui".
+
+### Mochila
+- [ ] Nome embaixo de cada runa; hoje são só símbolos e números.
+- [ ] "Melhor para Valdir" no lugar de "Valdir +9".
+- [ ] Desfazer a venda por alguns segundos. Hoje vender é imediato e sem volta.
+- [ ] Cadeado para não vender um item por engano.
+- [ ] "Vender" com cara de botão; hoje parece texto.
+
+### Grimório
+18 quadros com "?" enchem a tela.
+- [ ] Virar um livro: descobertos com desenho próprio, e os que faltam pequenos, só com as runas da receita apagadas.
+- [ ] Botão "Testar" que leva à ficha com as runas já escolhidas.
+
+### Geral
+- [ ] Menu de **Ajustes**: som, menos animação, trocar de jogador, apagar progresso.
+- [ ] **Som e música.** O jogo ainda é mudo.
+- [ ] Botão "?" em cada tela, com um resumo de uma frase.
+- [ ] No aviso da Soneca, juntar itens iguais: "Cajado Torto ×2".
+
+### Visuais novos
+- [ ] Brilho por raridade nos itens e um efeito ao achar um épico.
+- [ ] Desenho para cada um dos 24 feitiços.
+- [ ] Prédios da Escola que crescem a cada nível.
+- [ ] Apresentação do chefe ao entrar no andar 10.
+- [ ] Roupa de Mestre diferente por matéria, além da coroa.
+
+## 2. Ideias novas, sem precisar de servidor
+
+- [ ] **Relatório da luta:** quem mais causou dano, curou e aguentou, com um conselho.
+- [ ] **Tarefas do dia e da semana:** três simples por dia, como "vença 10 andares".
+- [ ] **Presença:** prêmio por dia de jogo, sem perder nada por faltar um dia.
+- [ ] **Bichos companheiros:** um por aluno, com bônus pequeno, saídos de ovos achados nas Ruínas. Mico, caramelo, arara, preguiça.
+- [ ] **Conjuntos de itens:** duas peças do mesmo lugar dão um bônus. Combina com cada Ruína ter itens próprios.
+- [ ] **Torre dos Sonhos como desafio sem fim:** só chefes, prêmio único por andar e recorde pessoal.
+- [ ] **Ruínas mais difíceis:** repetir uma Ruína vencida em um nível acima, com prêmios melhores.
+- [ ] **Juntar itens iguais** para subir a raridade, dando uso ao que hoje só se vende.
+- [ ] **Dois grupos salvos**, para trocar com um toque.
+- [ ] **Modo economia:** a luta segue sem desenhar a cena, para poupar bateria.
+
+## 3. Ideias que dependem do servidor
+
+- [ ] **Reportar problema** com versão, andar e tamanho da tela anexados sozinhos. Já está no planejamento.
+- [ ] **Correio** para prêmios e avisos. É por onde o painel entregaria os prêmios.
+- [ ] **Ranking** por andar mais fundo e por poder, com a sua posição sempre visível.
+- [ ] **Chefe do dia:** em um horário fixo, cada jogador manda um aluno, e todos lutam juntos.
+- [ ] **Casas da academia:** grupos de jogadores, com missões e um chefe da semana.
+- [ ] **Feira:** mercado entre jogadores, com ouro.
+- [ ] **Temporadas** com tema, começando pelo Carnaval ou pelo São João.
+- [ ] **Duelo de grupos** sem tempo real, com uma defesa salva.
+
+## 4. O que não vale trazer
+
+- **Menu demais.** 17 seções assustam quem chega. Ficar em 5 e abrir o resto aos poucos.
+- **Moedas demais.** Uma moeda por modo confunde. Ficar em ouro e runas.
+- **Nove raridades e muitos filtros.** Quatro bastam.
+- **Ofertas na tela ao entrar.**
+- **Venda de itens por dinheiro real.** Traz risco legal, fraude e desequilíbrio.
+- **Modo de luta manual.** O jogo é automático por decisão.
+
+## 5. Ordem sugerida
+
+1. Simplificar: Escola em abas, ficha em abas, Grimório e Mochila.
+2. Ajustes, som e relatório da luta.
+3. Tarefas do dia, presença e conjuntos de itens.
+4. Bichos companheiros e Torre dos Sonhos.
+5. Servidor, e com ele correio, reportes e ranking.

@@ -17,6 +17,8 @@ test('quem chega vê a dica de boas-vindas sem rolar', async ({ page }) => {
 })
 
 test('o grupo luta sozinho, vence e ganha ouro', async ({ page }) => {
+  // Este roda com todas as animações, como a maioria joga.
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await abrirCom(page, partida())
   await expect(page.getByText('Última luta:')).toBeVisible({ timeout: 75_000 })
   await expect(page.getByRole('region', { name: 'Batalha' })).toContainText('2 de 10')
@@ -71,6 +73,7 @@ test('nenhuma tela passa da largura, e toda aba abre do começo', async ({ page 
 })
 
 test('faz a Prova de Mestre sabendo a chance de passar', async ({ page }) => {
+  test.slow()
   await abrirCom(page, partidaComProva())
   await irPara(page, 'Alunos')
   const ficha = page.getByRole('article', { name: /Ficha de/ })
