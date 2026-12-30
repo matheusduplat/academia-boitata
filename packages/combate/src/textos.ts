@@ -32,7 +32,7 @@ export function explicarFeitico(f: Feitico, aluno?: Aluno, reforco = 1): string[
 }
 
 export const SOBRE_RUNA: Record<Runa, string> = {
-  fogo: 'Dano forte e queimaduras. Não fere quem é imune a Fogo, como o Boitatá.',
+  fogo: 'Dano forte e queimaduras. Perde metade da força contra quem resiste a Fogo, como o Boitatá.',
   agua: 'Escudos e feitiços que atingem ou protegem muitos de uma vez.',
   vento: 'Espalha o feitiço, deixa lento ou ignora a Defesa.',
   vida: 'Cura, sozinha ou junto com outro efeito.',

@@ -36,6 +36,17 @@ export const determinacaoDe = (derrotas: number) => Math.min(DETERMINACAO_MAXIMA
 export const batalhaDaExpedicao = (x: Expedicao): ResultadoBatalha =>
   simularBatalha({ grupo: x.grupo, inimigos: localDo(x.andar).inimigos, andar: x.andar, semente: x.semente, vidas: x.vidas, corrupcao: x.corrupcao, determinacao: x.determinacao })
 
+const AMOSTRAS_DA_CHANCE = 12
+/** Chance de o grupo de agora vencer o andar, de 0 a 1. Luta de verdade algumas vezes, então conta runas, itens e fraquezas. */
+export function chanceDeVencer(e: EstadoJogo, andar: number): number {
+  const grupo = grupoAtual(e)
+  const corrupcao = corrupcaoAoChegar(e.construcoes, andar)
+  const determinacao = andar === e.parada ? determinacaoDe(e.derrotas) : 0
+  let vitorias = 0
+  for (let i = 1; i <= AMOSTRAS_DA_CHANCE; i++) if (simularBatalha({ grupo, inimigos: localDo(andar).inimigos, andar, semente: i * 7919, corrupcao, determinacao }).vitoria) vitorias++
+  return vitorias / AMOSTRAS_DA_CHANCE
+}
+
 /** Parte do prêmio do andar que uma derrota rende, conforme o quanto o grupo feriu os inimigos. */
 const PREMIO_DA_DERROTA = 0.8
 

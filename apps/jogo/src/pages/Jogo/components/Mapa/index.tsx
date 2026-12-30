@@ -1,24 +1,26 @@
-import { andarLiberado, ANDARES_POR_RUINA, grupoAtual, localDo, poderDoGrupo, RUINAS } from '@boitata/combate'
+import { andarLiberado, ANDARES_POR_RUINA, localDo, RUINAS } from '@boitata/combate'
 import { Flame, Lock, Tent } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { numero } from '@/utility/enumsAndObject/visual'
+import { lerChance, useChances } from '@/utility/hooks/Jogo/useChances'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
 
 const EM_BREVE = ['Forte Esquecido', 'Mercado das Sombras', 'Grutas da Baía', 'Torre dos Sonhos']
 
-/** Os andares são portas em arco; a cor do poder compara o grupo com o sugerido. */
+/** Os andares são portas em arco; a cor do número é a chance de o grupo vencer. */
 export function Mapa() {
   const { jogo, andarEscolhido, definir } = useJogo()
   const { expedicao, prova } = jogo
-  const poder = poderDoGrupo(grupoAtual(jogo))
   const aqui = expedicao?.andar ?? jogo.parada
   const [vista, setVista] = useState<number | null>(null)
   // Sem escolha do jogador, o mapa acompanha o grupo.
   const indice = vista ?? localDo(aqui).indice
   const ruina = RUINAS[indice]!
+  const abertos = ruina.recomendado.map((_, i) => indice * ANDARES_POR_RUINA + i + 1).filter((n) => n <= andarLiberado(jogo))
+  const chances = useChances(abertos)
 
   return (
     <section className="moldura p-4" aria-label="Mapa">
@@ -33,7 +35,7 @@ export function Mapa() {
         })}
       </div>
       <p className="mb-4 text-sm text-muted-foreground">
-        {andarEscolhido ? `O grupo vai para ${localDo(andarEscolhido).ruina.nome}, andar ${localDo(andarEscolhido).andar}, quando a luta acabar.` : <>Toque em uma porta para mandar o grupo para lá. O número é o <Ajuda alvo="poder sugerido" titulo="Poder sugerido">{['Verde: seu grupo já alcança. Laranja: ainda está abaixo.', 'É só uma referência. As runas certas vencem com menos.']}</Ajuda>.</>}
+        {andarEscolhido ? `O grupo vai para ${localDo(andarEscolhido).ruina.nome}, andar ${localDo(andarEscolhido).andar}, quando a luta acabar.` : <>Toque em uma porta para mandar o grupo para lá. O número é o poder sugerido, e a cor é a <Ajuda alvo="chance do seu grupo" titulo="Chance de vencer">{['Verde: alta. Amarelo: média. Vermelho: baixa.', 'O jogo testa o seu grupo de agora contra cada andar. Por isso, com as runas erradas, um poder maior ainda pode perder.']}</Ajuda>.</>}
       </p>
       <ol className="grid grid-cols-5 gap-x-2 gap-y-4 md:grid-cols-10">
         {ruina.recomendado.map((rec, i) => {
@@ -43,10 +45,11 @@ export function Mapa() {
           const atual = n === aqui
           const chefe = local === ANDARES_POR_RUINA
           const descanso = local === ruina.descanso
+          const chance = aberto ? lerChance(chances[i] ?? 0) : null
           return (
             <li key={n} className="flex flex-col items-center gap-1.5">
               <button type="button" disabled={!!prova || !aberto} aria-pressed={atual}
-                aria-label={`Andar ${local}${chefe ? `, ${ruina.chefe}` : descanso ? ', descanso' : ''}, poder sugerido ${rec}`}
+                aria-label={`Andar ${local}${chefe ? `, ${ruina.chefe}` : descanso ? ', descanso' : ''}, poder sugerido ${rec}${chance ? `, chance ${chance.nome.toLowerCase()}` : ''}`}
                 onClick={() => definir({ andarEscolhido: atual ? null : n })}
                 className={cn(
                   'relative flex h-20 w-full max-w-16 flex-col items-center justify-center gap-0.5 rounded-t-full rounded-b-md border-4 border-[#6b3a2a] bg-[#0a1d22] font-heading text-xl text-muted-foreground outline-none transition-transform focus-visible:ring-3 focus-visible:ring-ring enabled:hover:-translate-y-0.5',
@@ -61,7 +64,7 @@ export function Mapa() {
                   {local}
                 </>}
               </button>
-              <span className={cn('text-xs font-semibold tabular-nums', poder >= rec ? 'text-[#8fe07a]' : 'text-[#ffb45c]')}>{numero(rec)}</span>
+              <span className="text-xs font-semibold text-muted-foreground tabular-nums" style={{ color: chance?.cor }}>{numero(rec)}</span>
             </li>
           )
         })}

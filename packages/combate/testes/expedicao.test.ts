@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ANDARES, batalhaDaExpedicao, concluirBatalha, criarSorte, custoRecrutar, encaixarRuna, equipar, gerarItem, HEROIS, iniciarExpedicao, localDo, novoJogo, seguir, simularBatalha, xpDoAndar, type EstadoJogo } from '../src/index.ts'
+import { chanceDeVencer, ANDARES, batalhaDaExpedicao, concluirBatalha, criarSorte, custoRecrutar, encaixarRuna, equipar, gerarItem, HEROIS, iniciarExpedicao, localDo, novoJogo, seguir, simularBatalha, xpDoAndar, type EstadoJogo } from '../src/index.ts'
 
 describe('expedição', () => {
   it('trocas no meio da luta só valem na seguinte', () => {
@@ -88,5 +88,14 @@ describe('expedição', () => {
     const lutando = iniciarExpedicao(base)
     expect(iniciarExpedicao(lutando, 2)).toBe(lutando)
     expect(iniciarExpedicao(concluirBatalha(lutando), 2).expedicao!.andar).toBe(2)
+  })
+  it('a chance de vencer cresce com o nível e não muda o jogo', () => {
+    const e = { ...novoJogo(7, 0), maiorAndar: 9 }
+    const copia = structuredClone(e)
+    const forte = { ...e, alunos: e.alunos.map((a) => ({ ...a, nivel: 20 })) }
+    expect(chanceDeVencer(e, 10)).toBeLessThan(0.2)
+    expect(chanceDeVencer(forte, 10)).toBeGreaterThan(0.8)
+    expect(chanceDeVencer(forte, 10)).toBe(chanceDeVencer(forte, 10))
+    expect(e).toEqual(copia)
   })
 })

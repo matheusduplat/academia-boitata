@@ -26,10 +26,11 @@ describe('batalha', () => {
       expect(r.vitoria).toBe(vivos('inimigos') === 0 && vivos('grupo') > 0)
     }
   })
-  it('o Boitatá é imune a fogo', () => {
+  it('o Boitatá resiste a fogo, mas sofre um pouco', () => {
     const r = simularBatalha({ grupo: [aluno('x', 'elementos', { mestre: true })], inimigos: ['boitata'], andar: 10, semente: 3 })
     const fogo = r.eventos.filter((e) => e.tipo === 'dano' && e.alvo === 'boitata-0' && e.elemento === 'fogo')
-    expect(fogo.every((e) => e.tipo === 'dano' && e.valor === 0)).toBe(true)
+    expect(fogo.length).toBeGreaterThan(0)
+    expect(fogo.every((e) => e.tipo === 'dano' && e.resistiu && e.valor > 0)).toBe(true)
   })
   it('a aura é do Mestre com maior Poder de Combate e passa ao próximo quando ele cai', () => {
     const a = aluno('fraco', 'runas', { mestre: true })

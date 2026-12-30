@@ -11,6 +11,11 @@ const MEDIDOR_CHEIO = 1000
 const TICK_FURIA = 260
 const TICK_LIMITE = 900
 const RECARGA = 2
+/** Golpe comum dos alunos, em partes do Poder mágico. */
+const GOLPE = 1
+/** Quem resiste a um elemento sofre metade; quem é fraco, um quarto a mais. */
+export const DANO_RESISTIDO = 0.5
+export const DANO_NA_FRAQUEZA = 1.25
 /** Ações do dono até a criatura derrotada voltar. */
 const VOLTA_DA_CRIATURA = 4
 export const CHANCE_MIRAGEM = 0.2
@@ -91,7 +96,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
 
   const oponentes = inimigos.map((especie, i) => {
     const { nome, base } = ESPECIES[especie]
-    const at = { ...base, vida: base.vida * vidaDoAndar(andar), poder: base.poder * poderDoAndar(andar), defesa: base.defesa * (1 + (andar - 1) * 0.1) }
+    const at = { ...base, vida: base.vida * vidaDoAndar(andar), poder: base.poder * poderDoAndar(andar), defesa: base.defesa * (1 + (andar - 1) * 0.06) }
     const vidaMaxima = Math.round(at.vida)
     return nova({ id: `${especie}-${i}`, nome, lado: 'inimigos', especie, vida: vidaMaxima, vidaMaxima }, at)
   })
@@ -126,14 +131,15 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
   const ferir = (u: Unidade, bruto: number, elemento: Elemento, critico = false) => {
     if (u.vida <= 0) return 0
     const especie = u.especie ? ESPECIES[u.especie] : undefined
-    const imune = elemento !== 'neutro' && especie?.imune === elemento
-    let valor = imune ? 0 : Math.max(1, Math.round(bruto * (elemento !== 'neutro' && especie?.fraco === elemento ? 1.25 : 1)))
+    const resistiu = elemento !== 'neutro' && especie?.resiste === elemento
+    const fraqueza = elemento !== 'neutro' && especie?.fraco === elemento
+    let valor = Math.max(1, Math.round(bruto * (resistiu ? DANO_RESISTIDO : fraqueza ? DANO_NA_FRAQUEZA : 1)))
     const total = valor
     const absorvido = Math.min(u.escudo, valor)
     u.escudo -= absorvido
     valor -= absorvido
     u.vida = Math.max(0, u.vida - valor)
-    eventos.push({ t: t(), tipo: 'dano', alvo: u.id, valor: total, critico, imune, vida: u.vida, escudo: u.escudo, elemento })
+    eventos.push({ t: t(), tipo: 'dano', alvo: u.id, valor: total, critico, resistiu, vida: u.vida, escudo: u.escudo, elemento })
     if (u.vida === 0) {
       eventos.push({ t: t(), tipo: 'queda', alvo: u.id })
       if (u.dono) u.retorno = VOLTA_DA_CRIATURA
@@ -194,15 +200,15 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     }
   }
 
-  /** Foca o inimigo com menos vida, evitando os imunes ao elemento quando há opção. */
+  /** Foca o inimigo com menos vida, evitando os que resistem ao elemento quando há opção. */
   const escolherInimigo = (elemento: Elemento) => {
     const v = vivos(oponentes)
-    const atingiveis = v.filter((o) => elemento === 'neutro' || ESPECIES[o.especie!].imune !== elemento)
-    return (atingiveis.length ? atingiveis : v).reduce((x, y) => (y.vida < x.vida ? y : x))
+    const abertos = v.filter((o) => elemento === 'neutro' || ESPECIES[o.especie!].resiste !== elemento)
+    return (abertos.length ? abertos : v).reduce((x, y) => (y.vida < x.vida ? y : x))
   }
 
   const valeLancar = (x: Feitico) => {
-    if (x.dano) return vivos(oponentes).some((o) => ESPECIES[o.especie!].imune !== x.elemento)
+    if (x.dano) return true
     if (x.cura && fracao(maisFerido()) < 1) return true
     return !!x.escudo && vivos(aliados).some((u) => u.escudo < u.vidaMaxima * 0.15)
   }
@@ -233,7 +239,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     }
     const alvo = escolherInimigo('neutro')
     eventos.push({ t: t(), tipo: 'acao', autor: u.id, nome: 'Ataque', feitico: false, elemento: 'neutro', alvos: [alvo.id] })
-    atacar(u, alvo, 0.8, 'neutro')
+    atacar(u, alvo, GOLPE, 'neutro')
   }
 
   const agirInimigo = (u: Unidade) => {

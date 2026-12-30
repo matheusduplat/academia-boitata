@@ -3,7 +3,7 @@ import type { Atributos, EspecieInimigo, Materia, Runa } from './tipos.ts'
 export interface Especie {
   nome: string
   base: Atributos
-  imune?: Runa
+  resiste?: Runa
   fraco?: Runa
 }
 
@@ -13,21 +13,21 @@ const a = (vida: number, poder: number, defesa: number, velocidade: number, crit
 export const ESPECIES: Record<EspecieInimigo, Especie> = {
   rato: { nome: 'Rato de Fuligem', base: a(58, 10, 3, 95) },
   morcego: { nome: 'Morcego de Porão', base: a(44, 11, 2, 135, 12), fraco: 'vento' },
-  vela: { nome: 'Vela Perdida', base: a(56, 17, 2, 80), imune: 'fogo', fraco: 'agua' },
+  vela: { nome: 'Vela Perdida', base: a(56, 17, 2, 80), resiste: 'fogo', fraco: 'agua' },
   caixote: { nome: 'Caixote Assombrado', base: a(125, 12, 16, 60), fraco: 'fogo' },
-  zelador: { nome: 'Zelador Esquecido', base: a(260, 17, 8, 80), fraco: 'vida' },
-  boitata: { nome: 'Boitatá', base: a(500, 25, 9, 95, 8), imune: 'fogo', fraco: 'agua' },
+  zelador: { nome: 'Zelador Esquecido', base: a(230, 17, 8, 80), fraco: 'vida' },
+  boitata: { nome: 'Boitatá', base: a(430, 26, 9, 95, 8), resiste: 'fogo', fraco: 'agua' },
   gato: { nome: 'Gato de Ladeira', base: a(44, 12, 3, 150, 14), fraco: 'agua' },
-  lampiao: { nome: 'Lampião Errante', base: a(60, 17, 3, 100), imune: 'fogo', fraco: 'agua' },
-  cao: { nome: 'Cão da Meia-Noite', base: a(82, 13, 5, 130, 8), imune: 'sombra', fraco: 'vida' },
-  pedra: { nome: 'Golem de Calçada', base: a(135, 13, 18, 72), fraco: 'vento' },
-  bonde: { nome: 'Bonde Fantasma', base: a(290, 15, 12, 100), fraco: 'vento' },
-  mula: { nome: 'Mula sem Cabeça', base: a(520, 22, 9, 120, 10), imune: 'fogo', fraco: 'vento' },
-  'eco-runas': { nome: 'Eco da Muralha', base: a(640, 46, 14, 85) },
+  lampiao: { nome: 'Lampião Errante', base: a(60, 17, 3, 100), resiste: 'fogo', fraco: 'agua' },
+  cao: { nome: 'Cão da Meia-Noite', base: a(82, 13, 5, 130, 8), resiste: 'sombra', fraco: 'vida' },
+  pedra: { nome: 'Golem de Calçada', base: a(120, 13, 18, 72), fraco: 'vento' },
+  bonde: { nome: 'Bonde Fantasma', base: a(240, 15, 12, 100), fraco: 'vento' },
+  mula: { nome: 'Mula sem Cabeça', base: a(440, 23, 9, 120, 10), resiste: 'fogo', fraco: 'vento' },
+  'eco-runas': { nome: 'Eco da Muralha', base: a(740, 47, 14, 85) },
   'eco-elementos': { nome: 'Eco da Tormenta', base: a(720, 32, 8, 90) },
   'eco-invocacao': { nome: 'Eco do Chamado', base: a(980, 48, 9, 95) },
   'eco-ilusao': { nome: 'Eco do Espelho', base: a(700, 48, 6, 110) },
-  'eco-alquimia': { nome: 'Eco do Veneno', base: a(640, 62, 8, 90) },
+  'eco-alquimia': { nome: 'Eco do Veneno', base: a(740, 65, 8, 90) },
 }
 
 export const ECO_DA_PROVA: Record<Materia, EspecieInimigo> = {
@@ -54,7 +54,7 @@ const POROES: Ruina = {
   /** Depois deste andar o grupo descansa e recupera boa parte da vida. */
   descanso: 5,
   /** Poder do grupo sugerido por andar; estimado com scripts/recomendar.ts. */
-  recomendado: [1150, 1200, 1200, 1250, 1300, 1400, 1700, 1800, 2100, 2900],
+  recomendado: [1150, 1200, 1200, 1250, 1300, 1400, 1700, 1800, 2300, 3100],
   inimigos: [
     ['rato', 'rato'],
     ['rato', 'morcego', 'rato'],
@@ -74,7 +74,7 @@ const LADEIRAS: Ruina = {
   lugar: 'a ladeira',
   chefe: 'Mula sem Cabeça',
   descanso: 5,
-  recomendado: [2400, 2450, 2500, 2550, 2750, 2800, 3000, 3100, 3800, 4800],
+  recomendado: [2200, 2500, 2600, 2800, 3300, 3400, 3700, 3700, 4100, 5200],
   inimigos: [
     ['gato', 'gato'],
     ['gato', 'lampiao', 'gato'],

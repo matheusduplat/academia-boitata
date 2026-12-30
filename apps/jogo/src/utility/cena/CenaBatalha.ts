@@ -324,11 +324,8 @@ export class CenaBatalha {
         a.vida = ev.vida
         a.escudo = ev.escudo
         this.atualizarBarra(a)
-        if (ev.imune) {
-          this.flutuar(a, 'Imune', '#c9d8d4', 17)
-          break
-        }
-        this.flutuar(a, ev.critico ? `${ev.valor}!` : `${ev.valor}`, a.dados.lado === 'grupo' ? '#ff9d9d' : ev.critico ? '#ffe08a' : '#ffffff', ev.critico ? 30 : 21)
+        if (ev.resistiu) this.flutuar(a, `${ev.valor} resistiu`, '#c9d8d4', 16)
+        else this.flutuar(a, ev.critico ? `${ev.valor}!` : `${ev.valor}`, a.dados.lado === 'grupo' ? '#ff9d9d' : ev.critico ? '#ffe08a' : '#ffffff', ev.critico ? 30 : 21)
         const c = this.centro(a)
         this.efeitos.impacto(c.x, c.y, ev.elemento, ev.critico, a.dados.lado === 'grupo' ? -1 : 1)
         if (ev.critico) this.tremer(6)

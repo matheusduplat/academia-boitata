@@ -15,7 +15,7 @@ export function PainelDoGrupo() {
     <section className="moldura p-4" aria-label="Grupo">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <Zap className="size-5 text-[#ffd98a]" aria-hidden /> <Ajuda alvo="Poder do grupo" titulo="Poder do grupo">{['Soma dos atributos e equipamentos de quem está lutando.', 'Compare com o número de cada porta do mapa. As runas certas vencem mesmo com menos poder.']}</Ajuda> <strong className="font-heading text-2xl font-normal text-[#ffd98a] tabular-nums">{numero(poderDoGrupo(grupo))}</strong>
+          <Zap className="size-5 text-[#ffd98a]" aria-hidden /> <Ajuda alvo="Poder do grupo" titulo="Poder do grupo">{['Soma dos atributos e equipamentos de quem está lutando.', 'É uma soma, e não conta fraquezas nem runas. Para saber se dá para vencer, veja a cor do andar no mapa.']}</Ajuda> <strong className="font-heading text-2xl font-normal text-[#ffd98a] tabular-nums">{numero(poderDoGrupo(grupo))}</strong>
         </h2>
         {melhorias > 0 && <Button className="h-10 px-4" onClick={() => aplicar((e) => equiparMelhores(e))}>Equipar os melhores itens</Button>}
       </div>
