@@ -1,31 +1,101 @@
-import { explicarFeitico, FEITICOS, melhorMateriaPara, NOME_MATERIA, type Runa } from '@boitata/combate'
-import { COR_ELEMENTO } from '@/utility/enumsAndObject/visual'
+import { explicarFeitico, feiticoDasRunas, FEITICOS, grupoAtual, melhorMateriaPara, NOME_MATERIA, NOME_RUNA, runasQueFaltam, usarFeitico, type Aluno, type Feitico, type Runa } from '@boitata/combate'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { useTelaLarga } from '@/utility/hooks/useTelaLarga'
 import { Ajuda } from '../Ajuda'
+import { ArteFeitico } from '../ArteFeitico'
+import { Retrato } from '../Retrato'
 import { IconeRuna } from '../Runa'
 
+const receita = (f: Feitico) => f.id.split('+') as Runa[]
+const PAPEL = 'bg-[linear-gradient(100deg,#f3e3bd,#ead5a4)] text-[#2b1a08]'
+
+function Receita({ runas }: { runas: (Runa | null)[] }) {
+  return <span className="flex gap-1">{runas.map((r, i) => <span key={i} className="grid size-7 place-items-center rounded-md bg-[#10272d] text-sm font-bold text-[#f3e3bd]">{r ? <IconeRuna runa={r} className="size-4" /> : <span role="img" aria-label="runa a descobrir">?</span>}</span>)}</span>
+}
+
+/** Página do feitiço escolhido: o que faz e quem vai usar. */
+function Pagina({ feitico: f }: { feitico: Feitico }) {
+  const { jogo, aplicar, definir } = useJogo()
+  const ideal = melhorMateriaPara(f)
+  const usar = (a: Aluno) => {
+    aplicar((e) => usarFeitico(e, a.id, f.id))
+    toast.success(`${a.nome} agora usa ${f.nome}.`, jogo.expedicao?.fase === 'lutando' ? { description: 'Vale a partir da próxima luta.' } : undefined)
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <ArteFeitico feitico={f} className="size-20" />
+        <div className="min-w-0"><h3 className="font-heading text-2xl leading-tight">{f.nome}</h3><div className="mt-1.5"><Receita runas={receita(f)} /></div></div>
+      </div>
+      <ul className="flex flex-col gap-0.5 text-sm">{explicarFeitico(f).map((x) => <li key={x}>{x}</li>)}</ul>
+      <div>
+        <p className="font-semibold">Quem vai usar?</p>
+        <p className="mb-2 text-sm text-[#6b4a22]">Rende mais com alunos de {NOME_MATERIA[ideal]}.</p>
+        <ul className="flex flex-col gap-1.5">
+          {grupoAtual(jogo).map((a) => {
+            const faltam = runasQueFaltam(jogo, a.id, f.id)
+            const usando = feiticoDasRunas(a.runas)?.feitico.id === f.id
+            return (
+              <li key={a.id} className="flex items-center gap-2.5 rounded-lg bg-[#2b1a0814] p-1.5 pr-2">
+                <Retrato aluno={a} className="size-10 shrink-0 rounded-md" />
+                <p className="min-w-0 flex-1 leading-tight"><strong className="block truncate">{a.nome}</strong><span className="text-sm text-[#6b4a22]">{NOME_MATERIA[a.materia]}{a.materia === ideal && ', ideal'}</span></p>
+                {usando ? <span className="px-2 text-sm font-semibold text-[#2f6b2a]">Já usa</span>
+                  : faltam.length ? <Button variant="secondary" className="h-10 px-3" onClick={() => definir({ aba: 'escola', abaDaEscola: 'loja' })} aria-label={`Falta ${faltam.map((r) => NOME_RUNA[r]).join(' e ')} para ${a.nome}. Ir à loja`}>Falta {faltam.map((r, i) => <IconeRuna key={i} runa={r} className="size-4" />)}</Button>
+                    : <Button className="h-10 px-4" aria-label={`${a.nome} usa ${f.nome}`} onClick={() => usar(a)}>Usar</Button>}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+/** Um livro aberto: à esquerda os feitiços, à direita a página do escolhido. No celular, a página abre logo abaixo dele. */
 export function Grimorio() {
   const { descobertos } = useJogo((s) => s.jogo)
+  const larga = useTelaLarga()
   const conhecidos = FEITICOS.filter((f) => descobertos.includes(f.id))
-  const faltam = FEITICOS.length - conhecidos.length
+  const ocultos = FEITICOS.filter((f) => !descobertos.includes(f.id))
+  const [escolhido, setEscolhido] = useState<string | null>(null)
+  const aberto = conhecidos.find((f) => f.id === escolhido) ?? (larga ? conhecidos[0] : undefined)
+
   return (
-    <div className="moldura flex flex-col gap-4 p-4">
-      <h2 className="font-heading text-xl">{conhecidos.length} de {FEITICOS.length} feitiços descobertos</h2>
-      <p className="text-sm text-muted-foreground">
-        Encaixe runas nos alunos para descobrir feitiços. Uma terceira runa sem receita própria reforça o feitiço das duas primeiras em 20%.
-      </p>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {conhecidos.map((f) => (
-          <li key={f.id} className="rounded-lg bg-muted px-4 py-3">
-            <div className="flex items-center justify-between gap-3">
-              <strong style={{ color: COR_ELEMENTO[f.elemento] }}><Ajuda alvo={f.nome} titulo={f.nome} cor={COR_ELEMENTO[f.elemento]}>{[...explicarFeitico(f), `Rende mais com alunos de ${NOME_MATERIA[melhorMateriaPara(f)]}.`]}</Ajuda></strong>
-              <span className="flex gap-1">{f.id.split('+').map((r, i) => <IconeRuna key={i} runa={r as Runa} className="size-4" />)}</span>
+    <section className="moldura p-2 sm:p-3" aria-label="Grimório">
+      <div className={cn('grid rounded-lg lg:grid-cols-2', PAPEL)}>
+        <div className="p-4 lg:border-r lg:border-[#b8965a] lg:shadow-[inset_-18px_0_18px_-18px_#2b1a0866]">
+          <h2 className="font-heading text-xl">Feitiços <span className="text-[#8a6a3a]">{conhecidos.length} de {FEITICOS.length}</span></h2>
+          <p className="mt-0.5 mb-3 text-sm text-[#6b4a22]">Toque em um para ver o que faz e escolher quem usa.</p>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {conhecidos.map((f) => {
+              const ativo = f.id === aberto?.id
+              return (
+                <li key={f.id} className={cn(ativo && !larga && 'sm:col-span-2')}>
+                  <button type="button" aria-expanded={ativo} onClick={() => setEscolhido(ativo && !larga ? null : f.id)}
+                    className={cn('flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-2 border-transparent p-1.5 text-left outline-none hover:bg-[#2b1a0814] focus-visible:ring-3 focus-visible:ring-[#c4502f]', ativo && 'border-[#c4502f] bg-[#fff6df]')}>
+                    <ArteFeitico feitico={f} />
+                    <span className="min-w-0"><strong className="block leading-tight">{f.nome}</strong><span className="mt-0.5 block text-sm leading-snug text-[#6b4a22]">{f.descricao}</span></span>
+                  </button>
+                  {ativo && !larga && <div className="mt-1 mb-2 rounded-lg bg-[#fff6df] p-3"><Pagina feitico={f} /></div>}
+                </li>
+              )
+            })}
+          </ul>
+          {ocultos.length > 0 && (
+            <div className="mt-4 border-t border-[#b8965a] pt-3">
+              <p className="text-sm"><strong><Ajuda alvo={`Faltam ${ocultos.length}`} titulo="Como descobrir">{['Na ficha de um aluno, encaixe runas em uma mistura nova.', 'Aqui aparece uma das runas de cada receita. O resto é com você.']}</Ajuda></strong> <span className="text-[#6b4a22]">Misture runas novas na ficha de um aluno.</span></p>
+              <ul className="mt-2 flex flex-wrap gap-2" aria-label="Feitiços a descobrir">
+                {ocultos.map((f) => <li key={f.id} className="rounded-lg border-2 border-dashed border-[#b8965a] p-1"><Receita runas={receita(f).map((r, i) => (i === 0 ? r : null))} /></li>)}
+              </ul>
             </div>
-            <p className="text-sm text-muted-foreground">{f.descricao}</p>
-          </li>
-        ))}
-        {Array.from({ length: faltam }, (_, i) => <li key={i} className="grid min-h-18 place-items-center rounded-lg border-2 border-dashed border-border font-heading text-2xl text-muted-foreground" aria-hidden>?</li>)}
-      </ul>
-    </div>
+          )}
+        </div>
+        {larga && aberto && <div className="p-5 shadow-[inset_18px_0_18px_-18px_#2b1a0866]"><div className="sticky top-4"><Pagina feitico={aberto} /></div></div>}
+      </div>
+    </section>
   )
 }

@@ -26,16 +26,16 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 - [ ] Depois de uma derrota, dizer o motivo em uma frase: "Faltou cura" ou "Suas runas perdem força aqui".
 
 ### Mochila
-- [ ] Nome embaixo de cada runa; hoje são só símbolos e números.
-- [ ] "Melhor para Valdir" no lugar de "Valdir +9".
-- [ ] Desfazer a venda por alguns segundos. Hoje vender é imediato e sem volta.
-- [ ] Cadeado para não vender um item por engano.
-- [ ] "Vender" com cara de botão; hoje parece texto.
+- [x] Nome embaixo de cada runa; hoje são só símbolos e números.
+- [x] "Melhor para Valdir" no lugar de "Valdir +9".
+- [x] Desfazer a venda por alguns segundos. Hoje vender é imediato e sem volta.
+- [x] Cadeado para não vender um item por engano.
+- [x] "Vender" com cara de botão; hoje parece texto.
 
 ### Grimório
 18 quadros com "?" enchem a tela.
-- [ ] Virar um livro: descobertos com desenho próprio, e os que faltam pequenos, só com as runas da receita apagadas.
-- [ ] Botão "Testar" que leva à ficha com as runas já escolhidas.
+- [x] Virar um livro: descobertos com desenho próprio, e os que faltam pequenos, só com as runas da receita apagadas.
+- [x] Botão "Testar" que leva à ficha com as runas já escolhidas.
 
 ### Geral
 - [ ] Menu de **Ajustes**: já tem trocar de jogador, dicas e apagar progresso. Faltam som e menos animação.
@@ -45,7 +45,7 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 
 ### Visuais novos
 - [ ] Brilho por raridade nos itens e um efeito ao achar um épico.
-- [ ] Desenho para cada um dos 24 feitiços.
+- [x] Desenho para cada um dos 24 feitiços.
 - [ ] Prédios da Escola que crescem a cada nível.
 - [ ] Apresentação do chefe ao entrar no andar 10.
 - [ ] Roupa de Mestre diferente por matéria, além da coroa.

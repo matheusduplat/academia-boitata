@@ -1,8 +1,11 @@
 import {
-  ATRIBUTOS, equipar, equiparMelhores, ganhoAoEquipar, melhoriasNaMochila, NOME_ATRIBUTO, NOME_RARIDADE, NOME_RUNA, NOME_TIPO, pontuar, precoDe, RUNAS, SOBRE_RUNA, vender, TIPOS_ITEM, type Aluno, type Item, type TipoItem,
+  ATRIBUTOS, desfazerVenda, equipar, equiparMelhores, ganhoAoEquipar, melhoriasNaMochila, NOME_ATRIBUTO, NOME_RARIDADE, NOME_RUNA, NOME_TIPO, pontuar, precoDe, RUNAS, SOBRE_RUNA, travarItem, vender, TIPOS_ITEM, type Item, type TipoItem,
 } from '@boitata/combate'
+import { Coins, Lock, LockOpen } from 'lucide-react'
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { COR_ELEMENTO, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
@@ -13,22 +16,33 @@ const PLURAL: Record<TipoItem, string> = { cajado: 'Cajados', manto: 'Mantos', a
 
 export function Mochila() {
   const { jogo, aplicar } = useJogo()
+  const [filtro, setFiltro] = useState<TipoItem | null>(null)
   const ganhos = (item: Item) => jogo.alunos.map((a) => ({ a, ganho: ganhoAoEquipar(a, item) })).sort((x, y) => y.ganho - x.ganho)
   const melhorias = melhoriasNaMochila(jogo)
-  const [filtro, setFiltro] = useState<TipoItem | null>(null)
   const itens = [...jogo.itens].filter((i) => !filtro || i.tipo === filtro).sort((a, b) => pontuar(b.bonus) - pontuar(a.bonus))
-  const fracos = itens.filter((i) => ganhos(i)[0]!.ganho <= 0)
+  const fracos = itens.filter((i) => !i.travado && ganhos(i)[0]!.ganho <= 0)
 
-  const botao = (item: Item) => ({ a, ganho }: { a: Aluno; ganho: number }) => (
-    <Button key={a.id} variant="secondary" className="h-10" onClick={() => aplicar((e) => equipar(e, a.id, item.id))}>
-      {a.nome} <span className={ganho > 0 ? 'text-[#a9f57e]' : 'text-destructive'}>{ganho > 0 ? '+' : ''}{ganho}</span>
-    </Button>
-  )
+  const vendidos = (lista: Item[]) => {
+    const total = lista.reduce((s, i) => s + precoDe(i), 0)
+    aplicar((e) => vender(e, lista.map((i) => i.id)))
+    toast(lista.length === 1 ? `${lista[0]!.nome}: vendido por ${numero(total)}.` : `${lista.length} itens vendidos por ${numero(total)}.`, {
+      duration: 8000,
+      action: { label: 'Desfazer', onClick: () => {
+        const antes = useJogo.getState().jogo
+        aplicar((e) => desfazerVenda(e, lista))
+        if (useJogo.getState().jogo === antes) toast('Não deu para desfazer: o ouro da venda já foi gasto.')
+      } },
+    })
+  }
 
   return (
     <div className="moldura flex flex-col gap-4 p-4">
-      <ul className="flex justify-between gap-3 rounded-xl bg-muted px-4 py-3" aria-label="Runas guardadas">
-        {RUNAS.map((r) => <li key={r} className="flex items-center gap-1.5 font-semibold tabular-nums" ><Ajuda alvo={<span className="flex items-center gap-1.5"><IconeRuna runa={r} /> {jogo.runas[r]}</span>} titulo={`Runa de ${NOME_RUNA[r]}`} cor={COR_ELEMENTO[r]} className="no-underline">{[SOBRE_RUNA[r], 'Encaixe na ficha de um aluno.']}</Ajuda></li>)}
+      <ul className="grid grid-cols-5 gap-1 rounded-xl bg-muted px-1 py-2.5" aria-label="Runas guardadas">
+        {RUNAS.map((r) => (
+          <li key={r} className="text-center text-sm">
+            <Ajuda alvo={<span className="flex flex-col items-center gap-0.5"><span className="flex items-center gap-1 text-base font-bold tabular-nums"><IconeRuna runa={r} /> {jogo.runas[r]}</span><span style={{ color: COR_ELEMENTO[r] }}>{NOME_RUNA[r]}</span></span>} titulo={`Runa de ${NOME_RUNA[r]}`} cor={COR_ELEMENTO[r]} className="no-underline">{[SOBRE_RUNA[r], 'Encaixe na ficha de um aluno.']}</Ajuda>
+          </li>
+        ))}
       </ul>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por tipo">
         {[null, ...TIPOS_ITEM].map((t) => (
@@ -37,36 +51,49 @@ export function Mochila() {
           </Button>
         ))}
       </div>
-      {melhorias > 0 && (
-        <Button className="h-11 text-base" onClick={() => aplicar((e) => equiparMelhores(e))}>Equipar os melhores no grupo</Button>
+      {(melhorias > 0 || fracos.length > 0) && (
+        <div className="flex flex-wrap gap-2">
+          {melhorias > 0 && <Button className="h-11 flex-1 basis-60 text-base" onClick={() => aplicar((e) => equiparMelhores(e))}>Equipar os melhores no grupo</Button>}
+          {fracos.length > 0 && (
+            <Button variant="secondary" className="h-11 flex-1 basis-60" onClick={() => vendidos(fracos)}>
+              Vender {fracos.length} que ninguém usaria <Coins className="text-[#ffd98a]" aria-hidden /> {numero(fracos.reduce((s, i) => s + precoDe(i), 0))}
+            </Button>
+          )}
+        </div>
       )}
-      {fracos.length > 0 && (
-        <Button variant="secondary" className="h-10" onClick={() => aplicar((e) => vender(e, fracos.map((i) => i.id)))}>
-          Vender {fracos.length} {fracos.length === 1 ? 'item fraco' : 'itens fracos'}, por {numero(fracos.reduce((s, i) => s + precoDe(i), 0))} de ouro
-        </Button>
-      )}
-      {itens.length === 0 && !filtro && <p className="rounded-xl bg-muted p-4 text-muted-foreground">Nada guardado. Cajados, mantos e amuletos aparecem conforme o grupo desce.</p>}
+      {itens.length === 0 && <p className="rounded-xl bg-muted p-4 text-muted-foreground">{filtro ? `Nenhum item em ${PLURAL[filtro]}.` : 'Nada guardado. Cajados, mantos e amuletos aparecem conforme o grupo desce.'}</p>}
       <ul className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {itens.map((item) => (
-          <li key={item.id} className="rounded-xl border-2 bg-muted p-4" style={{ borderColor: `${COR_RARIDADE[item.raridade]}80` }}>
-            <div className="flex items-center gap-3">
-              <ArteItem item={item} className="size-16" />
-              <div className="min-w-0">
-                <strong className="leading-tight" style={{ color: COR_RARIDADE[item.raridade] }}>{item.nome}{!!item.melhoria && ` +${item.melhoria}`}</strong>
-                <p className="text-sm text-muted-foreground">{NOME_TIPO[item.tipo]} {NOME_RARIDADE[item.raridade].toLowerCase()}, nv. {item.nivel}</p>
+        {itens.map((item) => {
+          const [melhor, ...outros] = ganhos(item)
+          const serve = melhor!.ganho > 0
+          return (
+            <li key={item.id} className="flex flex-col gap-2.5 rounded-xl border-2 bg-muted p-3" style={{ borderColor: `${COR_RARIDADE[item.raridade]}80` }}>
+              <div className="flex items-start gap-3">
+                <ArteItem item={item} className="size-16" />
+                <div className="min-w-0 flex-1">
+                  <strong className="leading-tight" style={{ color: COR_RARIDADE[item.raridade] }}>{item.nome}{!!item.melhoria && ` +${item.melhoria}`}</strong>
+                  <p className="text-sm text-muted-foreground">{NOME_TIPO[item.tipo]} {NOME_RARIDADE[item.raridade].toLowerCase()}, nv. {item.nivel}</p>
+                  <p className="text-sm">{ATRIBUTOS.filter((a) => item.bonus[a]).map((a) => `${NOME_ATRIBUTO[a]} +${numero(item.bonus[a]!)}`).join(', ')}</p>
+                </div>
+                <button type="button" aria-pressed={!!item.travado} aria-label={item.travado ? `Destravar ${item.nome}` : `Travar ${item.nome} para não vender`} title={item.travado ? 'Travado: não pode ser vendido' : 'Travar para não vender'} onClick={() => aplicar((e) => travarItem(e, item.id))}
+                  className={cn('grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring', item.travado ? 'text-[#ffd98a]' : 'text-muted-foreground')}>
+                  {item.travado ? <Lock className="size-5" aria-hidden /> : <LockOpen className="size-5" aria-hidden />}
+                </button>
               </div>
-            </div>
-            <p className="mt-2 text-sm">{ATRIBUTOS.filter((a) => item.bonus[a]).map((a) => `${NOME_ATRIBUTO[a]} +${numero(item.bonus[a]!)}`).join(', ')}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {ganhos(item).filter((x) => x.ganho > 0).map(botao(item))}
-              <Button variant="ghost" className="h-10" onClick={() => aplicar((e) => vender(e, [item.id]))}>Vender, {precoDe(item)}</Button>
-            </div>
-            {ganhos(item).some((x) => x.ganho <= 0) && <details className="mt-2 text-sm">
-              <summary className="cursor-pointer py-1 text-muted-foreground">Equipar em outro aluno</summary>
-              <div className="mt-2 flex flex-wrap gap-2">{ganhos(item).filter((x) => x.ganho <= 0).map(botao(item))}</div>
-            </details>}
-          </li>
-        ))}
+              <div className="flex gap-2">
+                {serve ? <Button className="h-10 min-w-0 flex-1 px-2" onClick={() => aplicar((e) => equipar(e, melhor!.a.id, item.id))}><span className="truncate">Dar para {melhor!.a.nome}</span></Button>
+                  : <p className="flex flex-1 items-center text-sm text-muted-foreground">Todos já têm melhor.</p>}
+                <Button variant="secondary" className="h-10 px-3" disabled={item.travado} aria-label={`Vender ${item.nome} por ${precoDe(item)} de ouro`} onClick={() => vendidos([item])}>Vender <Coins className="text-[#ffd98a]" aria-hidden /> {numero(precoDe(item))}</Button>
+              </div>
+              <details className="text-sm">
+                <summary className="cursor-pointer text-muted-foreground">{serve ? <>{melhor!.a.nome} ganha <strong className="text-[#a9f57e]">{numero(melhor!.ganho)} de poder</strong>. Ver outros</> : 'Dar mesmo assim'}</summary>
+                <div className="mt-2 flex flex-wrap gap-2">{(serve ? outros : [melhor!, ...outros]).map(({ a, ganho }) => (
+                  <Button key={a.id} variant="secondary" className="h-10" onClick={() => aplicar((e) => equipar(e, a.id, item.id))}>{a.nome} <span className={ganho > 0 ? 'text-[#a9f57e]' : 'text-destructive'}>{ganho > 0 ? '+' : ''}{numero(ganho)}</span></Button>
+                ))}</div>
+              </details>
+            </li>
+          )
+        })}
       </ul>
     </div>
   )

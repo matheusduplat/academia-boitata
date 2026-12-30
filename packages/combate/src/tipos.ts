@@ -28,6 +28,8 @@ export interface Item {
   melhoria?: number
   /** Bônus original, guardado na primeira melhoria. */
   original?: Partial<Atributos>
+  /** O jogador pediu para não vender. */
+  travado?: boolean
 }
 
 export type HeroiId = 'quiteria' | 'zuri' | 'tico' | 'icaro' | 'selma'
