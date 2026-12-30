@@ -1,7 +1,9 @@
 /** Página só de desenvolvimento: mostra cada figura ampliada. Use ?andar para vê-las andando. */
 import type { EspecieInimigo } from '@boitata/combate'
 import { Application } from 'pixi.js'
-import { desenharAluno, desenharCriatura, desenharInimigo } from './utility/cena/desenhos'
+import { desenharAluno } from './utility/cena/figuras/alunos'
+import { desenharCriatura } from './utility/cena/figuras/criaturas'
+import { desenharInimigo } from './utility/cena/figuras/monstros'
 
 const app = new Application()
 await app.init({ width: 1200, height: 1000, background: '#2b4d50', antialias: true, preference: 'webgl' })

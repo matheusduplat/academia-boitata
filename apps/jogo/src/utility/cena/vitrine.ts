@@ -1,7 +1,8 @@
 import type { Aluno } from '@boitata/combate'
 import { Application } from 'pixi.js'
-import { desenharAluno, type Figura } from './desenhos'
 import { brilho } from './efeitos'
+import { desenharAluno } from './figuras/alunos'
+import type { Figura } from './figuras/tracos'
 import { corDaCapa } from '../enumsAndObject/visual'
 
 export const VITRINE = { largura: 240, altura: 270 }

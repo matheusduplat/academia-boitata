@@ -16,7 +16,7 @@ import { FichaAluno } from '../FichaAluno'
 const GRADE = 'grid grid-cols-3 gap-3 sm:grid-cols-4'
 const rolarAte = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
 
-export function Grupo() {
+export function Alunos() {
   const { jogo, alunoAberto, aplicar, definir } = useJogo()
   const [filtro, setFiltro] = useState<Materia | null>(null)
   /** Aluno que espera a escolha de com quem trocar. */

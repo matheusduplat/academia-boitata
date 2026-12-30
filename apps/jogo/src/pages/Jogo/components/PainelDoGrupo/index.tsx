@@ -6,7 +6,7 @@ import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda, AjudaDoBotao } from '../Ajuda'
 import { Retrato } from '../Retrato'
 
-export function Equipe() {
+export function PainelDoGrupo() {
   const { jogo, vidas, aplicar, definir } = useJogo()
   const grupo = grupoAtual(jogo)
   const melhorias = melhoriasNaMochila(jogo)

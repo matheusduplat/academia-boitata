@@ -23,8 +23,19 @@ Para atualizar, gere de novo e substitua os arquivos. O progresso continua, desd
 
 ## Pastas
 
-- `packages/combate`: todas as regras do jogo em TypeScript puro, sem interface. O servidor vai usar este mesmo pacote.
-- `apps/jogo`: React para as telas e PixiJS para a batalha. A cena só anima a lista de eventos que o combate gera.
+- `packages/combate`: todas as regras do jogo em TypeScript puro, sem interface. O servidor vai usar este mesmo pacote. Um arquivo por assunto em `src`, com o teste de mesmo nome em `testes`.
+- `apps/jogo`: React para as telas e PixiJS para a batalha.
+  - `src/pages/Jogo/components`: uma pasta por parte da tela.
+  - `src/utility/hooks`: estado do jogo e o que roda sozinho.
+  - `src/utility/cena`: a batalha animada. `CenaBatalha` só exibe os eventos que o combate gera, `Cenario` cuida do fundo, `figuras` tem alunos e monstros, e `cenarios` tem as Ruínas.
+
+### Para criar uma Ruína
+
+1. Regras: inimigos e andares em `packages/combate/src/ruinas.ts`.
+2. Monstros: um arquivo em `apps/jogo/src/utility/cena/figuras/monstros`, somado ao `index.ts` da pasta.
+3. Cenário: um arquivo em `apps/jogo/src/utility/cena/cenarios`, somado ao `index.ts` da pasta.
+
+O TypeScript acusa se faltar o desenho de algum monstro.
 
 ## Comandos
 

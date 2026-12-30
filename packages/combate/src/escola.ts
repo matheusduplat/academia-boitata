@@ -1,4 +1,4 @@
-import type { EstadoJogo } from './jogo.ts'
+import type { EstadoJogo } from './estado.ts'
 import type { Runa } from './tipos.ts'
 
 export type Construcao = 'biblioteca' | 'laboratorio' | 'enfermaria'

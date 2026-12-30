@@ -6,11 +6,11 @@ import { useMetas } from '@/utility/hooks/Jogo/useMetas'
 import { usePresenca } from '@/utility/hooks/Jogo/usePresenca'
 import { Ajuda } from './components/Ajuda'
 import { Controles } from './components/Controles'
-import { Equipe } from './components/Equipe'
+import { PainelDoGrupo } from './components/PainelDoGrupo'
 import { Escola } from './components/Escola'
 import { Grimorio } from './components/Grimorio'
 import { Guia } from './components/Guia'
-import { Grupo } from './components/Grupo'
+import { Alunos } from './components/Alunos'
 import { Mapa } from './components/Mapa'
 import { Mochila } from './components/Mochila'
 import { Navegacao } from './components/Navegacao'
@@ -20,7 +20,7 @@ import { SOBRE_SONECA, Soneca } from './components/Soneca'
 function Batalha() {
   return (
     <div className="flex flex-col gap-4">
-      <Equipe />
+      <PainelDoGrupo />
       <Guia />
       <Controles />
       <Mapa />
@@ -28,7 +28,7 @@ function Batalha() {
   )
 }
 
-const TELAS = { batalha: Batalha, alunos: Grupo, mochila: Mochila, grimorio: Grimorio, escola: Escola }
+const TELAS = { batalha: Batalha, alunos: Alunos, mochila: Mochila, grimorio: Grimorio, escola: Escola }
 
 export default function Jogo() {
   usePresenca()

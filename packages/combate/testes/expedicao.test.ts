@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest'
+import { ANDARES, batalhaDaExpedicao, concluirBatalha, criarSorte, custoRecrutar, encaixarRuna, equipar, gerarItem, HEROIS, iniciarExpedicao, localDo, novoJogo, seguir, simularBatalha, xpDoAndar, type EstadoJogo } from '../src/index.ts'
+
+describe('expedição', () => {
+  it('trocas no meio da luta só valem na seguinte', () => {
+    let e = iniciarExpedicao(novoJogo(1, 0))
+    const antes = batalhaDaExpedicao(e.expedicao!)
+    e = equipar({ ...e, itens: [gerarItem('i', 10, criarSorte(1))] }, 'aluno-1', 'i')
+    e = encaixarRuna(e, 'aluno-2', 0, null)
+    expect(batalhaDaExpedicao(e.expedicao!)).toEqual(antes)
+    e = seguir(concluirBatalha(e))
+    expect(e.expedicao!.grupo[0]!.equipamentos).toEqual(e.alunos[0]!.equipamentos)
+    expect(e.expedicao!.grupo[1]!.runas[0]).toBeNull()
+  })
+  it('vencer desce um andar; perder recomeça o mesmo, com todos curados e um prêmio menor', () => {
+    let vitorias = 0, derrotas = 0
+    for (let s = 1; s < 25; s++) {
+      let e = iniciarExpedicao(novoJogo(s, 0))
+      for (let k = 0; k < 30; k++) {
+        const { andar } = e.expedicao!
+        const r = batalhaDaExpedicao(e.expedicao!)
+        const n = concluirBatalha(e)
+        expect(n.ouro).toBeGreaterThanOrEqual(e.ouro)
+        expect(n.ultima).toMatchObject({ andar, vitoria: r.vitoria })
+        const d = seguir(n)
+        expect(d.expedicao!.fase).toBe('lutando')
+        if (r.vitoria) {
+          vitorias++
+          expect(d.expedicao!.andar).toBe(Math.min(ANDARES, andar + 1))
+        } else {
+          derrotas++
+          expect(d.expedicao!.andar).toBe(andar)
+          expect(d.expedicao!.vidas).toEqual({})
+          expect(n.derrotas).toBe(e.derrotas + 1)
+          expect(n.ultima!.itens).toEqual([])
+          expect(n.ultima!.xp).toBeLessThan(xpDoAndar(andar))
+        }
+        e = d
+      }
+    }
+    expect(vitorias).toBeGreaterThan(20)
+    expect(derrotas).toBeGreaterThan(20)
+  })
+  it('derrotas seguidas dão determinação, que some ao vencer ou trocar de andar', () => {
+    const e: EstadoJogo = { ...novoJogo(1, 0), maiorAndar: 8, parada: 9, derrotas: 5 }
+    expect(iniciarExpedicao(e).expedicao!.determinacao).toBeCloseTo(0.3)
+    expect(iniciarExpedicao({ ...e, derrotas: 99 }).expedicao!.determinacao).toBe(0.6)
+    expect(iniciarExpedicao(e, 3).expedicao!.determinacao).toBe(0)
+    expect(iniciarExpedicao(e, 3).derrotas).toBe(0)
+    const venceu = seguir(concluirBatalha(iniciarExpedicao({ ...e, parada: 1 })))
+    expect(venceu.derrotas).toBe(0)
+    expect(venceu.expedicao!.determinacao).toBe(0)
+  })
+  it('depois do Boitatá começa a segunda Ruína, com a corrupção zerada', () => {
+    const forte = novoJogo(1, 0)
+    let e: EstadoJogo = { ...forte, maiorAndar: 9, parada: 10, derrotas: 10, alunos: forte.alunos.map((a) => ({ ...a, nivel: 20, runas: ['vento', 'vento', null] })) }
+    e = concluirBatalha(iniciarExpedicao(e))
+    expect(e.ultima!.vitoria).toBe(true)
+    e = seguir(e)
+    expect(e.expedicao).toMatchObject({ andar: 11, corrupcao: 0, vidas: {} })
+    expect(localDo(11)).toMatchObject({ indice: 1, andar: 1 })
+    expect(localDo(20).chefe).toBe(true)
+  })
+  it('heróis entram um por vitória, uma vez só, e usam o feitiço próprio', () => {
+    const forte = novoJogo(1, 0)
+    let e: EstadoJogo = { ...forte, maiorAndar: 12, parada: 1, alunos: forte.alunos.map((a) => ({ ...a, nivel: 15 })) }
+    const chegaram: (string | undefined)[] = []
+    for (let k = 0; k < 4; k++) { e = concluirBatalha(iniciarExpedicao(e, 1)); chegaram.push(e.ultima!.heroi) }
+    expect(chegaram).toEqual(['quiteria', 'zuri', undefined, undefined])
+    expect(e.grupo).toHaveLength(4)
+    expect(custoRecrutar(e)).toBe(custoRecrutar(forte))
+    const r = simularBatalha({ grupo: [e.alunos.find((a) => a.heroi === 'quiteria')!], inimigos: ['caixote', 'caixote'], andar: 9, semente: 2 })
+    expect(r.eventos.some((x) => x.tipo === 'acao' && x.nome === HEROIS.quiteria.feitico.nome)).toBe(true)
+  })
+  it('sem nenhum comando, o grupo passa do andar 8', () => {
+    for (let s = 1; s <= 8; s++) {
+      let e = iniciarExpedicao(novoJogo(s, 0))
+      for (let k = 0; k < 500 && e.maiorAndar < 8; k++) e = seguir(concluirBatalha(e))
+      expect(e.maiorAndar).toBeGreaterThanOrEqual(8)
+    }
+  })
+  it('o jogador pode mandar o grupo para qualquer andar liberado', () => {
+    const base: EstadoJogo = { ...novoJogo(1, 0), maiorAndar: 6, parada: 4 }
+    expect(iniciarExpedicao(base).expedicao!.andar).toBe(4)
+    expect(iniciarExpedicao(base, 2).expedicao!.andar).toBe(2)
+    expect(iniciarExpedicao(base, 10).expedicao!.andar).toBe(7)
+    expect(iniciarExpedicao(base, 0).expedicao!.andar).toBe(1)
+    const lutando = iniciarExpedicao(base)
+    expect(iniciarExpedicao(lutando, 2)).toBe(lutando)
+    expect(iniciarExpedicao(concluirBatalha(lutando), 2).expedicao!.andar).toBe(2)
+  })
+})

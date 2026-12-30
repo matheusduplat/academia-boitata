@@ -1,7 +1,9 @@
 import { ganharXp } from './alunos.ts'
 import { RUNAS } from './feiticos.ts'
 import { gerarItem } from './itens.ts'
-import { batalhaDaExpedicao, concluirBatalha, equiparMelhores, grupoAtual, iniciarExpedicao, seguir, sortear, type EstadoJogo } from './jogo.ts'
+import { batalhaDaExpedicao, concluirBatalha, iniciarExpedicao, seguir } from './expedicao.ts'
+import { equiparMelhores } from './mochila.ts'
+import { grupoAtual, sortear, type EstadoJogo } from './estado.ts'
 import type { Item, Runa } from './tipos.ts'
 
 /** Modo Soneca: com o jogo fechado, o grupo rende uma parte do que renderia aberto. */
