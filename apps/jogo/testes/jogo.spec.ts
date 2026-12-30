@@ -142,3 +142,23 @@ test('a venda pode ser desfeita, e item travado não sai', async ({ page }) => {
   await page.getByRole('button', { name: /^Travar/ }).click()
   await expect(page.getByRole('button', { name: /^Vender .* por/ })).toBeDisabled()
 })
+
+test('depois da derrota, diz o motivo e mostra quem mais ajudou', async ({ page }) => {
+  // Só um aluno, fraco e sem cura, contra o chefe.
+  const e = partida({ maiorAndar: 9, parada: 10 })
+  await abrirCom(page, { ...e, grupo: [e.alunos[1]!.id] })
+  await expect(page.getByText('Faltou cura.')).toBeVisible({ timeout: 60_000 })
+  await page.getByText('Quem mais ajudou na última luta').click()
+  await expect(page.getByRole('row').filter({ hasText: e.alunos[1]!.nome })).toContainText('caiu')
+})
+
+test('o som pode ser desligado, e a escolha continua ao recarregar', async ({ page }) => {
+  await abrirCom(page, partida())
+  await page.getByRole('button', { name: 'Ajustes' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Som' })).toBeChecked()
+  await page.getByRole('checkbox', { name: 'Som' }).uncheck()
+  await expect(page.getByRole('slider', { name: 'Música' })).toBeDisabled()
+  await page.reload()
+  await page.getByRole('button', { name: 'Ajustes' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Som' })).not.toBeChecked()
+})

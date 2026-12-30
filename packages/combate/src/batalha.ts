@@ -34,7 +34,7 @@ interface Unidade extends Lutador {
   medidor: number
   recarga: number
   acoes: number
-  queima: { dano: number; turnos: number }
+  queima: { dano: number; turnos: number; autor?: string }
   lento: number
   vulneravel: number
   magia: { feitico: Feitico; reforco: number } | null
@@ -120,16 +120,18 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
   }
   const aura = () => (lider as Unidade | null)?.materia ?? null
 
+  /** Quem está agindo agora; é a quem o relatório credita o que acontecer. */
+  let agindo: string | undefined
   const proteger = (u: Unidade, valor: number) => {
     // O teto impede que escudos se acumulem sem limite.
     u.escudo = Math.min(Math.round(u.escudo + valor), Math.round(u.vidaMaxima * 0.5))
-    eventos.push({ t: t(), tipo: 'escudo', alvo: u.id, escudo: u.escudo })
+    eventos.push({ t: t(), tipo: 'escudo', autor: agindo, alvo: u.id, escudo: u.escudo })
   }
   const curar = (u: Unidade, valor: number) => {
     const real = Math.min(Math.round(valor), u.vidaMaxima - u.vida)
     if (real <= 0) return
     u.vida += real
-    eventos.push({ t: t(), tipo: 'cura', alvo: u.id, valor: real, vida: u.vida })
+    eventos.push({ t: t(), tipo: 'cura', autor: agindo, alvo: u.id, valor: real, vida: u.vida })
   }
   const ferir = (u: Unidade, bruto: number, elemento: Elemento, critico = false) => {
     if (u.vida <= 0) return 0
@@ -142,7 +144,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     u.escudo -= absorvido
     valor -= absorvido
     u.vida = Math.max(0, u.vida - valor)
-    eventos.push({ t: t(), tipo: 'dano', alvo: u.id, valor: total, critico, resistiu, vida: u.vida, escudo: u.escudo, elemento })
+    eventos.push({ t: t(), tipo: 'dano', autor: agindo, alvo: u.id, valor: total, critico, resistiu, vida: u.vida, escudo: u.escudo, elemento })
     if (u.vida === 0) {
       eventos.push({ t: t(), tipo: 'queda', alvo: u.id })
       if (u.dono) u.retorno = VOLTA_DA_CRIATURA
@@ -169,7 +171,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     if (autor.lado === 'inimigos' && tick > TICK_FURIA) d *= 1 + (tick - TICK_FURIA) * 0.01
     const total = ferir(alvo, d, elemento, critico)
     if (autor.lado === 'grupo' && total > 0 && alvo.vida > 0 && aura() === 'elementos' && sorte.chance(0.25)) {
-      alvo.queima = { dano: Math.max(alvo.queima.dano, autor.at.poder * 0.2), turnos: 3 }
+      alvo.queima = { dano: Math.max(alvo.queima.dano, autor.at.poder * 0.2), turnos: 3, autor: agindo }
     }
     return total
   }
@@ -193,7 +195,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
         const total = atacar(u, alvo, x.dano * forcaMagica * afim('dano'), x.elemento, x.ignoraDefesa)
         if (x.dreno && total > 0 && u.vida > 0) curar(u, total * x.dreno)
         if (alvo.vida > 0 && total > 0) {
-          if (x.queima) alvo.queima = { dano: u.at.poder * x.queima * forcaMagica, turnos: 3 }
+          if (x.queima) alvo.queima = { dano: u.at.poder * x.queima * forcaMagica, turnos: 3, autor: agindo }
           if (x.lento) alvo.lento = 2
           if (x.vulneravel) alvo.vulneravel = 2
         }
@@ -260,7 +262,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
       for (const alvo of v) {
         atacar(u, alvo, especial.mult, especial.elemento)
         if (u.especie === 'ipupiara' && alvo.vida > 0) alvo.lento = 2
-        if (especial.queima && alvo.vida > 0) alvo.queima = { dano: u.at.poder * especial.queima, turnos: 3 }
+        if (especial.queima && alvo.vida > 0) alvo.queima = { dano: u.at.poder * especial.queima, turnos: 3, autor: agindo }
       }
       return
     }
@@ -276,9 +278,11 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     u.acoes++
     if (u.queima.turnos > 0) {
       u.queima.turnos--
+      agindo = u.queima.autor
       ferir(u, u.queima.dano, 'fogo')
       if (u.vida <= 0) return
     }
+    agindo = u.dono ?? u.id
     if (u.dono) agirCriatura(u)
     else if (u.lado === 'grupo') agirGrupo(u)
     else agirInimigo(u)

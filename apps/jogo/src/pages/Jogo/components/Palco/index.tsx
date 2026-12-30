@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { COR_ELEMENTO, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
 import { Ajuda } from '../Ajuda'
 import { CenaBatalha } from '@/utility/cena/CenaBatalha'
+import { soar, tocarMusicaDa } from '@/utility/som'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 
 export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
@@ -41,6 +42,7 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
         const { vidas } = useJogo.getState()
         if (vidas[id] !== v) definir({ vidas: { ...vidas, [id]: v } })
       }
+      nova.aoSoar = soar
       medir()
       observador.observe(el)
       setCena(nova)
@@ -58,6 +60,7 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
 
   const local = localDo(expedicao?.andar ?? jogo.parada)
   useEffect(() => cena?.definirLugar(local.indice), [cena, local.indice])
+  useEffect(() => tocarMusicaDa(local.indice, local.chefe || !!prova), [local.indice, local.chefe, prova])
 
   // Uma luta é identificada pela semente e pelo andar: só recalcula quando começa outra.
   const chave = prova ? `prova-${prova.semente}` : expedicao ? `${expedicao.semente}-${expedicao.andar}` : null
@@ -73,6 +76,8 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
   useEffect(() => {
     if (!cena || !ultima || ultima === mostrada.current) return
     mostrada.current = ultima
+    if (ultima.itens.some((i) => i.raridade === 'raro' || i.raridade === 'epico')) soar('raro')
+    else if (ultima.itens.length + ultima.runas.length) soar('achado')
     cena.mostrarAchados([
       { texto: `+${numero(ultima.ouro)} de ouro`, cor: '#ffe08a' },
       ...ultima.itens.map((i) => ({ texto: i.nome, cor: COR_RARIDADE[i.raridade] })),

@@ -5,6 +5,7 @@ import { criarAtor, desenharBarra, type Ator } from './ator'
 import { Cenario } from './Cenario'
 import { ritmoDoChao } from './cenarios/piso'
 import { Efeitos } from './efeitos'
+import type { Efeito } from '@/utility/som'
 import { lugaresDosInimigos, posicionar } from './formacao'
 
 interface Animacao { inicio: number; dura: number; passo: (p: number) => void; fim?: () => void }
@@ -44,6 +45,8 @@ export class CenaBatalha {
   private roda = { centro: 0, meia: 0 }
   /** Avisa a interface quando a vida de um aluno muda, de 0 a 1. */
   aoMudarVida: ((id: string, fracao: number) => void) | null = null
+  /** Pede um som; a cena não sabe como ele é feito. */
+  aoSoar: ((efeito: Efeito) => void) | null = null
   private readonly altura = 360
   private readonly chao = 214
   private readonly calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -303,6 +306,7 @@ export class CenaBatalha {
         const s = a.dados.lado === 'grupo' ? 1 : -1
         const braco = a.desenho.braco
         if (ev.feitico) {
+          this.aoSoar?.(`magia-${ev.elemento}`)
           this.flutuar(a, ev.nome, COR_ELEMENTO[ev.elemento], 16, true)
           this.efeitos.circulo(a.x, a.y, ev.elemento)
           const alvos = ev.alvos.map(ator)
@@ -332,6 +336,7 @@ export class CenaBatalha {
         const c = this.centro(a)
         this.efeitos.impacto(c.x, c.y, ev.elemento, ev.critico, a.dados.lado === 'grupo' ? -1 : 1)
         if (ev.critico) this.tremer(6)
+        this.aoSoar?.(ev.critico ? 'critico' : 'golpe')
         this.animar(0.22, (p) => {
           a.tranco = (this.calmo ? 0 : (a.dados.lado === 'grupo' ? -1 : 1) * Math.sin(p * Math.PI) * 9 + Math.sin(p * Math.PI * 5) * 3 * (1 - p))
           a.figura.tint = p < 0.6 ? 0xff9a8a : 0xffffff
@@ -340,6 +345,7 @@ export class CenaBatalha {
       }
       case 'cura': {
         const a = ator(ev.alvo)
+        this.aoSoar?.('cura')
         a.vida = ev.vida
         this.atualizarBarra(a)
         this.flutuar(a, `+${ev.valor}`, '#a9f57e')
@@ -349,6 +355,7 @@ export class CenaBatalha {
       }
       case 'escudo': {
         const a = ator(ev.alvo)
+        this.aoSoar?.('escudo')
         a.escudo = ev.escudo
         this.atualizarBarra(a)
         this.efeitos.anel(a.x, a.y - a.altura / 2, '#bfe6ff', 46)
@@ -356,6 +363,7 @@ export class CenaBatalha {
       }
       case 'descontrole': {
         const a = ator(ev.autor)
+        this.aoSoar?.('falha')
         this.flutuar(a, 'Descontrole!', COR_ELEMENTO.sombra, 19)
         this.efeitos.impacto(a.x, a.y - a.altura / 2, 'sombra', true, 1)
         this.tremer(4)
@@ -363,6 +371,7 @@ export class CenaBatalha {
       }
       case 'esquiva': {
         const a = ator(ev.alvo)
+        this.aoSoar?.('esquiva')
         this.flutuar(a, 'Miragem!', COR_MATERIA.ilusao, 17)
         const c = this.centro(a)
         this.efeitos.anel(c.x, c.y, COR_MATERIA.ilusao, 44)
@@ -382,10 +391,12 @@ export class CenaBatalha {
         break
       }
       case 'queda':
+        this.aoSoar?.('queda')
         this.derrubar(ator(ev.alvo))
         this.avancarInimigos()
         break
       case 'fim': {
+        this.aoSoar?.(ev.vitoria ? 'vitoria' : 'derrota')
         this.anunciar(ev.vitoria ? 'Vitória!' : 'O grupo caiu', ev.vitoria ? '#ffe08a' : '#ff9d9d', 1.2)
         if (ev.vitoria && !this.calmo) for (const a of this.atores.values()) {
           if (a.dados.lado !== 'grupo' || a.vida <= 0) continue

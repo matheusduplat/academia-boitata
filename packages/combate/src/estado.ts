@@ -2,6 +2,7 @@
 import { atributosDe, AURAS, criarAluno, MATERIAS_INICIAIS, mestresPorPoder, poderDeCombate } from './alunos.ts'
 import { ESCOLA_VAZIA, type Construcoes } from './escola.ts'
 import { feiticoDasRunas } from './feiticos.ts'
+import type { Relatorio } from './relatorio.ts'
 import { ANDARES } from './ruinas.ts'
 import { criarSorte } from './sorte.ts'
 import type { Aluno, EspacosDeRuna, HeroiId, Item, Runa } from './tipos.ts'
@@ -20,7 +21,7 @@ export interface Expedicao {
 }
 
 /** O que a última luta rendeu. */
-export interface Resultado { andar: number; vitoria: boolean; ouro: number; xp: number; itens: Item[]; runas: Runa[]; heroi?: HeroiId }
+export interface Resultado { andar: number; vitoria: boolean; ouro: number; xp: number; itens: Item[]; runas: Runa[]; heroi?: HeroiId; relatorio?: Relatorio }
 
 export interface EstadoJogo {
   versao: 1

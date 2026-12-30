@@ -23,7 +23,7 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 - [ ] Juntar "situação" e "meta" em um cartão só: onde o grupo está, a chance e o próximo prêmio.
 - [ ] Ruínas como três cartões com o desenho do lugar. Hoje os botões ocupam três linhas no celular.
 - [ ] Porta do chefe com a silhueta dele, que ganha cor depois da vitória.
-- [ ] Depois de uma derrota, dizer o motivo em uma frase: "Faltou cura" ou "Suas runas perdem força aqui".
+- [x] Depois de uma derrota, dizer o motivo em uma frase: "Faltou cura" ou "Suas runas perdem força aqui".
 
 ### Mochila
 - [x] Nome embaixo de cada runa; hoje são só símbolos e números.
@@ -38,8 +38,8 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 - [x] Botão "Testar" que leva à ficha com as runas já escolhidas.
 
 ### Geral
-- [ ] Menu de **Ajustes**: já tem trocar de jogador, dicas e apagar progresso. Faltam som e menos animação.
-- [ ] **Som e música.** O jogo ainda é mudo.
+- [ ] Menu de **Ajustes**: já tem trocar de jogador, dicas e apagar progresso. Também tem volume e mudo. Falta menos animação.
+- [x] **Som e música,** feitos por código, sem baixar arquivos.
 - [ ] Botão "?" em cada tela, com um resumo de uma frase.
 - [ ] No aviso da Soneca, juntar itens iguais: "Cajado Torto ×2".
 
@@ -52,7 +52,7 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 
 ## 2. Ideias novas, sem precisar de servidor
 
-- [ ] **Relatório da luta:** quem mais causou dano, curou e aguentou, com um conselho.
+- [x] **Relatório da luta:** quem mais causou dano, curou e aguentou, com um conselho.
 - [ ] **Tarefas do dia e da semana:** três simples por dia, como "vença 10 andares".
 - [ ] **Presença:** prêmio por dia de jogo, sem perder nada por faltar um dia.
 - [ ] **Bichos companheiros:** um por aluno, com bônus pequeno, saídos de ovos achados nas Ruínas. Mico, caramelo, arara, preguiça.

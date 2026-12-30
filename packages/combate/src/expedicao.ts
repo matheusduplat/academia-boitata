@@ -7,6 +7,7 @@ import { feiticoDasRunas, RUNAS } from './feiticos.ts'
 import { criarHeroi, HEROI_IDS, HEROIS } from './herois.ts'
 import { gerarItem } from './itens.ts'
 import { equiparMelhores } from './mochila.ts'
+import { relatar } from './relatorio.ts'
 import { ANDARES, localDo, ouroDoAndar, xpDoAndar } from './ruinas.ts'
 import type { ResultadoBatalha } from './tipos.ts'
 
@@ -80,7 +81,7 @@ export function concluirBatalha(e: EstadoJogo, luta?: ResultadoBatalha): EstadoJ
     maiorAndar: r.vitoria ? Math.max(e.maiorAndar, x.andar) : e.maiorAndar,
     parada: r.vitoria ? Math.min(ANDARES, x.andar + 1) : x.andar,
     derrotas: r.vitoria ? 0 : e.derrotas + 1,
-    ultima: { andar: x.andar, vitoria: r.vitoria, ouro, xp, itens, runas },
+    ultima: { andar: x.andar, vitoria: r.vitoria, ouro, xp, itens, runas, relatorio: relatar(r) },
     expedicao: {
       ...x, fase: r.vitoria ? 'venceu' : 'perdeu',
       corrupcao: Math.min(100, r.corrupcao + CORRUPCAO_POR_ANDAR * escola.corrupcao),

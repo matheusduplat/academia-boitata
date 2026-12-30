@@ -95,12 +95,13 @@ export interface Lutador {
   vidaMaxima: number
 }
 
+/** Em dano, cura e escudo, `autor` é quem causou; a criatura conta para quem a chamou. */
 export type Evento = { t: number } & (
   | { tipo: 'aura'; lider: string | null; materia: Materia | null }
   | { tipo: 'acao'; autor: string; nome: string; feitico: boolean; elemento: Elemento; alvos: string[] }
-  | { tipo: 'dano'; alvo: string; valor: number; critico: boolean; resistiu: boolean; vida: number; escudo: number; elemento: Elemento }
-  | { tipo: 'cura'; alvo: string; valor: number; vida: number }
-  | { tipo: 'escudo'; alvo: string; escudo: number }
+  | { tipo: 'dano'; autor?: string; alvo: string; valor: number; critico: boolean; resistiu: boolean; vida: number; escudo: number; elemento: Elemento }
+  | { tipo: 'cura'; autor?: string; alvo: string; valor: number; vida: number }
+  | { tipo: 'escudo'; autor?: string; alvo: string; escudo: number }
   | { tipo: 'descontrole'; autor: string }
   | { tipo: 'esquiva'; alvo: string }
   | { tipo: 'invocar'; autor: string; alvo: string; vida: number }

@@ -6,11 +6,13 @@ import {
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { jogadorAtual, sair } from '@/utility/jogador'
+import { soar, useVolumes } from '@/utility/som'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 
-/** O que não é do jogo em si: quem está jogando, dicas e apagar o progresso. */
+/** O que não é do jogo em si: quem está jogando, som, dicas e apagar o progresso. */
 export function Ajustes() {
   const { guia, definir, recomecar } = useJogo()
+  const { mudo, efeitos, musica, definir: volumes } = useVolumes()
   const [aberto, setAberto] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   return (
@@ -24,6 +26,17 @@ export function Ajustes() {
           <div>
             <p className="text-sm text-muted-foreground">Jogando como <strong className="text-foreground">{jogadorAtual()}</strong></p>
             <Button variant="secondary" className="mt-1.5 h-11 w-full" onClick={sair}>Trocar de jogador</Button>
+          </div>
+          <div className="flex flex-col gap-1 border-y border-border py-2">
+            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">
+              Som <input type="checkbox" checked={!mudo} onChange={(e) => volumes({ mudo: !e.target.checked })} className="size-5 accent-[#ff8163]" />
+            </label>
+            {([['Efeitos', efeitos, 'efeitos'], ['Música', musica, 'musica']] as const).map(([nome, v, k]) => (
+              <label key={k} className="flex min-h-9 items-center gap-3 text-sm">
+                <span className="w-14">{nome}</span>
+                <input type="range" min={0} max={100} step={5} value={Math.round(v * 100)} disabled={mudo} onChange={(e) => volumes({ [k]: Number(e.target.value) / 100 })} onPointerUp={() => k === 'efeitos' && soar('ouro')} className="min-w-0 flex-1 accent-[#ff8163] disabled:opacity-40" />
+              </label>
+            ))}
           </div>
           <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">
             Mostrar dicas <input type="checkbox" checked={guia} onChange={(e) => definir({ guia: e.target.checked })} className="size-5 accent-[#ff8163]" />

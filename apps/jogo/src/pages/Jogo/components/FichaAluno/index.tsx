@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { COR_ELEMENTO } from '@/utility/enumsAndObject/visual'
 import { lerChance } from '@/utility/hooks/Jogo/useChances'
+import { soar } from '@/utility/som'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Abas } from '../Abas'
 import { Ajuda, AjudaDoBotao } from '../Ajuda'
@@ -54,6 +55,7 @@ export function FichaAluno({ aluno, acoes }: { aluno: Aluno; acoes?: ReactNode }
     const antes = jogo.descobertos.length
     aplicar((e) => encaixarRuna(e, aluno.id, espaco, runa))
     const { descobertos, alunos } = useJogo.getState().jogo
+    if (descobertos.length > antes) soar('descoberta')
     if (descobertos.length > antes) toast.success(`Feitiço descoberto: ${feiticoDasRunas(alunos.find((a) => a.id === aluno.id)!.runas)!.feitico.nome}`)
     setEspaco(null)
   }

@@ -48,6 +48,7 @@ O deploy não apaga arquivos antigos do servidor.
 - `apps/jogo`: React para as telas e PixiJS para a batalha.
   - `src/pages/Jogo/components`: uma pasta por parte da tela.
   - `src/utility/hooks`: estado do jogo e o que roda sozinho.
+  - `src/utility/som`: efeitos e música feitos na hora, sem arquivos de áudio. A cena só pede o som pelo nome.
   - `src/utility/cena`: a batalha animada. `CenaBatalha` só exibe os eventos que o combate gera, `Cenario` cuida do fundo, `figuras` tem alunos e monstros, e `cenarios` tem as Ruínas.
 
 ### Para criar uma Ruína
