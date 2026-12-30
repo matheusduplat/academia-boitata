@@ -7,6 +7,8 @@ const chrome = { channel: 'chrome', launchOptions: { args: ['--enable-unsafe-swi
 export default defineConfig({
   testDir: './testes',
   timeout: 90_000,
+  // Sem placa de vídeo, a página do GitHub demora a responder enquanto a luta roda.
+  expect: { timeout: process.env.CI ? 20_000 : 5_000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   fullyParallel: true,
