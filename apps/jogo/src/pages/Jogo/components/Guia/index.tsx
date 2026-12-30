@@ -1,5 +1,6 @@
 import { custoConstrucao, custoMelhoria, equiparMelhores, grupoAtual, localDo, MELHORIA_MAXIMA, melhorarEquipado, melhoriasNaMochila, podeMatricular, prontoParaProva, RUNAS, TIPOS_ITEM, type EstadoJogo } from '@boitata/combate'
-import { Lightbulb, X } from 'lucide-react'
+import { X } from 'lucide-react'
+import mascote from '@/assets/marca/mascote.svg'
 import { Button } from '@/components/ui/button'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 
@@ -36,7 +37,7 @@ export function Guia() {
   if (!dica) return null
   return (
     <aside className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-[#ffe6a8] py-3 pr-2 pl-4 text-[#2b1a08]" aria-label="Dica" aria-live="polite">
-      <Lightbulb className="size-6 shrink-0" aria-hidden />
+      <img src={mascote} alt="" className="-my-1 h-14 w-auto shrink-0" />
       <p className="min-w-0 flex-1 basis-52 font-medium">{dica.texto}</p>
       {dica.botao && <Button className="h-10 px-4" onClick={dica.acao}>{dica.botao}</Button>}
       <button type="button" aria-label="Não mostrar mais dicas" title="Não mostrar mais dicas" onClick={() => definir({ guia: false })} className="grid size-10 place-items-center rounded-lg outline-none hover:bg-[#f3cf78] focus-visible:ring-3 focus-visible:ring-[#2b1a08]">
