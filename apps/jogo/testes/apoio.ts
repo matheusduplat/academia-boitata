@@ -26,7 +26,7 @@ export function partidaComProva(): EstadoJogo {
 /** Abre o jogo com uma partida pronta, como se a pessoa já tivesse jogado neste navegador. */
 export async function abrirCom(page: Page, jogo: EstadoJogo) {
   await page.addInitScript((j) => {
-    if (localStorage.getItem('academia-boitata-jogador')) return
+    if (localStorage.getItem('academia-boitata-nomes')) return
     localStorage.setItem('academia-boitata-jogador', 'Teste')
     localStorage.setItem('academia-boitata-nomes', '["Teste"]')
     localStorage.setItem('academia-boitata:teste', JSON.stringify({ version: 7, state: { jogo: j, andarEscolhido: null, guia: true } }))

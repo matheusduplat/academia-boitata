@@ -4,9 +4,14 @@ import { persist } from 'zustand/middleware'
 import { chaveDoJogo, jogadorAtual } from '../../jogador'
 
 export type Aba = 'batalha' | 'alunos' | 'mochila' | 'grimorio' | 'escola'
+export type AbaDaEscola = 'matricula' | 'obras' | 'loja'
+export type AbaDaFicha = 'feitico' | 'atributos' | 'itens'
 
 interface Loja {
   aba: Aba
+  abaDaEscola: AbaDaEscola
+  /** Continua a mesma ao trocar de aluno, para comparar um com o outro. */
+  abaDaFicha: AbaDaFicha
   /** Mostra as dicas conforme a situação. */
   guia: boolean
   /** Aluno com a ficha aberta. */
@@ -20,7 +25,7 @@ interface Loja {
   provaPendente: string | null
   ganhoSoneca: c.GanhoSoneca | null
   aplicar: (fn: (e: c.EstadoJogo) => c.EstadoJogo) => void
-  definir: (p: Partial<Pick<Loja, 'aba' | 'guia' | 'alunoAberto' | 'vidas' | 'andarEscolhido' | 'provaPendente' | 'ganhoSoneca'>>) => void
+  definir: (p: Partial<Pick<Loja, 'aba' | 'abaDaEscola' | 'abaDaFicha' | 'guia' | 'alunoAberto' | 'vidas' | 'andarEscolhido' | 'provaPendente' | 'ganhoSoneca'>>) => void
   marcarPresenca: () => void
   voltar: () => void
   recomecar: () => void
@@ -33,6 +38,8 @@ export const useJogo = create<Loja>()(
     (set) => ({
       jogo: novo(),
       aba: 'batalha',
+      abaDaEscola: 'matricula',
+      abaDaFicha: 'feitico',
       guia: true,
       alunoAberto: null,
       vidas: {},
@@ -47,7 +54,7 @@ export const useJogo = create<Loja>()(
           const { estado, ganho } = c.receberSoneca(s.jogo, Date.now())
           return { jogo: estado, ganhoSoneca: ganho && s.ganhoSoneca ? c.juntarSonecas(s.ganhoSoneca, ganho) : ganho ?? s.ganhoSoneca }
         }),
-      recomecar: () => set({ guia: true, aba: 'batalha', alunoAberto: null, jogo: novo(), andarEscolhido: null, provaPendente: null, ganhoSoneca: null }),
+      recomecar: () => set({ guia: true, aba: 'batalha', abaDaEscola: 'matricula', abaDaFicha: 'feitico', alunoAberto: null, jogo: novo(), andarEscolhido: null, provaPendente: null, ganhoSoneca: null }),
     }),
     {
       // Este arquivo só carrega depois da tela do nome.

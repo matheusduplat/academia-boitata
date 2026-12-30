@@ -1,22 +1,22 @@
 # Ideias e melhorias
 
-Levantadas em 30/12/2026, vendo cada tela do jogo no celular e no computador e estudando outros idles. São propostas: nada aqui foi aprovado nem construído.
+Levantadas em 30/12/2026, vendo cada tela do jogo no celular e no computador e estudando outros idles. São propostas; o que já foi feito está marcado.
 
 ## 1. Melhorar o que já existe
 
 Do que mais ajuda quem está começando para o que menos ajuda.
 
 ### Escola
-É a tela mais pesada: 5 telas de altura no celular e cerca de 360 palavras.
-- [ ] Dividir em três abas: **Alunos**, **Obras** e **Loja**.
-- [ ] Uma frase por assunto, com o resto na ajuda ao tocar.
-- [ ] Tirar daqui "Trocar de jogador" e "Apagar progresso". Vão para um menu de Ajustes.
+Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 por aba.
+- [x] Dividir em três abas: **Alunos**, **Obras** e **Loja**.
+- [x] Uma frase por assunto, com o resto na ajuda ao tocar.
+- [x] Tirar daqui "Trocar de jogador" e "Apagar progresso". Vão para um menu de Ajustes.
 
 ### Alunos
 3 telas de altura no celular.
-- [ ] Ficha em abas: **Feitiço**, **Atributos** e **Itens**.
-- [ ] Trocar "Dano -40%, Escudo +70%, Cura -30%" por "Melhor com: Escudo".
-- [ ] Números inteiros: "+11" no lugar de "+10,8".
+- [x] Ficha em abas: **Feitiço**, **Atributos** e **Itens**.
+- [x] Trocar "Dano -40%, Escudo +70%, Cura -30%" por "Melhor com: Escudo".
+- [x] Números inteiros: "+11" no lugar de "+10,8".
 - [ ] Mostrar o nome do papel (Defesa, Dano, Cura) também nas cartas, como já é na matrícula.
 
 ### Batalha
@@ -38,7 +38,7 @@ Do que mais ajuda quem está começando para o que menos ajuda.
 - [ ] Botão "Testar" que leva à ficha com as runas já escolhidas.
 
 ### Geral
-- [ ] Menu de **Ajustes**: som, menos animação, trocar de jogador, apagar progresso.
+- [ ] Menu de **Ajustes**: já tem trocar de jogador, dicas e apagar progresso. Faltam som e menos animação.
 - [ ] **Som e música.** O jogo ainda é mudo.
 - [ ] Botão "?" em cada tela, com um resumo de uma frase.
 - [ ] No aviso da Soneca, juntar itens iguais: "Cajado Torto ×2".

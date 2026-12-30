@@ -8,18 +8,18 @@ interface Dica { texto: string; botao?: string; acao?: () => void }
 /** Escolhe um conselho pela situação atual. O grupo joga sozinho; as dicas apontam o que só o jogador decide. */
 function dicaPara(e: EstadoJogo, { aplicar, definir }: Pick<ReturnType<typeof useJogo.getState>, 'aplicar' | 'definir'>): Dica | null {
   const grupo = grupoAtual(e)
-  const abrir = (id: string) => () => definir({ aba: 'alunos', alunoAberto: id })
+  const abrir = (id: string) => () => definir({ aba: 'alunos', alunoAberto: id, abaDaFicha: 'feitico' })
   const espacoVago = grupo.find((a) => a.runas.includes(null))
 
   if (e.maiorAndar === 0) return { texto: 'Boas-vindas à Academia Boitatá! Seu grupo luta sozinho e continua treinando com o jogo fechado. Você cuida das runas, dos itens e da escola.' }
   if (e.descobertos.length <= 3 && espacoVago && RUNAS.some((r) => e.runas[r] > 0))
     return { texto: `${espacoVago.nome} tem um espaço de runa livre. Misture runas para descobrir feitiços novos.`, botao: 'Trocar runas', acao: abrir(espacoVago.id) }
-  if (podeMatricular(e)) return { texto: 'O grupo leva quatro alunos, e você já tem ouro para matricular mais um.', botao: 'Ir à escola', acao: () => definir({ aba: 'escola' }) }
+  if (podeMatricular(e)) return { texto: 'O grupo leva quatro alunos, e você já tem ouro para matricular mais um.', botao: 'Ir à escola', acao: () => definir({ aba: 'escola', abaDaEscola: 'matricula' }) }
   const pronto = e.alunos.find(prontoParaProva)
   if (pronto) return { texto: `${pronto.nome} já pode virar Mestre, com um bônus para o grupo todo.`, botao: 'Ver a prova', acao: abrir(pronto.id) }
   if (melhoriasNaMochila(e) > 0) return { texto: 'Há itens melhores guardados na mochila.', botao: 'Equipar o grupo', acao: () => aplicar((x) => equiparMelhores(x)) }
   if (Object.values(e.construcoes).every((n) => n === 0) && e.ouro >= custoConstrucao(e, 'laboratorio')!)
-    return { texto: 'Você já tem ouro para a primeira construção da escola. O bônus é permanente.', botao: 'Ir à escola', acao: () => definir({ aba: 'escola' }) }
+    return { texto: 'Você já tem ouro para a primeira construção da escola. O bônus é permanente.', botao: 'Ir à escola', acao: () => definir({ aba: 'escola', abaDaEscola: 'obras' }) }
   if (e.derrotas >= 3) {
     const melhoravel = grupo.flatMap((a) => TIPOS_ITEM.map((t) => ({ a, t, item: a.equipamentos[t] })))
       .filter((x) => x.item && (x.item.melhoria ?? 0) < MELHORIA_MAXIMA && e.ouro >= custoMelhoria(x.item)).sort((x, y) => custoMelhoria(x.item!) - custoMelhoria(y.item!))[0]

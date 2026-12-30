@@ -8,17 +8,17 @@ export const ESCOLA_VAZIA: Construcoes = { biblioteca: 0, laboratorio: 0, enferm
 export const NIVEL_MAXIMO_CONSTRUCAO = 5
 const CUSTOS = [90, 220, 450, 800, 1300]
 
-export const CONSTRUCOES: Record<Construcao, { nome: string; sobre: string; medida: string; valor: (nivel: number) => string }> = {
+export const CONSTRUCOES: Record<Construcao, { nome: string; resumo: string; sobre: string; medida: string; valor: (nivel: number) => string }> = {
   biblioteca: {
-    nome: 'Biblioteca', sobre: 'Quem lê mais aprende mais rápido: os alunos ganham mais experiência em cada luta e sobem de nível antes.',
+    nome: 'Biblioteca', resumo: 'Os alunos sobem de nível mais rápido.', sobre: 'Quem lê mais aprende mais rápido: os alunos ganham mais experiência em cada luta e sobem de nível antes.',
     medida: 'Experiência a mais', valor: (n) => `+${n * 6}%`,
   },
   laboratorio: {
-    nome: 'Laboratório', sobre: 'A corrupção sobe a cada andar e, quando passa do Controle do aluno, faz os feitiços falharem. O Laboratório deixa essa subida mais lenta.',
+    nome: 'Laboratório', resumo: 'Os feitiços falham menos nos andares fundos.', sobre: 'A corrupção sobe a cada andar e, quando passa do Controle do aluno, faz os feitiços falharem. O Laboratório deixa essa subida mais lenta.',
     medida: 'Corrupção mais lenta', valor: (n) => `${n * 7}%`,
   },
   enfermaria: {
-    nome: 'Enfermaria', sobre: 'Entre um andar e outro, quem está de pé recupera parte da vida. A Enfermaria aumenta essa parte, e o grupo chega mais inteiro à próxima luta.',
+    nome: 'Enfermaria', resumo: 'O grupo recupera mais vida entre os andares.', sobre: 'Entre um andar e outro, quem está de pé recupera parte da vida. A Enfermaria aumenta essa parte, e o grupo chega mais inteiro à próxima luta.',
     medida: 'Vida recuperada a mais', valor: (n) => `+${n * 2}%`,
   },
 }

@@ -1,37 +1,19 @@
-import { useState } from 'react'
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
-import { jogadorAtual, sair } from '@/utility/jogador'
+import { custoConstrucao, podeMatricular } from '@boitata/combate'
+import { GraduationCap, Hammer, Store } from 'lucide-react'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
-import { Construcoes } from './Construcoes'
+import { Abas } from '../Abas'
+import { Construcoes, PREDIOS } from './Construcoes'
 import { LojaDeRunas } from './LojaDeRunas'
 import { Matricula } from './Matricula'
 
 export function Escola() {
-  const { guia, definir, recomecar } = useJogo()
-  const [confirmando, setConfirmando] = useState(false)
+  const { jogo, abaDaEscola, definir } = useJogo()
+  const daParaConstruir = PREDIOS.some((c) => { const custo = custoConstrucao(jogo, c); return custo !== null && jogo.ouro >= custo })
   return (
-    <div className="flex flex-col gap-4">
-      <Matricula />
-      <Construcoes />
-      <LojaDeRunas />
-      {!guia && <Button variant="ghost" className="h-10 self-start" onClick={() => definir({ guia: true })}>Voltar a mostrar dicas</Button>}
-      <Button variant="ghost" className="h-10 self-start" onClick={sair}>Jogando como {jogadorAtual()}. Trocar de jogador</Button>
-      <AlertDialog open={confirmando} onOpenChange={setConfirmando}>
-        <AlertDialogTrigger render={<Button variant="ghost" className="h-10 self-start text-muted-foreground" />}>Apagar progresso</AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Apagar todo o progresso?</AlertDialogTitle>
-            <AlertDialogDescription>Alunos, itens, runas e feitiços descobertos somem deste navegador. Não dá para desfazer.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Manter</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { recomecar(); setConfirmando(false) }}>Apagar e recomeçar</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+    <Abas rotulo="Partes da escola" atual={abaDaEscola} aoMudar={(abaDaEscola) => definir({ abaDaEscola })} abas={[
+      { id: 'matricula', nome: 'Matrícula', Icone: GraduationCap, aviso: podeMatricular(jogo) ? 'vaga no grupo' : undefined, conteudo: <Matricula /> },
+      { id: 'obras', nome: 'Obras', Icone: Hammer, aviso: daParaConstruir ? 'ouro suficiente para uma obra' : undefined, conteudo: <Construcoes /> },
+      { id: 'loja', nome: 'Loja', Icone: Store, conteudo: <LojaDeRunas /> },
+    ]} />
   )
 }
