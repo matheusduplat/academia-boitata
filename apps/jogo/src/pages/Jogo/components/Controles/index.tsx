@@ -1,9 +1,11 @@
 import { auraDoGrupo, determinacaoDe, grupoAtual, localDo, NOME_RUNA, type EstadoJogo } from '@boitata/combate'
+import { HeartCrack } from 'lucide-react'
 import { COR_ELEMENTO, COR_MATERIA, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
 import { Metas } from '../Metas'
 import { Previa } from '../Previa'
+import { Relatorio } from '../Relatorio'
 
 /** O que o grupo está fazendo agora, em uma frase. */
 function situacao({ expedicao: x, derrotas, parada, prova }: EstadoJogo) {
@@ -38,7 +40,11 @@ export function Controles() {
             {ultima.runas.map((r, i) => <span key={i} style={{ color: COR_ELEMENTO[r] }}>, Runa de {NOME_RUNA[r]}</span>)}
           </p>
         )}
+        {!prova && jogo.derrotas > 0 && ultima?.relatorio?.motivo && (
+          <p className="flex items-start gap-2 rounded-lg bg-[#5a2a2a] px-3 py-2.5 text-sm font-medium text-[#ffdcd2]" role="status"><HeartCrack className="mt-0.5 size-4 shrink-0" aria-hidden /> {ultima.relatorio.motivo.texto}</p>
+        )}
         {!prova && <Previa andar={x?.andar ?? jogo.parada} />}
+        {ultima?.relatorio && <Relatorio dados={ultima.relatorio} />}
         {aura && <p className="text-sm"><strong style={{ color: COR_MATERIA[aura.lider.materia] }}><Ajuda alvo={aura.nome} titulo={aura.nome} cor={COR_MATERIA[aura.lider.materia]}>{[aura.descricao, 'Vale a aura do Mestre com maior poder. Se ele cair, passa para o próximo.']}</Ajuda></strong>, de {aura.lider.nome}</p>}
       </section>
       <Metas />

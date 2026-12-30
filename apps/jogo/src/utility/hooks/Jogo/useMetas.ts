@@ -2,6 +2,7 @@ import { metaAtual, metasCumpridas, NOME_RUNA, receberMetas } from '@boitata/com
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { numero } from '@/utility/enumsAndObject/visual'
+import { soar } from '@/utility/som'
 import { useJogo } from './useJogo'
 
 /** Entrega o prêmio assim que a meta é cumprida e avisa qual é a próxima. */
@@ -12,6 +13,7 @@ export function useMetas() {
     const metas = metasCumpridas(useJogo.getState().jogo)
     if (metas.length === 0) return
     aplicar(receberMetas)
+    soar('meta')
     const ouro = metas.reduce((s, m) => s + m.premio.ouro, 0)
     const runas = metas.flatMap((m) => m.premio.runa ?? [])
     const proxima = metaAtual(useJogo.getState().jogo)

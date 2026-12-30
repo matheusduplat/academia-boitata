@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { COR_ELEMENTO, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
+import { soar } from '@/utility/som'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
 import { ArteItem } from '../ArteItem'
@@ -24,6 +25,7 @@ export function Mochila() {
 
   const vendidos = (lista: Item[]) => {
     const total = lista.reduce((s, i) => s + precoDe(i), 0)
+    soar('ouro')
     aplicar((e) => vender(e, lista.map((i) => i.id)))
     toast(lista.length === 1 ? `${lista[0]!.nome}: vendido por ${numero(total)}.` : `${lista.length} itens vendidos por ${numero(total)}.`, {
       duration: 8000,
