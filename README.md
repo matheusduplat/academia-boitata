@@ -23,7 +23,7 @@ Para atualizar, gere de novo e substitua os arquivos. O progresso continua, desd
 
 ## Branches e deploy
 
-- `develop`: tudo que é novo entra aqui. Cada push roda testes, tipos e build, sem publicar.
+- `develop`: tudo que é novo entra aqui. Cada push roda testes das regras e das telas, tipos e build, sem publicar.
 - `main`: o que está no ar. Cada push faz a mesma conferência e, se passar, publica na Hostinger.
 
 Para lançar, abra um pull request da `develop` para a `main` e faça o merge.
@@ -61,6 +61,7 @@ O TypeScript acusa se faltar o desenho de algum monstro.
 ## Comandos
 
 - `npm test`: testes das regras.
+- `npm run testar-telas`: gera o jogo e testa os caminhos principais no Chrome instalado, em tela de computador e de celular.
 - `npm run typecheck`: verificação de tipos.
 - `npm run balancear`: joga dezenas de partidas simuladas e mostra o ritmo do jogo.
 - `node packages/combate/scripts/feiticos.ts`: compara os feitiços em cada matéria.

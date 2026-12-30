@@ -52,7 +52,7 @@ export const AURAS: Record<Materia, { nome: string; descricao: string }> = {
   elementos: { nome: 'Aura de Elementos', descricao: 'Ataques do grupo têm 25% de chance de queimar.' },
   alquimia: { nome: 'Aura de Alquimia', descricao: 'O grupo recupera mais 8% da vida entre os andares.' },
   invocacao: { nome: 'Aura de Invocação', descricao: 'Um espírito antigo luta ao lado do grupo.' },
-  ilusao: { nome: 'Aura de Ilusão', descricao: 'Os inimigos erram mais 10% dos golpes, e o grupo acha 20% mais loot.' },
+  ilusao: { nome: 'Aura de Ilusão', descricao: 'Os inimigos erram mais 10% dos golpes, e o grupo acha 20% mais itens e runas.' },
 }
 
 const NOMES = [

@@ -53,7 +53,7 @@ export const SOBRE_MATERIA: Record<Materia, string> = {
   elementos: 'Rende mais com feitiços de dano, mas aguenta pouco.',
   alquimia: 'Rende mais com feitiços de cura e resiste bem à corrupção.',
   invocacao: 'Chama uma criatura que luta junto. A primeira runa decide o elemento dela. Se cair, ela volta depois de algumas ações.',
-  ilusao: 'Enquanto está de pé, os inimigos erram 20% dos golpes, e o grupo acha 25% mais loot.',
+  ilusao: 'Enquanto está de pé, os inimigos erram 20% dos golpes, e o grupo acha 25% mais itens e runas.',
 }
 
 export const SOBRE_INIMIGO: Record<EspecieInimigo, string> = {

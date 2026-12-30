@@ -45,9 +45,34 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  telas:
+    name: Testes no navegador
+    needs: gerar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Testa os mesmos arquivos que vão para o ar, no Chrome que já vem na máquina.
+      - uses: actions/download-artifact@v8
+        with:
+          name: jogo
+          path: apps/jogo/dist
+      - run: npm run testar -w @boitata/jogo
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: falhas-no-navegador
+          path: apps/jogo/test-results
+          retention-days: 7
+
   publicar:
     name: Publicar na Hostinger
-    needs: [testar, gerar]
+    needs: [testar, gerar, telas]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15

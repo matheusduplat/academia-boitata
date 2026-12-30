@@ -73,14 +73,18 @@ export function FichaAluno({ aluno, acoes }: { aluno: Aluno; acoes?: ReactNode }
           <p className="mt-3 text-sm"><span className="text-muted-foreground">Só de {aluno.nome}: </span><strong style={{ color: COR_ELEMENTO[heroi.feitico.elemento] }}><Ajuda alvo={heroi.feitico.nome} titulo={heroi.feitico.nome} cor={COR_ELEMENTO[heroi.feitico.elemento]}>{[...explicarFeitico(heroi.feitico, aluno), `Sai sozinho a cada ${ACOES_DO_FEITICO_PROPRIO} ações, além do feitiço das runas.`]}</Ajuda></strong></p>
         )}
         {espaco !== null && (
-          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Runas guardadas">
-            {RUNAS.map((r) => (
-              <AjudaDoBotao key={r} titulo={`Runa de ${NOME_RUNA[r]}`} cor={COR_ELEMENTO[r]} botao={(
-                <Button variant="secondary" className="h-10 disabled:pointer-events-auto" disabled={jogo.runas[r] <= 0} onClick={() => encaixar(r)}>
-                  <IconeRuna runa={r} className="size-4" /> {NOME_RUNA[r]} {jogo.runas[r]}
+          <div className="mt-3 flex flex-col items-start gap-1.5" role="group" aria-label="Runas guardadas">
+            <p className="text-sm text-muted-foreground">Escolha a runa do espaço {espaco + 1}.{aluno.runas[espaco] && ' A que sair volta para a mochila.'}</p>
+            {RUNAS.map((r) => {
+              const tem = jogo.runas[r] > 0
+              return (
+                <Button key={r} variant="secondary" className="h-auto min-h-11 w-full justify-start gap-3 px-3 py-1.5 text-left whitespace-normal" disabled={!tem} onClick={() => encaixar(r)}>
+                  <IconeRuna runa={r} className="size-5" />
+                  <span className="w-20 shrink-0">{NOME_RUNA[r]} <span className="tabular-nums">{jogo.runas[r]}</span></span>
+                  <span className="min-w-0 flex-1 text-sm font-medium">{tem ? previsao(r) : 'Você não tem. Dá para comprar na Escola.'}</span>
                 </Button>
-              )}>{[SOBRE_RUNA[r], previsao(r), jogo.runas[r] <= 0 ? 'Você não tem nenhuma. Dá para comprar na Escola.' : null]}</AjudaDoBotao>
-            ))}
+              )
+            })}
             {aluno.runas[espaco] && <Button variant="ghost" className="h-10" onClick={() => encaixar(null)}>Tirar</Button>}
           </div>
         )}

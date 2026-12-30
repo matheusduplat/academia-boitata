@@ -16,7 +16,7 @@ const PAPEL: Record<Materia, string> = {
   elementos: 'Causa muito dano, mas é frágil.',
   alquimia: 'Cura o grupo e resiste à corrupção.',
   invocacao: 'Traz uma criatura que luta junto.',
-  ilusao: 'Engana os inimigos e acha mais loot.',
+  ilusao: 'Engana os inimigos e acha mais itens e runas.',
 }
 
 const PREDIOS = [['biblioteca', BookOpen], ['laboratorio', FlaskConical], ['enfermaria', HeartPulse]] satisfies [Construcao, typeof BookOpen][]

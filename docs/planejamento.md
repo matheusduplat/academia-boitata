@@ -61,11 +61,11 @@ Levar o jogo até um ponto pronto para jogar, com telas amigáveis, bons desenho
 
 ### Testes
 
-Pronto: cada push na `develop` e na `main` roda os testes das regras, os tipos e o build. A `main` só publica se tudo passar.
+Pronto: cada push na `develop` e na `main` roda os testes das regras, os tipos, o build e os testes no navegador, em tela de computador e de celular. A `main` só publica se tudo passar.
 
 Falta:
 
-- Testes no navegador dos caminhos principais: entrar, lutar, equipar, resgatar código, reportar. Em tela de computador e de celular.
+- Testes no navegador de resgatar código e reportar, quando existirem. Entrar, lutar, trocar runas, equipar, matricular e Modo Soneca já têm.
 - Testes do servidor: login, salvamento, prêmios, permissões do painel.
 - Conferir o site logo depois de publicar.
 - Voltar à versão anterior se essa conferência falhar. Hoje isso não existe.

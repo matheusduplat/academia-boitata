@@ -1,4 +1,5 @@
 import { Coins } from 'lucide-react'
+import { useLayoutEffect } from 'react'
 import { numero } from '@/utility/enumsAndObject/visual'
 import { useExpedicao } from '@/utility/hooks/Jogo/useExpedicao'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
@@ -36,6 +37,8 @@ export default function Jogo() {
   const { terminouLuta } = useExpedicao()
   const { jogo, aba } = useJogo()
   const Tela = TELAS[aba]
+  // Cada tela abre do começo; quem precisa de outro ponto rola depois.
+  useLayoutEffect(() => { scrollTo(0, 0) }, [aba])
 
   return (
     <>
