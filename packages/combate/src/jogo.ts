@@ -2,7 +2,7 @@ import { AURAS, ANDAR_DA_MATERIA, MATERIAS_INICIAIS, NIVEL_DA_PROVA, atributosDe
 import { simularBatalha } from './batalha.ts'
 import { feiticoDasRunas, RUNAS } from './feiticos.ts'
 import { ESCOLA_VAZIA, efeitoDaEscola, type Construcoes } from './escola.ts'
-import { custoMelhoria, gerarItem, MELHORIA_MAXIMA, melhorado, precoDe } from './itens.ts'
+import { custoMelhoria, gerarItem, MELHORIA_MAXIMA, melhorado, precoDe, TIPOS_ITEM } from './itens.ts'
 import { criarHeroi, HEROI_IDS, HEROIS } from './herois.ts'
 import { ANDARES, ECO_DA_PROVA, localDo, ouroDoAndar, xpDoAndar } from './ruinas.ts'
 import { criarSorte } from './sorte.ts'
@@ -267,6 +267,52 @@ export function encaixarRuna(e: EstadoJogo, alunoId: string, espaco: 0 | 1 | 2, 
 export function alternarNoGrupo(e: EstadoJogo, alunoId: string): EstadoJogo {
   if (e.grupo.includes(alunoId)) return e.grupo.length > 1 ? { ...e, grupo: e.grupo.filter((i) => i !== alunoId) } : e
   return e.grupo.length < TAMANHO_GRUPO ? { ...e, grupo: [...e.grupo, alunoId] } : e
+}
+
+/**
+ * Troca dois alunos de lugar. Entre a equipe e a reserva, quem entra também fica com os
+ * equipamentos de quem sai que forem melhores que os seus. Dentro da equipe, só muda a ordem.
+ */
+export function trocarNoGrupo(e: EstadoJogo, idA: string, idB: string): EstadoJogo {
+  const [i, j] = [e.grupo.indexOf(idA), e.grupo.indexOf(idB)]
+  if (idA === idB || (i < 0 && j < 0)) return e
+  if (i >= 0 && j >= 0) return { ...e, grupo: e.grupo.map((id) => (id === idA ? idB : id === idB ? idA : id)) }
+  const [sai, entra] = i >= 0 ? [idA, idB] : [idB, idA]
+  const quemSai = e.alunos.find((a) => a.id === sai)
+  const quemEntra = e.alunos.find((a) => a.id === entra)
+  if (!quemSai || !quemEntra) return e
+  const [deixa, veste] = [{ ...quemSai.equipamentos }, { ...quemEntra.equipamentos }]
+  for (const t of TIPOS_ITEM) {
+    const item = deixa[t]
+    if (!item || ganhoAoEquipar(quemEntra, item) <= 0) continue
+    const antigo = veste[t]
+    veste[t] = item
+    if (antigo) deixa[t] = antigo
+    else delete deixa[t]
+  }
+  return {
+    ...e,
+    grupo: e.grupo.map((id) => (id === sai ? entra : id)),
+    alunos: e.alunos.map((a) => (a.id === sai ? { ...a, equipamentos: deixa } : a.id === entra ? { ...a, equipamentos: veste } : a)),
+  }
+}
+
+/** Força própria, sem contar equipamentos, que passam de mão na troca. Aura de Mestre e feitiço de herói pesam um pouco mais. */
+const forcaPropria = (a: Aluno) => poderDeCombate({ ...a, equipamentos: {} }) * (a.mestre ? 1.1 : 1) * (a.heroi ? 1.1 : 1)
+
+/** Monta a equipe com alguém de Runas na frente, alguém de Alquimia na cura e os mais fortes que sobrarem. */
+export function montarMelhorEquipe(e: EstadoJogo): EstadoJogo {
+  const fila = [...e.alunos].sort((a, b) => forcaPropria(b) - forcaPropria(a))
+  const base = (['runas', 'alquimia'] as const).map((m) => fila.find((a) => a.materia === m)).filter((a) => !!a)
+  const ideal = [...base, ...fila.filter((a) => !base.includes(a))].slice(0, TAMANHO_GRUPO)
+  let s = e
+  for (const entra of ideal) {
+    if (s.grupo.includes(entra.id)) continue
+    if (s.grupo.length < TAMANHO_GRUPO) { s = alternarNoGrupo(s, entra.id); continue }
+    const saem = grupoAtual(s).filter((a) => !ideal.some((b) => b.id === a.id))
+    s = trocarNoGrupo(s, (saem.find((a) => a.materia === entra.materia) ?? saem[0]!).id, entra.id)
+  }
+  return s
 }
 
 export function melhorarEquipado(e: EstadoJogo, alunoId: string, tipo: TipoItem): EstadoJogo {

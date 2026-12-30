@@ -1,23 +1,23 @@
 import {
-  ACOES_DO_FEITICO_PROPRIO, AFINIDADE, ATRIBUTOS, atributosDe, AURAS, custoMelhoria, encaixarRuna, explicarFeitico, feiticoDasRunas, HEROIS, melhorMateriaPara, MELHORIA_MAXIMA, melhorarEquipado, NIVEL_DA_PROVA, NIVEL_MAXIMO, NOME_ATRIBUTO, NOME_MATERIA, NOME_RUNA, NOME_TIPO,
-  prontoParaProva, RUNAS, SOBRE_ATRIBUTO, SOBRE_MATERIA, SOBRE_RUNA, TIPOS_ITEM, TRACOS, xpParaSubir, type Aluno, type EspacosDeRuna, type Runa,
+  ACOES_DO_FEITICO_PROPRIO, AFINIDADE, encaixarRuna, explicarFeitico, feiticoDasRunas, HEROIS, melhorMateriaPara, NOME_MATERIA, NOME_RUNA, prontoParaProva, RUNAS, SOBRE_RUNA, type Aluno, type EspacosDeRuna, type Runa,
 } from '@boitata/combate'
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { COR_ELEMENTO, COR_MATERIA, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
+import { COR_ELEMENTO } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda, AjudaDoBotao } from '../Ajuda'
-import { Retrato } from '../Retrato'
 import { IconeRuna } from '../Runa'
+import { Atributos } from './Atributos'
+import { Capa } from './Capa'
+import { Equipamentos } from './Equipamentos'
 
-export function FichaAluno({ aluno }: { aluno: Aluno }) {
+export function FichaAluno({ aluno, acoes }: { aluno: Aluno; acoes?: ReactNode }) {
   const { jogo, provaPendente, aplicar, definir } = useJogo()
   const [espaco, setEspaco] = useState<0 | 1 | 2 | null>(null)
   const magia = feiticoDasRunas(aluno.runas)
-  const at = atributosDe(aluno)
   const heroi = aluno.heroi && HEROIS[aluno.heroi]
 
   /** O que a runa formaria no espaço escolhido, sem estragar a surpresa do que ainda não foi descoberto. */
@@ -40,19 +40,17 @@ export function FichaAluno({ aluno }: { aluno: Aluno }) {
   }
 
   return (
-    <article className="flex flex-col gap-4 moldura p-4">
-      <div className="flex gap-4">
-        <Retrato aluno={aluno} className="size-28 shrink-0 rounded-lg" />
-        <div className="min-w-0">
-        <h3 className="font-heading text-2xl">{aluno.nome}</h3>
-        {heroi && <p className="text-sm font-semibold text-[#ffd98a]"><Ajuda alvo={heroi.titulo} titulo={aluno.nome}>{heroi.historia}</Ajuda></p>}
-        <p className="text-sm text-muted-foreground"><Ajuda alvo={NOME_MATERIA[aluno.materia]} titulo={NOME_MATERIA[aluno.materia]} cor={COR_MATERIA[aluno.materia]} className="font-semibold text-foreground">{SOBRE_MATERIA[aluno.materia]}</Ajuda>{' e '}<Ajuda alvo={TRACOS[aluno.traco].nome} titulo={TRACOS[aluno.traco].nome} className="font-semibold text-foreground">{[TRACOS[aluno.traco].descricao, 'Cada aluno nasce com um traço, que não muda.']}</Ajuda></p>
-        {aluno.mestre && <p className="mt-1 text-sm text-[#ffe08a]"><Ajuda alvo={AURAS[aluno.materia].nome} titulo={AURAS[aluno.materia].nome}>{[AURAS[aluno.materia].descricao, 'Só vale a aura do Mestre com maior poder no grupo. Se ele cair, passa para o próximo.']}</Ajuda></p>}
-        </div>
-      </div>
+    <article className="moldura flex flex-col gap-4 overflow-hidden p-4 pt-0" aria-label={`Ficha de ${aluno.nome}`}>
+      <Capa aluno={aluno} />
+      {acoes}
+      {prontoParaProva(aluno) && (
+          <div className="flex flex-col gap-2">
+            <Button className="h-11" disabled={!!jogo.prova || provaPendente === aluno.id} onClick={() => definir({ provaPendente: aluno.id })}>{provaPendente === aluno.id ? 'Começa quando a luta acabar' : 'Fazer a Prova de Mestre'}</Button>
+          </div>
+      )}
 
       <div>
-        <h4 className="mb-2 text-sm font-semibold"><Ajuda alvo="Feitiço" titulo="Como montar um feitiço">{['Toque em um espaço e escolha uma runa. A mistura decide o feitiço.', 'O aluno lança sozinho, em um turno sim e outro não.', 'A terceira runa cria uma receita nova ou reforça o feitiço em 20%.']}</Ajuda></h4>
+        <h4 className="mb-2 font-heading text-lg"><Ajuda alvo="Feitiço" titulo="Como montar um feitiço">{['Toque em um espaço e escolha uma runa. A mistura decide o feitiço.', 'O aluno lança sozinho, em um turno sim e outro não.', 'A terceira runa cria uma receita nova ou reforça o feitiço em 20%.']}</Ajuda></h4>
         <div className="flex gap-2">
           {aluno.runas.map((r, i) => (
             <AjudaDoBotao key={i} titulo={r ? `Runa de ${NOME_RUNA[r]}` : 'Espaço livre'} cor={r ? COR_ELEMENTO[r] : undefined} botao={<button type="button" aria-pressed={espaco === i} aria-label={`Espaço ${i + 1}: ${r ? NOME_RUNA[r] : 'vazio'}`}
@@ -88,48 +86,8 @@ export function FichaAluno({ aluno }: { aluno: Aluno }) {
         )}
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-        {ATRIBUTOS.map((a) => (
-          <div key={a} className="flex justify-between gap-2">
-            <dt className="text-muted-foreground"><Ajuda alvo={NOME_ATRIBUTO[a]} titulo={NOME_ATRIBUTO[a]}>{SOBRE_ATRIBUTO[a]}</Ajuda></dt>
-            <dd className="font-semibold tabular-nums">{numero(at[a])}{a === 'critico' && '%'}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <ul className="flex flex-col gap-2 text-sm">
-        {TIPOS_ITEM.map((t) => {
-          const item = aluno.equipamentos[t]
-          const noMaximo = (item?.melhoria ?? 0) >= MELHORIA_MAXIMA
-          return (
-            <li key={t} className="flex min-h-12 items-center justify-between gap-3 rounded-lg bg-muted px-3 py-1.5">
-              {item ? (
-                <>
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold" style={{ color: COR_RARIDADE[item.raridade] }}>{item.nome}{!!item.melhoria && ` +${item.melhoria}`}</p>
-                    <p className="text-muted-foreground">{ATRIBUTOS.filter((a) => item.bonus[a]).map((a) => `${NOME_ATRIBUTO[a]} +${item.bonus[a]!.toLocaleString('pt-BR')}`).join(', ')}</p>
-                  </div>
-                  {noMaximo ? <span className="shrink-0 text-muted-foreground">No máximo</span> : (
-                    <Button variant="secondary" className="h-10 shrink-0" disabled={jogo.ouro < custoMelhoria(item)} onClick={() => aplicar((e) => melhorarEquipado(e, aluno.id, t))}>Melhorar, {numero(custoMelhoria(item))}</Button>
-                  )}
-                </>
-              ) : <span className="text-muted-foreground">Sem {NOME_TIPO[t].toLowerCase()}</span>}
-            </li>
-          )
-        })}
-      </ul>
-
-      {prontoParaProva(aluno) && (
-          <div className="flex flex-col gap-2">
-            <Button className="h-11" disabled={!!jogo.prova || provaPendente === aluno.id} onClick={() => definir({ provaPendente: aluno.id })}>{provaPendente === aluno.id ? 'Começa quando a luta acabar' : 'Fazer a Prova de Mestre'}</Button>
-          </div>
-      )}
-      {aluno.nivel < NIVEL_MAXIMO && (
-        <div>
-          <div className="mb-1 flex justify-between text-sm"><Ajuda alvo={`Nível ${aluno.nivel}`} titulo="Nível">{['O aluno sobe de nível lutando, e todos os atributos crescem.', `No nível ${NIVEL_DA_PROVA}, pode fazer a Prova de Mestre. O máximo é ${NIVEL_MAXIMO}.`]}</Ajuda><span className="text-muted-foreground tabular-nums">{numero(aluno.xp)} / {numero(xpParaSubir(aluno.nivel))}</span></div>
-          <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(aluno.xp / xpParaSubir(aluno.nivel)) * 100}%` }} /></div>
-        </div>
-      )}
+      <Atributos aluno={aluno} />
+      <Equipamentos aluno={aluno} />
     </article>
   )
 }
