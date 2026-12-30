@@ -45,6 +45,7 @@ test('matricula o quarto aluno', async ({ page }) => {
   await abrirCom(page, partida({ maiorAndar: 3, parada: 4, ouro: 1000 }))
   await irPara(page, 'Escola')
   await expect(page.getByText('Seu grupo tem 1 vaga')).toBeVisible()
+  await expect(page.getByText('É o que ele estuda na escola de magia')).toBeVisible()
   await page.getByRole('button', { name: 'Matricular aluno de Elementos' }).click()
   await expect(page.getByText('Já está no grupo')).toBeVisible()
   await page.getByRole('button', { name: 'Ver ficha' }).click()
