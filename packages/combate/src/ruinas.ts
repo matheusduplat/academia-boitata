@@ -23,11 +23,17 @@ export const ESPECIES: Record<EspecieInimigo, Especie> = {
   pedra: { nome: 'Golem de Calçada', base: a(120, 13, 18, 72), fraco: 'vento' },
   bonde: { nome: 'Bonde Fantasma', base: a(240, 15, 12, 100), fraco: 'vento' },
   mula: { nome: 'Mula sem Cabeça', base: a(440, 23, 9, 120, 10), resiste: 'fogo', fraco: 'vento' },
-  'eco-runas': { nome: 'Eco da Muralha', base: a(740, 47, 14, 85) },
-  'eco-elementos': { nome: 'Eco da Tormenta', base: a(720, 32, 8, 90) },
-  'eco-invocacao': { nome: 'Eco do Chamado', base: a(980, 48, 9, 95) },
-  'eco-ilusao': { nome: 'Eco do Espelho', base: a(700, 48, 6, 110) },
-  'eco-alquimia': { nome: 'Eco do Veneno', base: a(740, 65, 8, 90) },
+  siri: { nome: 'Siri de Muralha', base: a(112, 13, 17, 78), resiste: 'agua', fraco: 'fogo' },
+  gaivota: { nome: 'Gaivota Náufraga', base: a(48, 12, 3, 145, 12), fraco: 'vento' },
+  polvora: { nome: 'Barril de Pólvora', base: a(66, 19, 4, 85), resiste: 'fogo', fraco: 'agua' },
+  sentinela: { nome: 'Sentinela Vazia', base: a(98, 14, 10, 98, 6), resiste: 'vida', fraco: 'sombra' },
+  capitao: { nome: 'Capitão Náufrago', base: a(250, 16, 10, 98, 8), fraco: 'vida' },
+  ipupiara: { nome: 'Ipupiara', base: a(470, 23, 11, 105, 8), resiste: 'agua', fraco: 'fogo' },
+  'eco-runas': { nome: 'Eco da Muralha', base: a(1630, 80, 14, 85) },
+  'eco-elementos': { nome: 'Eco da Tormenta', base: a(1580, 54, 8, 90) },
+  'eco-invocacao': { nome: 'Eco do Chamado', base: a(2160, 82, 9, 95) },
+  'eco-ilusao': { nome: 'Eco do Espelho', base: a(1540, 82, 6, 110) },
+  'eco-alquimia': { nome: 'Eco do Veneno', base: a(1630, 110, 8, 90) },
 }
 
 export const ECO_DA_PROVA: Record<Materia, EspecieInimigo> = {
@@ -36,8 +42,6 @@ export const ECO_DA_PROVA: Record<Materia, EspecieInimigo> = {
 
 export interface Ruina {
   nome: string
-  /** Como se fala do lugar no meio de uma frase. */
-  lugar: string
   chefe: string
   descanso: number
   recomendado: number[]
@@ -49,7 +53,6 @@ export const ANDARES_POR_RUINA = 10
 
 const POROES: Ruina = {
   nome: 'Porões do Casarão',
-  lugar: 'o porão',
   chefe: 'Boitatá',
   /** Depois deste andar o grupo descansa e recupera boa parte da vida. */
   descanso: 5,
@@ -71,7 +74,6 @@ const POROES: Ruina = {
 
 const LADEIRAS: Ruina = {
   nome: 'Ladeiras Assombradas',
-  lugar: 'a ladeira',
   chefe: 'Mula sem Cabeça',
   descanso: 5,
   recomendado: [2200, 2500, 2600, 2800, 3300, 3400, 3700, 3700, 4100, 5200],
@@ -89,7 +91,26 @@ const LADEIRAS: Ruina = {
   ],
 }
 
-export const RUINAS: readonly Ruina[] = [POROES, LADEIRAS]
+const FORTE: Ruina = {
+  nome: 'Forte Esquecido',
+  chefe: 'Ipupiara',
+  descanso: 5,
+  recomendado: [4200, 5000, 5200, 5900, 6800, 7000, 7300, 7500, 7800, 10000],
+  inimigos: [
+    ['gaivota', 'gaivota'],
+    ['siri', 'gaivota', 'siri'],
+    ['sentinela', 'sentinela'],
+    ['gaivota', 'polvora', 'gaivota'],
+    ['sentinela', 'capitao', 'sentinela'],
+    ['siri', 'polvora', 'siri'],
+    ['gaivota', 'gaivota', 'sentinela', 'gaivota'],
+    ['sentinela', 'polvora', 'sentinela'],
+    ['siri', 'sentinela', 'polvora', 'gaivota'],
+    ['ipupiara'],
+  ],
+}
+
+export const RUINAS: readonly Ruina[] = [POROES, LADEIRAS, FORTE]
 export const ANDARES = RUINAS.length * ANDARES_POR_RUINA
 
 /** Traduz o número corrido do andar para a Ruína e o andar dentro dela. */
@@ -101,8 +122,10 @@ export function localDo(andar: number) {
   return { ruina, indice, andar: local, chefe: local === ANDARES_POR_RUINA, descanso: local === ruina.descanso, inimigos: ruina.inimigos[local - 1]! }
 }
 
-/** A partir da segunda Ruína a subida é mais íngreme. */
-export const vidaDoAndar = (andar: number) => 1 + 0.62 * (andar - 1) + Math.max(0, andar - 10) * 0.5
-export const poderDoAndar = (andar: number) => 1 + 0.38 * (andar - 1) + Math.max(0, andar - 10) * 0.2
-export const xpDoAndar = (andar: number) => 14 + 6 * andar + Math.max(0, andar - 10) * 24
-export const ouroDoAndar = (andar: number) => 8 + 4 * andar
+/** A partir da segunda Ruína a subida é mais íngreme, e a terceira já começa um degrau acima. */
+const alem = (andar: number, de: number) => Math.max(0, andar - de)
+const noForte = (andar: number, degrau: number, passo: number) => (andar > 20 ? degrau + passo * (andar - 20) : 0)
+export const vidaDoAndar = (andar: number) => 1 + 0.62 * (andar - 1) + alem(andar, 10) * 0.5 + noForte(andar, 9, 2.6)
+export const poderDoAndar = (andar: number) => 1 + 0.38 * (andar - 1) + alem(andar, 10) * 0.2 + noForte(andar, 3, 1.3)
+export const xpDoAndar = (andar: number) => 14 + 6 * andar + alem(andar, 10) * 24 + noForte(andar, 900, 120)
+export const ouroDoAndar = (andar: number) => 8 + 4 * andar + noForte(andar, 30, 6)

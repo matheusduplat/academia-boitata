@@ -1,4 +1,4 @@
-import { criarSorte, gerarItem, novoJogo, type EstadoJogo } from '@boitata/combate'
+import { criarAluno, criarSorte, gerarItem, novoJogo, type EstadoJogo } from '@boitata/combate'
 import { expect, test as base, type Page } from '@playwright/test'
 
 /** Todo teste falha se a página der erro, mesmo que a tela pareça certa. */
@@ -15,6 +15,13 @@ export { expect }
 
 export const partida = (extra: Partial<EstadoJogo> = {}): EstadoJogo => ({ ...novoJogo(7, Date.now()), ...extra })
 export const item = (id: string, andar = 6) => gerarItem(id, andar, criarSorte(3), true)
+
+/** Partida em que o primeiro aluno já pode fazer a Prova de Mestre. */
+export function partidaComProva(): EstadoJogo {
+  const e = partida({ maiorAndar: 10, parada: 1 })
+  const forte = { ...criarAluno('aluno-1', 'elementos', 40, criarSorte(1), [], ['vento', 'vento', null]), equipamentos: { manto: item('m', 20) } }
+  return { ...e, alunos: e.alunos.map((a, i) => (i ? { ...a, nivel: 6 } : forte)) }
+}
 
 /** Abre o jogo com uma partida pronta, como se a pessoa já tivesse jogado neste navegador. */
 export async function abrirCom(page: Page, jogo: EstadoJogo) {

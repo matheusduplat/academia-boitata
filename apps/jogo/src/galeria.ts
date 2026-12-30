@@ -10,7 +10,7 @@ await app.init({ width: 1200, height: 1000, background: '#2b4d50', antialias: tr
 document.body.appendChild(app.canvas)
 const andando = new URLSearchParams(location.search).has('andar') ? 1 : 0
 const alunos = ([['alquimia', 'quiteria'], ['runas', 'zuri'], ['invocacao', 'tico'], ['elementos', 'icaro'], ['ilusao', 'selma']] as const).map(([m, h], i) => desenharAluno(m, `heroi-${h}`, h, i === 1))
-const monstros = (['gato', 'lampiao', 'cao', 'pedra', 'bonde', 'mula', 'eco-ilusao'] as EspecieInimigo[]).map(desenharInimigo)
+const monstros = (['siri', 'gaivota', 'polvora', 'sentinela', 'capitao', 'ipupiara', 'eco-ilusao'] as EspecieInimigo[]).map(desenharInimigo)
 alunos.forEach((f, i) => { f.raiz.position.set(130 + i * 215, 320); f.raiz.scale.set(2) })
 const xs = [110, 330, 540, 760], K = 2
 const criaturas = (['fogo', 'agua', 'vento', 'vida', 'sombra', 'neutro'] as const).map(desenharCriatura)

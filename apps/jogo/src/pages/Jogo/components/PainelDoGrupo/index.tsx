@@ -28,8 +28,8 @@ export function PainelDoGrupo() {
               <AjudaDoBotao lado="bottom" titulo={`${a.nome}, ${NOME_MATERIA[a.materia]}`} cor={COR_MATERIA[a.materia]} botao={<button type="button" onClick={() => definir({ aba: 'alunos', alunoAberto: a.id })} style={{ borderColor: COR_MATERIA[a.materia] }}
                 className="flex h-full w-full items-stretch overflow-hidden rounded-xl border-2 bg-muted text-left outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring max-sm:flex-col">
                 <Retrato aluno={a} className={`w-full shrink-0 max-sm:aspect-square sm:w-24 ${vida <= 0 ? 'grayscale' : ''}`} />
-                <span className="flex min-w-0 flex-1 flex-col justify-between gap-1.5 p-1.5 sm:p-2.5">
-                  <span className="flex justify-between gap-x-2 max-sm:flex-col max-sm:text-sm max-sm:leading-tight sm:items-baseline">
+                <span className="flex min-w-0 flex-1 flex-col justify-between gap-1.5 px-1 py-1.5 sm:p-2.5">
+                  <span className="flex justify-between gap-x-2 max-sm:flex-col max-sm:text-xs max-sm:leading-tight sm:items-baseline">
                     <strong className="line-clamp-2 sm:truncate">{a.nome}</strong>
                     <span className="shrink-0 text-xs text-muted-foreground sm:text-sm">nv. {a.nivel}</span>
                   </span>

@@ -35,6 +35,7 @@ export interface Ator {
 /** Brilho que acompanha a figura: tamanho e força por espécie. */
 const LUZ_DA_ESPECIE: Partial<Record<NonNullable<Lutador['especie']>, readonly [string, number, number]>> = {
   vela: ['#ff9a4c', 150, 0.6], lampiao: ['#ff9a4c', 150, 0.6], mula: ['#ff7a2e', 320, 0.5], bonde: ['#9fe8ff', 300, 0.35], boitata: ['#ff7a2e', 420, 0.34],
+  polvora: ['#ff9a4c', 130, 0.5], sentinela: ['#7ff0ff', 90, 0.4], capitao: ['#7fe6dc', 240, 0.3], ipupiara: ['#5fd0d8', 380, 0.34],
 }
 function luzDe(dados: Lutador) {
   if (dados.dono) return brilho(COR_ELEMENTO[dados.elemento ?? 'neutro'], 120, 0.5)

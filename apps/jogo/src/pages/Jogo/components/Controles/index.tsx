@@ -13,7 +13,7 @@ function situacao({ expedicao: x, derrotas, parada, prova }: EstadoJogo) {
     titulo: x?.fase === 'perdeu' ? 'O grupo caiu' : `${derrotas + 1}ª tentativa no andar ${andar}`,
     texto: <><Ajuda alvo="Determinação" titulo="Determinação">{['Cada derrota seguida no mesmo andar deixa o grupo 6% mais forte, até 60%.', 'O bônus some quando ele vence ou troca de andar.']}</Ajuda>: o grupo volta {Math.round(determinacaoDe(derrotas) * 100)}% mais forte.</>,
   }
-  if (x?.fase === 'venceu' && chefe) return { titulo: `Vitória contra ${ruina.chefe}!`, texto: localDo(parada).indice > localDo(x.andar).indice ? `O caminho para as ${localDo(parada).ruina.nome} se abriu.` : 'O grupo se prepara para mais uma luta.' }
+  if (x?.fase === 'venceu' && chefe) return { titulo: `Vitória contra ${ruina.chefe}!`, texto: localDo(parada).indice > localDo(x.andar).indice ? `Uma nova Ruína se abriu: ${localDo(parada).ruina.nome}.` : 'O grupo se prepara para mais uma luta.' }
   return { titulo: `${ruina.nome}, andar ${andar}`, texto: 'Se o grupo cair, recomeça este andar com todos curados.' }
 }
 

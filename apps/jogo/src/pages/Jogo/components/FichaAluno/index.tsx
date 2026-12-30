@@ -1,18 +1,24 @@
 import {
-  ACOES_DO_FEITICO_PROPRIO, AFINIDADE, encaixarRuna, explicarFeitico, feiticoDasRunas, HEROIS, melhorMateriaPara, NOME_MATERIA, NOME_RUNA, prontoParaProva, RUNAS, SOBRE_RUNA, type Aluno, type EspacosDeRuna, type Runa,
+  ACOES_DO_FEITICO_PROPRIO, AFINIDADE, AURAS, chanceDePassar, encaixarRuna, explicarFeitico, feiticoDasRunas, HEROIS, melhorMateriaPara, NOME_MATERIA, NOME_RUNA, prontoParaProva, RUNAS, SOBRE_RUNA, type Aluno, type EspacosDeRuna, type Runa,
 } from '@boitata/combate'
 import { Plus } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { COR_ELEMENTO } from '@/utility/enumsAndObject/visual'
+import { lerChance } from '@/utility/hooks/Jogo/useChances'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda, AjudaDoBotao } from '../Ajuda'
 import { IconeRuna } from '../Runa'
 import { Atributos } from './Atributos'
 import { Capa } from './Capa'
 import { Equipamentos } from './Equipamentos'
+
+function ChanceDaProva({ aluno }: { aluno: Aluno }) {
+  const { nome, cor } = lerChance(useMemo(() => chanceDePassar(aluno), [aluno]))
+  return <span><Ajuda alvo="Chance de passar" titulo="Chance de passar">{['O jogo testa este aluno de agora na prova.', 'Níveis, itens melhores e o feitiço das runas aumentam a chance.']}</Ajuda>: <strong style={{ color: cor }}>{nome}</strong></span>
+}
 
 export function FichaAluno({ aluno, acoes }: { aluno: Aluno; acoes?: ReactNode }) {
   const { jogo, provaPendente, aplicar, definir } = useJogo()
@@ -45,6 +51,10 @@ export function FichaAluno({ aluno, acoes }: { aluno: Aluno; acoes?: ReactNode }
       {acoes}
       {prontoParaProva(aluno) && (
           <div className="flex flex-col gap-2">
+            <p className="flex flex-wrap justify-between gap-x-3 text-sm">
+              <span><Ajuda alvo="Prova de Mestre" titulo="Prova de Mestre">{[`${aluno.nome} luta sem o grupo contra um eco da própria matéria.`, `Se passar, vira Mestre: fica 10% mais forte e pode dar ao grupo a ${AURAS[aluno.materia].nome}. ${AURAS[aluno.materia].descricao}`, 'Se não passar, não perde nada e pode tentar de novo.']}</Ajuda></span>
+              <ChanceDaProva aluno={aluno} />
+            </p>
             <Button className="h-11" disabled={!!jogo.prova || provaPendente === aluno.id} onClick={() => definir({ provaPendente: aluno.id })}>{provaPendente === aluno.id ? 'Começa quando a luta acabar' : 'Fazer a Prova de Mestre'}</Button>
           </div>
       )}

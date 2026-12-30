@@ -20,6 +20,14 @@ export function iniciarProva(e: EstadoJogo, alunoId: string): EstadoJogo {
 export const batalhaDaProva = (p: NonNullable<EstadoJogo['prova']>): ResultadoBatalha =>
   simularBatalha({ grupo: [p.aluno], inimigos: [ECO_DA_PROVA[p.aluno.materia]], andar: 1, semente: p.semente })
 
+const AMOSTRAS_DA_CHANCE = 12
+/** Chance de o aluno de agora passar na prova, de 0 a 1. */
+export function chanceDePassar(aluno: Aluno): number {
+  let passou = 0
+  for (let i = 1; i <= AMOSTRAS_DA_CHANCE; i++) if (batalhaDaProva({ aluno, semente: i * 7919 }).vitoria) passou++
+  return passou / AMOSTRAS_DA_CHANCE
+}
+
 export function concluirProva(e: EstadoJogo): EstadoJogo {
   if (!e.prova) return e
   const passou = batalhaDaProva(e.prova).vitoria

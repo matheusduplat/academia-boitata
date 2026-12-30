@@ -1,8 +1,8 @@
 import type { Sorte } from './sorte.ts'
 import type { Aluno, Atributo, Atributos, EspacosDeRuna, Materia, Traco } from './tipos.ts'
 
-export const NIVEL_MAXIMO = 20
-export const NIVEL_DA_PROVA = 10
+export const NIVEL_MAXIMO = 40
+export const NIVEL_DA_PROVA = 20
 export const MATERIAS: readonly Materia[] = ['runas', 'elementos', 'alquimia', 'invocacao', 'ilusao']
 /** Matérias dos três primeiros alunos. */
 export const MATERIAS_INICIAIS: readonly Materia[] = ['runas', 'elementos', 'alquimia']

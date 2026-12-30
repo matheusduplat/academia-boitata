@@ -275,7 +275,7 @@ export class CenaBatalha {
     const s = a.dados.lado === 'grupo' ? 1 : -1
     const { braco, raio } = a.desenho
     const perto = Math.abs(alvo.x - a.x) < raio + alvo.desenho.raio + 46
-    if (!perto) this.efeitos.projetil(this.saida(a), this.centro(alvo), a.dados.elemento ?? (a.dados.especie === 'vela' || a.dados.especie === 'lampiao' ? 'fogo' : 'neutro'), VIAGEM)
+    if (!perto) this.efeitos.projetil(this.saida(a), this.centro(alvo), a.dados.elemento ?? (a.dados.especie === 'vela' || a.dados.especie === 'lampiao' || a.dados.especie === 'polvora' ? 'fogo' : 'neutro'), VIAGEM)
     const impulso = perto ? (a.altura > 170 ? 26 : 16) : 5
     // Recua um pouco, golpeia no instante do impacto e se recompõe.
     this.animar(0.62, (p) => {
@@ -433,6 +433,8 @@ export class CenaBatalha {
     // Barra, escudo e nome acompanham quem anda.
     for (const a of this.atores.values()) {
       a.barra.position.copyFrom(a.figura.position)
+      // A barra de quem é alto desce o bastante para não ficar atrás do quadro do andar.
+      if (this.topo) a.barra.y = Math.max(a.barra.y, this.topo + 26 + a.altura - a.y)
       a.bolha.position.copyFrom(a.figura.position)
       a.raiz.position.set(a.x + a.entrada + a.tranco, a.y)
       a.nome.position.set(a.raiz.x + a.figura.x, a.y + a.figura.y + 9)

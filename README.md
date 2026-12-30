@@ -1,6 +1,6 @@
 # Academia Boitatá
 
-Protótipo de um RPG idle de escola de magia. Roda só no navegador, sem servidor: duas Ruínas, Porões do Casarão e Ladeiras Assombradas, com 10 andares cada.
+Protótipo de um RPG idle de escola de magia. Roda só no navegador, sem servidor: três Ruínas, Porões do Casarão, Ladeiras Assombradas e Forte Esquecido, com 10 andares cada.
 
 ## Rodar
 
@@ -66,7 +66,7 @@ O TypeScript acusa se faltar o desenho de algum monstro.
 - `npm run balancear`: joga dezenas de partidas simuladas e mostra o ritmo do jogo.
 - `node packages/combate/scripts/feiticos.ts`: compara os feitiços em cada matéria.
 - `node packages/combate/scripts/analisar.ts 10 20`: dano, cura e vitórias de vários grupos em cada andar.
-- `node packages/combate/scripts/recomendar.ts`: poder sugerido por andar.
+- `node packages/combate/scripts/recomendar.ts 21 30`: poder sugerido por andar.
 - `node packages/combate/scripts/provas.ts`: chance de passar na Prova de Mestre.
 
 O balanceamento fica em `packages/combate/src/ruinas.ts` (inimigos e andares) e `alunos.ts` (atributos).

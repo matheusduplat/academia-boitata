@@ -1,5 +1,5 @@
 import { Coins } from 'lucide-react'
-import { useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { numero } from '@/utility/enumsAndObject/visual'
 import { useExpedicao } from '@/utility/hooks/Jogo/useExpedicao'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
@@ -39,6 +39,9 @@ export default function Jogo() {
   const Tela = TELAS[aba]
   // Cada tela abre do começo; quem precisa de outro ponto rola depois.
   useLayoutEffect(() => { scrollTo(0, 0) }, [aba])
+  // A prova é pedida lá embaixo, na ficha; a tela sobe para a pessoa assistir.
+  const emProva = !!jogo.prova
+  useEffect(() => { if (emProva) scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }, [emProva])
 
   return (
     <>

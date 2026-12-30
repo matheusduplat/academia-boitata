@@ -1,4 +1,4 @@
-import { abrirCom, expect, irPara, item, partida, test } from './apoio'
+import { abrirCom, expect, irPara, item, partida, partidaComProva, test } from './apoio'
 
 test('entra com um nome e continua ao recarregar', async ({ page }) => {
   await page.goto('/')
@@ -44,8 +44,10 @@ test('equipa os achados da mochila', async ({ page }) => {
 test('matricula o quarto aluno', async ({ page }) => {
   await abrirCom(page, partida({ maiorAndar: 3, parada: 4, ouro: 1000 }))
   await irPara(page, 'Escola')
-  await page.getByRole('button', { name: 'Matricular', exact: true }).first().click()
-  await irPara(page, 'Alunos')
+  await expect(page.getByText('Seu grupo tem 1 vaga')).toBeVisible()
+  await page.getByRole('button', { name: 'Matricular aluno de Elementos' }).click()
+  await expect(page.getByText('Já está no grupo')).toBeVisible()
+  await page.getByRole('button', { name: 'Ver ficha' }).click()
   await expect(page.getByRole('region', { name: 'Grupo' })).toContainText('4 de 4')
 })
 
@@ -65,4 +67,36 @@ test('nenhuma tela passa da largura, e toda aba abre do começo', async ({ page 
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), aba).toBeLessThanOrEqual(0)
   }
+})
+
+test('faz a Prova de Mestre sabendo a chance de passar', async ({ page }) => {
+  await abrirCom(page, partidaComProva())
+  await irPara(page, 'Alunos')
+  const ficha = page.getByRole('article', { name: /Ficha de/ })
+  await expect(ficha).toContainText('Chance de passar: Alta')
+  await ficha.getByRole('button', { name: 'Fazer a Prova de Mestre' }).click()
+  await expect(ficha.getByRole('button', { name: 'Começa quando a luta acabar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Prova de/ })).toBeInViewport({ timeout: 40_000 })
+  await expect(page.getByText('agora é Mestre!')).toBeVisible({ timeout: 80_000 })
+})
+
+test('quem venceu a Mula encontra o Forte Esquecido', async ({ page }) => {
+  await abrirCom(page, partida({ maiorAndar: 20, parada: 21 }))
+  await expect(page.getByRole('region', { name: 'Batalha' })).toContainText('Forte Esquecido, 1 de 10')
+  const mapa = page.getByRole('region', { name: 'Mapa' })
+  await expect(mapa.getByRole('button', { name: 'Forte Esquecido' })).toBeEnabled()
+  await expect(mapa.getByRole('button', { name: /Andar 10, Ipupiara/ })).toBeDisabled()
+})
+
+test('compra uma runa e constrói, vendo o que muda', async ({ page }) => {
+  await abrirCom(page, partida({ maiorAndar: 3, parada: 1, ouro: 165 }))
+  await irPara(page, 'Escola')
+  const loja = page.getByRole('region', { name: 'Loja de runas' })
+  await loja.getByRole('button', { name: /Comprar Runa de Fogo/ }).click()
+  await expect(loja.getByRole('listitem').filter({ hasText: 'Fogo' })).toContainText('Você tem 2')
+  await expect(loja.getByRole('listitem').filter({ hasText: 'Sombra' })).toContainText('Vença o andar 4')
+  const obras = page.getByRole('region', { name: 'Construções' })
+  await obras.getByRole('button', { name: /Construir Biblioteca/ }).click()
+  await expect(obras.getByRole('img', { name: 'Nível 1 de 5' })).toHaveCount(1)
+  await expect(obras.getByRole('button', { name: /Ampliar Biblioteca/ })).toBeVisible()
 })
