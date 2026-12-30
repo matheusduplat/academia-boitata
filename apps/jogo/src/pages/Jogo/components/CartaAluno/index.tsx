@@ -17,7 +17,7 @@ interface Props {
   pegar?: HTMLAttributes<HTMLElement>
 }
 
-/** Carta de um aluno, igual na equipe e na reserva. */
+/** Carta de um aluno, igual no grupo e na reserva. */
 export function CartaAluno({ aluno: a, aberto, alvo, diferenca, sobre, apagado, aoClicar, pegar }: Props) {
   const cor = COR_MATERIA[a.materia]
   return (

@@ -11,7 +11,7 @@ export function Equipamentos({ aluno }: { aluno: Aluno }) {
   const { jogo, aplicar } = useJogo()
   return (
     <div>
-      <h4 className="mb-2 font-heading text-lg"><Ajuda alvo="Equipamentos" titulo="Equipamentos">{['A equipe veste sozinha os itens melhores que acha.', `Cada item pode ser melhorado ${MELHORIA_MAXIMA} vezes com ouro.`]}</Ajuda></h4>
+      <h4 className="mb-2 font-heading text-lg"><Ajuda alvo="Equipamentos" titulo="Equipamentos">{['O grupo veste sozinha os itens melhores que acha.', `Cada item pode ser melhorado ${MELHORIA_MAXIMA} vezes com ouro.`]}</Ajuda></h4>
       <ul className="grid gap-2 text-sm sm:grid-cols-3">
         {TIPOS_ITEM.map((t) => {
           const item = aluno.equipamentos[t]

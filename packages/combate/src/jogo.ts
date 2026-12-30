@@ -270,8 +270,8 @@ export function alternarNoGrupo(e: EstadoJogo, alunoId: string): EstadoJogo {
 }
 
 /**
- * Troca dois alunos de lugar. Entre a equipe e a reserva, quem entra também fica com os
- * equipamentos de quem sai que forem melhores que os seus. Dentro da equipe, só muda a ordem.
+ * Troca dois alunos de lugar. Entre o grupo e a reserva, quem entra também fica com os
+ * equipamentos de quem sai que forem melhores que os seus. Dentro do grupo, só muda a ordem.
  */
 export function trocarNoGrupo(e: EstadoJogo, idA: string, idB: string): EstadoJogo {
   const [i, j] = [e.grupo.indexOf(idA), e.grupo.indexOf(idB)]
@@ -300,8 +300,8 @@ export function trocarNoGrupo(e: EstadoJogo, idA: string, idB: string): EstadoJo
 /** Força própria, sem contar equipamentos, que passam de mão na troca. Aura de Mestre e feitiço de herói pesam um pouco mais. */
 const forcaPropria = (a: Aluno) => poderDeCombate({ ...a, equipamentos: {} }) * (a.mestre ? 1.1 : 1) * (a.heroi ? 1.1 : 1)
 
-/** Monta a equipe com alguém de Runas na frente, alguém de Alquimia na cura e os mais fortes que sobrarem. */
-export function montarMelhorEquipe(e: EstadoJogo): EstadoJogo {
+/** Monta o grupo com alguém de Runas na frente, alguém de Alquimia na cura e os mais fortes que sobrarem. */
+export function montarMelhorGrupo(e: EstadoJogo): EstadoJogo {
   const fila = [...e.alunos].sort((a, b) => forcaPropria(b) - forcaPropria(a))
   const base = (['runas', 'alquimia'] as const).map((m) => fila.find((a) => a.materia === m)).filter((a) => !!a)
   const ideal = [...base, ...fila.filter((a) => !base.includes(a))].slice(0, TAMANHO_GRUPO)

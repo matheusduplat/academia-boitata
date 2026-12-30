@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   comprarRuna, custoRecrutar, seguir, xpDoAndar, construir, corrupcaoAoChegar, custoConstrucao, custoRuna, melhorarEquipado, precoDe, batalhaDaExpedicao, concluirBatalha, criarAluno, criarSorte, encaixarRuna, equipar, equiparMelhores, FEITICOS, feiticoDasRunas, gerarItem,
-  iniciarExpedicao, melhoriasNaMochila, metaAtual, novoJogo, poderDeCombate, receberMeta, receberSoneca, recrutar, trocarNoGrupo, montarMelhorEquipe, renderAberto, ANDARES, HEROIS, localDo, RUNAS, simularBatalha, vender,
+  iniciarExpedicao, melhoriasNaMochila, metaAtual, novoJogo, poderDeCombate, receberMeta, receberSoneca, recrutar, trocarNoGrupo, montarMelhorGrupo, renderAberto, ANDARES, HEROIS, localDo, RUNAS, simularBatalha, vender,
   type Aluno, type EspacosDeRuna, type EstadoJogo, type Materia, type Runa,
 } from '../src/index.ts'
 
@@ -328,13 +328,13 @@ describe('jogo', () => {
     expect(trocarNoGrupo(e, 'aluno-1', 'aluno-3').grupo).toEqual(['aluno-3', 'aluno-2', 'aluno-1'])
     expect(trocarNoGrupo(e, 'novato', 'novato')).toBe(e)
   })
-  it('a melhor equipe tem quatro alunos, com Runas e Alquimia', () => {
+  it('o melhor grupo tem quatro alunos, com Runas e Alquimia', () => {
     const base = novoJogo(5, 0)
     const fortes = (['ilusao', 'elementos', 'invocacao', 'elementos', 'runas'] as const).map((m, i) => aluno('forte-' + i, m))
-    const e = montarMelhorEquipe({ ...base, alunos: [...base.alunos, ...fortes] })
+    const e = montarMelhorGrupo({ ...base, alunos: [...base.alunos, ...fortes] })
     expect(new Set(e.grupo).size).toBe(4)
     expect(e.grupo).toContain('forte-4')
     expect(e.grupo).toContain('aluno-3')
-    expect(montarMelhorEquipe(e)).toBe(e)
+    expect(montarMelhorGrupo(e)).toBe(e)
   })
 })
