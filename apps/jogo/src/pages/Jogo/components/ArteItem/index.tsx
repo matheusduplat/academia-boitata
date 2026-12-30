@@ -1,0 +1,86 @@
+import type { Item, TipoItem } from '@boitata/combate'
+import type { ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+import { COR_RARIDADE } from '@/utility/enumsAndObject/visual'
+
+const T = { stroke: '#150f1c', strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
+
+/** Haste em diagonal: contorno, madeira e um fio de luz. */
+const haste = (d: string, cor: string, luz: string) => (
+  <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} stroke="#150f1c" strokeWidth="9" /><path d={d} stroke={cor} strokeWidth="5.500" /><path d={d} stroke={luz} strokeWidth="1.600" transform="translate(-1 -1)" />
+  </g>
+)
+const RETA = 'M13 57L40 24'
+const faixa = (x: number, y: number, cor: string) => <path d={`M${x - 4} ${y - 3}l8 6.500`} stroke={cor} strokeWidth="3.500" strokeLinecap="round" />
+
+/** Capa com capuz; os enfeites de cada manto vão por cima. */
+const capa = (clara: string, escura: string, forro: string, enfeites: ReactNode) => <>
+  <path d="M32 6C21 6 17 14 18 23C9 30 7 45 6 56q6 4 12 0q7 4 14 0q7 4 14 0q6 4 12 0C57 45 55 30 46 23C47 14 43 6 32 6z" fill={clara} {...T} />
+  <path d="M46 23C55 30 57 45 58 56q-6 4-12 0q-5 3-9 1.500C43 46 42 33 38 27z" fill={escura} />
+  <path d="M32 11c-7 0-9 6-8 12c2 4 5 6 8 6s6-2 8-6c1-6-1-12-8-12z" fill={forro} {...T} />
+  {enfeites}
+</>
+const cordao = (cor: string) => <g fill="none" strokeLinecap="round"><path d="M12 6C12 24 22 33 32 34C42 33 52 24 52 6" stroke="#150f1c" strokeWidth="6" /><path d="M12 6C12 24 22 33 32 34C42 33 52 24 52 6" stroke={cor} strokeWidth="2.800" strokeDasharray="4 3" /></g>
+
+const ARTE: Record<string, ReactNode> = {
+  'Cajado de Jacarandá': <>
+    {haste(RETA, '#6a4258', '#a87a94')}{faixa(23, 45, '#d9b8ff')}
+    <g fill="#b48cf2" {...T}><ellipse cx="45" cy="8.500" rx="5" ry="6" /><ellipse cx="55" cy="16" rx="6" ry="5" /><ellipse cx="51" cy="28" rx="5" ry="6" /><ellipse cx="39" cy="28" rx="5" ry="6" transform="rotate(35 39 28)" /><ellipse cx="35" cy="16" rx="6" ry="5" /></g>
+    <circle cx="45" cy="18.500" r="6" fill="#ffe08a" {...T} /><circle cx="43.500" cy="17" r="1.600" fill="#fff" />
+  </>,
+  'Cajado de Pau-Brasil': <>
+    {haste('M12 57L37 27C43 19 41 9 49 7C58 6 60 17 53 20C49 21 47 18 49 15', '#c2452f', '#ff9470')}{faixa(22, 45, '#ffd35c')}{faixa(27, 39, '#ffd35c')}
+    <path d="M36 9l5 6-5 7-5-7z" fill="#ff8a4c" {...T} /><path d="M36 11.500l-2.500 3.500h5z" fill="#ffd9a8" />
+  </>,
+  'Cajado Torto': <>
+    {haste('M14 58L20 47L17 40L30 32L29 23L41 17', '#8a5f38', '#c79a68')}
+    <path d="M20 39C9 37 7 30 8 26C17 26 21 31 20 39z" fill="#8fd45a" {...T} /><path d="M31 32C40 36 45 33 47 29C40 25 34 26 31 32z" fill="#6dbb45" {...T} />
+    <path d="M47 4l8 7-2 11-9 3-7-8 2-9z" fill="#5fd0d8" {...T} /><path d="M47 4l-1 11 7 7M46 15l-9 2" stroke="#d8ffff" strokeWidth="1.600" fill="none" />
+  </>,
+  'Cajado do Zelador': <>
+    {haste(RETA, '#5b6b78', '#a9bcc8')}{faixa(23, 45, '#e2b45c')}
+    <path d="M37 27L49 9" stroke="#150f1c" strokeWidth="5" /><path d="M36 27h16l-2.500-15h-11z" fill="#ffd35c" {...T} /><path d="M44 25c-5-3-3-7 0-10c3 3 5 7 0 10" fill="#ff7a2e" /><path d="M34 13h20l-6-7h-8z" fill="#5b6b78" {...T} /><rect x="34" y="26" width="20" height="4.500" rx="1.500" fill="#5b6b78" {...T} />
+    <g fill="none"><circle cx="37" cy="40" r="5" stroke="#150f1c" strokeWidth="5" /><circle cx="37" cy="40" r="5" stroke="#e2b45c" strokeWidth="2.400" /><path d="M39 45l3 12M42 53l4-1" stroke="#150f1c" strokeWidth="5.500" strokeLinecap="round" /><path d="M39 45l3 12M42 53l4-1" stroke="#e2b45c" strokeWidth="2.600" strokeLinecap="round" /></g>
+  </>,
+  'Manto de Linho': capa('#f0dfba', '#cdb384', '#8a6b45', <>
+    <path d="M11 49q21 7 42 0M21 29l-5 20M43 29l5 20" stroke="#a5804f" strokeWidth="1.800" strokeDasharray="3.500 3" fill="none" /><circle cx="32" cy="31" r="3.600" fill="#c9773a" {...T} />
+  </>),
+  'Manto de Fuligem': capa('#5b5870', '#35334a', '#1a1828', <>
+    <path d="M10 50q6-6 11-1t11-1t11 0t11 2" stroke="#8b87a6" strokeWidth="2" fill="none" /><g fill="#ff9a4c"><circle cx="17" cy="42" r="2" /><circle cx="25" cy="50" r="1.500" /><circle cx="44" cy="40" r="2" /><circle cx="36" cy="46" r="1.400" /><circle cx="50" cy="50" r="1.600" /></g><path d="M32 27.500l3.500 4-3.500 4-3.500-4z" fill="#ff7a2e" {...T} />
+  </>),
+  'Manto de Renda': capa('#ffe4ee', '#eaa9c4', '#a85a80', <>
+    <g fill="none" stroke="#c9628f" strokeWidth="1.700"><path d="M9 45q4-5 8 0t8 0t7 0t7 0t8 0t8 0" /><path d="M8 51q4-5 8 0t8 0t8 0t8 0t8 0t8 0" /></g><g fill="#c9628f"><circle cx="17" cy="37" r="1.700" /><circle cx="24" cy="39" r="1.700" /><circle cx="40" cy="39" r="1.700" /><circle cx="47" cy="37" r="1.700" /></g>
+    <path d="M32 31l-7-4v8zM32 31l7-4v8z" fill="#ff8fc6" {...T} /><circle cx="32" cy="31" r="2.400" fill="#ffe08a" {...T} strokeWidth="1.500" />
+  </>),
+  'Manto do Porão': capa('#3f8f86', '#22575a', '#12292e', <>
+    <path d="M12 38l9-2 2 9-9 2zM41 44l8-1 1 8-8 1z" fill="#e0a64e" {...T} strokeWidth="1.500" /><path d="M14 41l6-1M43 47l5-.5" stroke="#7a4a30" strokeWidth="1.400" /><path d="M32 27a5 5 0 1 0 4.500 7a4 4 0 0 1-4.500-7" fill="#ffe08a" {...T} strokeWidth="1.600" />
+  </>),
+  'Amuleto de Concha': <>
+    {cordao('#e2c48a')}
+    <path d="M32 31C19 31 13 42 17 50l11 7h8l11-7C51 42 45 31 32 31z" fill="#ffc4ae" {...T} /><path d="M32 33v22M25 35l4 20M39 35l-4 20M19 42l9 13M45 42l-9 13" stroke="#e0785f" strokeWidth="1.700" fill="none" strokeLinecap="round" /><circle cx="32" cy="55" r="3" fill="#fff8ea" {...T} strokeWidth="1.500" />
+  </>,
+  'Amuleto de Cobre': <>
+    {cordao('#8a5a3c')}
+    <circle cx="32" cy="45" r="14.500" fill="#d9813f" {...T} /><path d="M41 34.500a14 14 0 0 1-13 23.500a14 14 0 0 0 13-23.500" fill="#a4552a" /><circle cx="32" cy="45" r="10" fill="none" stroke="#ffc48a" strokeWidth="1.500" strokeDasharray="2 2.500" /><path d="M32 45a2.500 2.500 0 1 1 3 2.500a5 5 0 1 1 2-6" fill="none" stroke="#5c2a12" strokeWidth="2.400" strokeLinecap="round" /><circle cx="26" cy="38" r="1.800" fill="#ffe6c8" />
+  </>,
+  'Fita Encantada': <>
+    <g {...T}><path d="M27 27L13 53l7-1 3 7 12-28z" fill="#ff6d5a" /><path d="M37 27l14 26-7-1-3 7-12-28z" fill="#5cb0f0" /><path d="M28 28l-1 31 5-4 5 4-1-31z" fill="#ffd35c" /><path d="M32 23C22 9 10 10 9 18s10 13 23 5z" fill="#8fd45a" /><path d="M32 23C42 9 54 10 55 18s-10 13-23 5z" fill="#ff8fc6" /><circle cx="32" cy="24" r="5.500" fill="#fff6df" /></g>
+    <path d="M32 20.500l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1z" fill="#d9932a" />
+  </>,
+  'Amuleto de Brasa': <>
+    {cordao('#4a3a3a')}
+    <path d="M32 29l13 8v15L32 60 19 52V37z" fill="#3f3444" {...T} /><path d="M32 56c-10-4-9-12-3-20c1 4 4 4 4 0c7 6 9 16-1 20" fill="#ff6a24" /><path d="M32 55c-5-3-4-7-1-11c4 4 6 8 1 11" fill="#ffd35c" /><g fill="#ff9a4c"><circle cx="24" cy="41" r="1.300" /><circle cx="41" cy="47" r="1.300" /></g>
+  </>,
+}
+const RESERVA: Record<TipoItem, string> = { cajado: 'Cajado Torto', manto: 'Manto de Linho', amuleto: 'Amuleto de Cobre' }
+
+/** Desenho do item em um quadro com a cor da raridade. */
+export function ArteItem({ item, className }: { item: Item; className?: string }) {
+  const cor = COR_RARIDADE[item.raridade]
+  return (
+    <span className={cn('grid size-14 shrink-0 place-items-center rounded-lg border-2', className)} style={{ borderColor: cor, background: `radial-gradient(circle at 50% 40%, ${cor}66, #0a1d22 78%)` }}>
+      <svg viewBox="0 0 64 64" className="size-[88%]" aria-hidden>{ARTE[item.nome] ?? ARTE[RESERVA[item.tipo]]}</svg>
+    </span>
+  )
+}

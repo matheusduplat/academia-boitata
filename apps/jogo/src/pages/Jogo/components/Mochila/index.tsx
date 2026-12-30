@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { COR_ELEMENTO, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
+import { ArteItem } from '../ArteItem'
 import { IconeRuna } from '../Runa'
 
 const PLURAL: Record<TipoItem, string> = { cajado: 'Cajados', manto: 'Mantos', amuleto: 'Amuletos' }
@@ -48,11 +49,14 @@ export function Mochila() {
       <ul className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
         {itens.map((item) => (
           <li key={item.id} className="rounded-xl border-2 bg-muted p-4" style={{ borderColor: `${COR_RARIDADE[item.raridade]}80` }}>
-            <div className="flex items-baseline justify-between gap-3">
-              <strong style={{ color: COR_RARIDADE[item.raridade] }}>{item.nome}{!!item.melhoria && ` +${item.melhoria}`}</strong>
-              <span className="shrink-0 text-sm text-muted-foreground">{NOME_TIPO[item.tipo]} {NOME_RARIDADE[item.raridade].toLowerCase()}, nv. {item.nivel}</span>
+            <div className="flex items-center gap-3">
+              <ArteItem item={item} className="size-16" />
+              <div className="min-w-0">
+                <strong className="leading-tight" style={{ color: COR_RARIDADE[item.raridade] }}>{item.nome}{!!item.melhoria && ` +${item.melhoria}`}</strong>
+                <p className="text-sm text-muted-foreground">{NOME_TIPO[item.tipo]} {NOME_RARIDADE[item.raridade].toLowerCase()}, nv. {item.nivel}</p>
+              </div>
             </div>
-            <p className="text-sm">{ATRIBUTOS.filter((a) => item.bonus[a]).map((a) => `${NOME_ATRIBUTO[a]} +${item.bonus[a]!.toLocaleString('pt-BR')}`).join(', ')}</p>
+            <p className="mt-2 text-sm">{ATRIBUTOS.filter((a) => item.bonus[a]).map((a) => `${NOME_ATRIBUTO[a]} +${item.bonus[a]!.toLocaleString('pt-BR')}`).join(', ')}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {ganhos(item).filter((x) => x.ganho > 0).map(botao(item))}
               <Button variant="ghost" className="h-10" onClick={() => aplicar((e) => vender(e, [item.id]))}>Vender, {precoDe(item)}</Button>

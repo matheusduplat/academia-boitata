@@ -6,6 +6,7 @@ import {
 import { COR_RARIDADE, duracao, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
+import { ArteItem } from '../ArteItem'
 import { IconeRuna } from '../Runa'
 
 const HORAS = SONECA_MAXIMA / 3600
@@ -45,8 +46,8 @@ export function Soneca() {
             )}
             {g.itens.length + g.runas.length > 0 && (
               <div className="rounded-xl bg-muted p-3 text-sm">
-                <ul aria-label="Itens achados">
-                  {g.itens.map((i) => <li key={i.id} className="flex justify-between gap-3"><strong style={{ color: COR_RARIDADE[i.raridade] }}>{i.nome}</strong><span className="shrink-0 text-muted-foreground">{NOME_TIPO[i.tipo]} {NOME_RARIDADE[i.raridade].toLowerCase()}</span></li>)}
+                <ul className="flex flex-col gap-1.5" aria-label="Itens achados">
+                  {g.itens.map((i) => <li key={i.id} className="flex items-center gap-2"><ArteItem item={i} className="size-9 rounded-md" /><strong className="flex-1" style={{ color: COR_RARIDADE[i.raridade] }}>{i.nome}</strong><span className="shrink-0 text-muted-foreground">{NOME_TIPO[i.tipo]} {NOME_RARIDADE[i.raridade].toLowerCase()}</span></li>)}
                 </ul>
                 {g.runas.length > 0 && (
                   <ul className="mt-2 flex flex-wrap gap-3 first:mt-0" aria-label="Runas achadas">

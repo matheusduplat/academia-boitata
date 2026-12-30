@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
+import { ArteItem } from '../ArteItem'
 
 const ICONE: Record<TipoItem, LucideIcon> = { cajado: Wand, manto: Shirt, amuleto: Gem }
 
@@ -24,7 +25,7 @@ export function Equipamentos({ aluno }: { aluno: Aluno }) {
           return (
             <li key={t} className="flex flex-col gap-2 rounded-lg border-2 p-2.5" style={{ borderColor: `${cor}99`, background: `linear-gradient(${cor}26, transparent 60%), var(--muted)` }}>
               <div className="flex items-start gap-2">
-                <span className="grid size-10 shrink-0 place-items-center rounded-md bg-[#0a1d22b3]" style={{ color: cor }}><Icone className="size-6" aria-hidden /></span>
+                <ArteItem item={item} className="sm:max-lg:size-12" />
                 <div className="min-w-0"><p className="leading-tight font-semibold" style={{ color: cor }}>{item.nome}</p><p className="text-xs text-muted-foreground">{NOME_RARIDADE[item.raridade]}, nv. {item.nivel}</p></div>
               </div>
               <p className="flex gap-1" role="img" aria-label={`Melhoria ${melhoria} de ${MELHORIA_MAXIMA}`}>{Array.from({ length: MELHORIA_MAXIMA }, (_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < melhoria ? 'bg-[#ffd98a]' : 'bg-[#0a1d22]'}`} />)}</p>

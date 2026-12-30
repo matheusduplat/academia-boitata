@@ -1,4 +1,4 @@
-import { alunosProntosParaProva, melhoriasNaMochila, metaAtual, metaCumprida, podeMatricular } from '@boitata/combate'
+import { alunosProntosParaProva, melhoriasNaMochila, podeMatricular } from '@boitata/combate'
 import { Backpack, BookOpen, School, Swords, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useJogo, type Aba } from '@/utility/hooks/Jogo/useJogo'
@@ -14,10 +14,7 @@ const ABAS = [
 /** Barra fixa embaixo no celular; no computador fica no cabeçalho. */
 export function Navegacao() {
   const { jogo, aba, definir } = useJogo()
-  const meta = metaAtual(jogo)
-  const metaPronta = !!meta && metaCumprida(jogo, meta)
   const avisos: Partial<Record<Aba, { n: number; texto: string }>> = {
-    batalha: { n: metaPronta ? 1 : 0, texto: 'prêmio de meta para receber, ' },
     alunos: { n: alunosProntosParaProva(jogo), texto: 'com Prova de Mestre disponível, ' },
     mochila: { n: melhoriasNaMochila(jogo), texto: 'com melhoria para o grupo, ' },
     escola: { n: podeMatricular(jogo) ? 1 : 0, texto: 'matrícula disponível, ' },

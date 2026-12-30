@@ -1,15 +1,13 @@
-import { metaAtual, metaCumprida, METAS, receberMeta } from '@boitata/combate'
-import { toast } from 'sonner'
+import { metaAtual, METAS } from '@boitata/combate'
 import { Button } from '@/components/ui/button'
 import { numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { IconeRuna } from '../Runa'
 
 export function Metas() {
-  const { jogo, aba, aplicar, definir } = useJogo()
+  const { jogo, aba, definir } = useJogo()
   const meta = metaAtual(jogo)
   if (!meta) return null
-  const pronta = metaCumprida(jogo, meta)
   const atual = Math.min(meta.alvo, meta.atual(jogo))
   const { ouro, runa } = meta.premio
 
@@ -27,11 +25,9 @@ export function Metas() {
       <p className="flex items-center gap-1.5 text-sm">
         Prêmio: <strong>{numero(ouro)} de ouro</strong>{runa && <> e <IconeRuna runa={runa} /></>}
       </p>
-      {pronta ? (
-        <Button className="h-10 px-4" onClick={() => { aplicar((e) => receberMeta(e, meta.id)); toast.success(`Meta cumprida: ${meta.titulo}`) }}>Receber prêmio</Button>
-      ) : meta.onde !== aba && meta.onde !== 'batalha' ? (
+      {meta.onde !== aba && meta.onde !== 'batalha' && (
         <Button variant="secondary" className="h-10 px-4" onClick={() => definir({ aba: meta.onde })}>Ir para lá</Button>
-      ) : null}
+      )}
       <span className="sr-only">{jogo.metas.length} de {METAS.length} metas concluídas</span>
     </section>
   )

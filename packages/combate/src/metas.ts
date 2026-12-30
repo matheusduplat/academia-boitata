@@ -36,10 +36,12 @@ export const METAS: readonly Meta[] = [
 
 export const metaCumprida = (e: EstadoJogo, m: Meta) => m.atual(e) >= m.alvo
 
-/** A meta em destaque: primeiro as que já podem ser recebidas, depois a próxima da lista. */
+/** Metas prontas que ainda não renderam o prêmio. */
+export const metasCumpridas = (e: EstadoJogo) => METAS.filter((m) => !e.metas.includes(m.id) && metaCumprida(e, m))
+
+/** A meta em destaque: a primeira da lista que ainda falta. */
 export function metaAtual(e: EstadoJogo): Meta | null {
-  const abertas = METAS.filter((m) => !e.metas.includes(m.id))
-  return abertas.find((m) => metaCumprida(e, m)) ?? abertas[0] ?? null
+  return METAS.find((m) => !e.metas.includes(m.id)) ?? null
 }
 
 export function receberMeta(e: EstadoJogo, id: string): EstadoJogo {
@@ -49,3 +51,5 @@ export function receberMeta(e: EstadoJogo, id: string): EstadoJogo {
   if (m.premio.runa) runas[m.premio.runa]++
   return { ...e, runas, ouro: e.ouro + m.premio.ouro, metas: [...e.metas, id] }
 }
+
+export const receberMetas = (e: EstadoJogo) => metasCumpridas(e).reduce((s, m) => receberMeta(s, m.id), e)

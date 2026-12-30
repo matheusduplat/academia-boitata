@@ -1,8 +1,8 @@
 /** Joga partidas inteiras com um jogador automático e mede o ritmo do protótipo. */
 import {
   comprarRuna, seguir, construir, custoConstrucao, custoMelhoria, melhorarEquipado, TIPOS_ITEM, batalhaDaExpedicao, concluirBatalha, concluirProva, custoRecrutar,
-  encaixarRuna, equiparMelhores, iniciarExpedicao, iniciarProva, metaAtual, metaCumprida, novoJogo, podeFazerProva, poderDeCombate,
-  receberMeta, recrutar, type EstadoJogo, type Runa,
+  encaixarRuna, equiparMelhores, iniciarExpedicao, iniciarProva, novoJogo, podeFazerProva, poderDeCombate,
+  receberMetas, recrutar, type EstadoJogo, type Runa,
 } from '../src/index.ts'
 
 const PARTIDAS = Number(process.argv[2] ?? 30)
@@ -27,7 +27,7 @@ function cuidarDaEscola(e: EstadoJogo): EstadoJogo {
   const porPoder = [...s.alunos].sort((a, b) => poderDeCombate(b) - poderDeCombate(a))
   const base = (['runas', 'alquimia'] as const).map((m) => porPoder.find((a) => a.materia === m)!.id)
   s = { ...s, grupo: [...base, ...porPoder.filter((a) => !base.includes(a.id)).slice(0, 2).map((a) => a.id)] }
-  for (let m = metaAtual(s); m && metaCumprida(s, m); m = metaAtual(s)) s = receberMeta(s, m.id)
+  s = receberMetas(s)
   s = equiparMelhores(s)
   if (s.alunos.filter((a) => !a.heroi).length === 3 && s.ouro >= custoRecrutar(s)) {
     s = recrutar(s, 'elementos')

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   comprarRuna, custoRecrutar, seguir, xpDoAndar, construir, corrupcaoAoChegar, custoConstrucao, custoRuna, melhorarEquipado, precoDe, batalhaDaExpedicao, concluirBatalha, criarAluno, criarSorte, encaixarRuna, equipar, equiparMelhores, FEITICOS, feiticoDasRunas, gerarItem,
-  iniciarExpedicao, melhoriasNaMochila, metaAtual, novoJogo, poderDeCombate, receberMeta, receberSoneca, recrutar, trocarNoGrupo, montarMelhorGrupo, renderAberto, ANDARES, HEROIS, localDo, RUNAS, simularBatalha, vender,
+  iniciarExpedicao, melhoriasNaMochila, metaAtual, novoJogo, poderDeCombate, receberMeta, receberMetas, receberSoneca, recrutar, trocarNoGrupo, montarMelhorGrupo, renderAberto, ANDARES, HEROIS, localDo, RUNAS, simularBatalha, vender,
   type Aluno, type EspacosDeRuna, type EstadoJogo, type Materia, type Runa,
 } from '../src/index.ts'
 
@@ -289,6 +289,11 @@ describe('jogo', () => {
     expect(paga.ouro).toBe(30)
     expect(paga.runas.agua).toBe(e.runas.agua + 1)
     expect(receberMeta(paga, 'andar-3')).toBe(paga)
+    const todas = receberMetas({ ...e, maiorAndar: 5 })
+    expect(todas.metas).toEqual(['andar-3', 'andar-5'])
+    expect(todas.ouro).toBe(e.ouro + 90)
+    expect(receberMetas(todas)).toBe(todas)
+    expect(metaAtual(todas)!.id).toBe('feiticos-5')
   })
 
   it('a soneca exige andar vencido, tempo mínimo e tem teto de 8 horas', () => {

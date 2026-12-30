@@ -2,6 +2,7 @@ import { Coins } from 'lucide-react'
 import { numero } from '@/utility/enumsAndObject/visual'
 import { useExpedicao } from '@/utility/hooks/Jogo/useExpedicao'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { useMetas } from '@/utility/hooks/Jogo/useMetas'
 import { usePresenca } from '@/utility/hooks/Jogo/usePresenca'
 import { Ajuda } from './components/Ajuda'
 import { Controles } from './components/Controles'
@@ -31,6 +32,7 @@ const TELAS = { batalha: Batalha, alunos: Grupo, mochila: Mochila, grimorio: Gri
 
 export default function Jogo() {
   usePresenca()
+  useMetas()
   const { terminouLuta } = useExpedicao()
   const { jogo, aba } = useJogo()
   const Tela = TELAS[aba]
