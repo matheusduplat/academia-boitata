@@ -4,6 +4,8 @@ export const COR_ELEMENTO: Record<Elemento, string> = {
   fogo: '#ff8a4c', agua: '#5cbcff', vento: '#b4f3dc', vida: '#9be05f', sombra: '#bd9bff', neutro: '#f3ead7',
 }
 export const COR_MATERIA: Record<Materia, string> = { runas: '#6fb2ff', elementos: '#ff8163', alquimia: '#9be05f', invocacao: '#ffc24a', ilusao: '#d59bff' }
+/** Para nomes em letra pequena: o vermelho de Elementos precisa ser mais claro para dar leitura. */
+export const COR_TEXTO_MATERIA: Record<Materia, string> = { ...COR_MATERIA, elementos: '#ff9379' }
 /** Traje de cada matéria: tom claro, tom escuro e calça. */
 export const TRAJE: Record<Materia, readonly [string, string, string]> = {
   runas: ['#4a7fd0', '#22427f', '#2c3f66'],
@@ -14,7 +16,8 @@ export const TRAJE: Record<Materia, readonly [string, string, string]> = {
 }
 export const COR_RARIDADE: Record<Raridade, string> = { comum: '#c9d8d4', incomum: '#9be05f', raro: '#5cbcff', epico: '#d59bff' }
 
-export const numero = (n: number) => Math.round(n).toLocaleString('pt-BR')
+/** O + 0 evita "-0" quando um valor negativo arredonda para zero. */
+export const numero = (n: number) => (Math.round(n) + 0).toLocaleString('pt-BR')
 export function duracao(segundos: number) {
   const h = Math.floor(segundos / 3600)
   const m = Math.floor((segundos % 3600) / 60)

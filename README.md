@@ -19,7 +19,7 @@ npm run versao-de-teste
 
 Gera `versao-de-teste.zip`. Extraia na hospedagem, na raiz do site ou em uma subpasta; não precisa de PHP nem de banco. Quem joga digita só um nome, e o progresso fica no navegador de cada pessoa.
 
-Para atualizar, gere de novo e substitua os arquivos. O progresso continua, desde que o endereço (domínio e http ou https) seja o mesmo.
+Para atualizar, gere de novo e substitua os arquivos. O progresso continua, desde que o endereço (domínio e http ou https) seja o mesmo. Para levá-lo a outro endereço, navegador ou aparelho, use **Guardar cópia** e **Restaurar cópia** nos Ajustes do jogo.
 
 ## Branches e deploy
 

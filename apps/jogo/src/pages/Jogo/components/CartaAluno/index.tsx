@@ -2,7 +2,7 @@ import { NOME_MATERIA, poderDeCombate, prontoParaProva, type Aluno } from '@boit
 import { ArrowLeftRight, Crown, Star, Zap } from 'lucide-react'
 import type { HTMLAttributes } from 'react'
 import { cn } from '@/lib/utils'
-import { COR_MATERIA, numero } from '@/utility/enumsAndObject/visual'
+import { COR_MATERIA, COR_TEXTO_MATERIA, numero } from '@/utility/enumsAndObject/visual'
 import { Retrato } from '../Retrato'
 
 interface Props {
@@ -46,7 +46,7 @@ export function CartaAluno({ aluno: a, aberto, alvo, diferenca, sobre, apagado, 
         )}
       </span>
       <span className="mt-1.5 flex items-center justify-center px-0.5 text-sm leading-tight font-semibold max-sm:min-h-[2lh]"><span className="line-clamp-2 sm:line-clamp-1">{a.nome}</span></span>
-      <span className="block truncate px-1 text-xs font-semibold" style={{ color: cor }}>{NOME_MATERIA[a.materia]}</span>
+      <span className="block truncate px-1 text-xs font-semibold" style={{ color: COR_TEXTO_MATERIA[a.materia] }}>{NOME_MATERIA[a.materia]}</span>
       <span className="flex items-center justify-center gap-0.5 pb-1.5 text-sm font-semibold text-[#ffd98a] tabular-nums"><Zap className="size-3.5" aria-hidden />{numero(poderDeCombate(a))}</span>
     </button>
   )

@@ -3,7 +3,7 @@ import { ganhoAoEquipar, equipar, grupoAtual, melhorado, MELHORIA_MAXIMA, NOME_M
 import { ArrowRight, Gem, Shirt, Wand, X, Zap, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { COR_MATERIA, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
+import { COR_RARIDADE, COR_TEXTO_MATERIA, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { ArteItem } from '../ArteItem'
 import { Marcas, Melhoria } from '../Melhoria'
@@ -64,8 +64,8 @@ export function ItensEmUso() {
           <li key={a.id} className="flex items-center gap-2.5 rounded-xl bg-muted p-2.5">
             <div className="w-16 shrink-0 text-center sm:w-20">
               <Retrato aluno={a} className="mx-auto size-14 rounded-lg" />
-              <strong className="mt-1 block truncate text-sm leading-tight">{a.nome}</strong>
-              <span className="block truncate text-xs" style={{ color: COR_MATERIA[a.materia] }}>{jogo.grupo.includes(a.id) ? NOME_MATERIA[a.materia] : 'Reserva'}</span>
+              <strong className="mt-1 block text-sm leading-tight wrap-break-word">{a.nome}</strong>
+              <span className="block truncate text-xs" style={{ color: COR_TEXTO_MATERIA[a.materia] }}>{jogo.grupo.includes(a.id) ? NOME_MATERIA[a.materia] : 'Reserva'}</span>
             </div>
             <ul className="grid min-w-0 flex-1 grid-cols-3 gap-2" aria-label={`Itens de ${a.nome}`}>
               {TIPOS_ITEM.map((t) => {

@@ -109,7 +109,10 @@ function receberHeroi(e: EstadoJogo): EstadoJogo {
 export function seguir(e: EstadoJogo): EstadoJogo {
   const x = e.expedicao
   if (!x || x.fase === 'lutando') return e
-  if (x.fase === 'perdeu' || localDo(x.andar).chefe) return iniciarExpedicao(e)
+  const grupo = grupoAtual(e)
+  // Quem estava de pé pode ter saído do grupo; só com caídos não há luta.
+  const alguemDePe = grupo.some((a) => (x.vidas[a.id] ?? 1) > 0)
+  if (x.fase === 'perdeu' || localDo(x.andar).chefe || !alguemDePe) return iniciarExpedicao(e)
   const { semente } = sortear(e)
-  return { ...e, semente, expedicao: { ...x, grupo: grupoAtual(e), andar: x.andar + 1, fase: 'lutando', determinacao: 0, semente } }
+  return { ...e, semente, expedicao: { ...x, grupo, andar: x.andar + 1, fase: 'lutando', determinacao: 0, semente } }
 }

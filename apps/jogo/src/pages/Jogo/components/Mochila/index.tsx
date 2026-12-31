@@ -17,6 +17,8 @@ import { Moeda } from '../Moeda'
 import { IconeRuna } from '../Runa'
 
 const PLURAL: Record<TipoItem, string> = { cajado: 'Cajados', manto: 'Mantos', amuleto: 'Amuletos' }
+/** Quantos itens aparecem de cada vez; centenas de uma vez deixam a tela lenta. */
+const POR_VEZ = 60
 
 export function Mochila() {
   const { jogo } = useJogo()
@@ -33,6 +35,7 @@ export function Mochila() {
 function Guardados() {
   const { jogo, aplicar } = useJogo()
   const [filtro, setFiltro] = useState<TipoItem | null>(null)
+  const [quantos, setQuantos] = useState(POR_VEZ)
   const ganhos = (item: Item) => jogo.alunos.map((a) => ({ a, ganho: ganhoAoEquipar(a, item) })).sort((x, y) => y.ganho - x.ganho)
   const melhorias = melhoriasNaMochila(jogo)
   const itens = [...jogo.itens].filter((i) => !filtro || i.tipo === filtro).sort((a, b) => pontuar(b.bonus) - pontuar(a.bonus))
@@ -63,7 +66,7 @@ function Guardados() {
       </ul>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por tipo">
         {[null, ...TIPOS_ITEM].map((t) => (
-          <Button key={t ?? 'todos'} variant={filtro === t ? 'default' : 'secondary'} className="h-10 px-3" aria-pressed={filtro === t} onClick={() => setFiltro(t)}>
+          <Button key={t ?? 'todos'} variant={filtro === t ? 'default' : 'secondary'} className="h-10 px-3" aria-pressed={filtro === t} onClick={() => { setFiltro(t); setQuantos(POR_VEZ) }}>
             {t ? PLURAL[t] : 'Tudo'} {jogo.itens.filter((i) => !t || i.tipo === t).length}
           </Button>
         ))}
@@ -80,7 +83,7 @@ function Guardados() {
       )}
       {itens.length === 0 && <p className="rounded-xl bg-muted p-4 text-muted-foreground">{filtro ? `Nenhum item em ${PLURAL[filtro]}.` : 'Nada guardado. Cajados, mantos e amuletos aparecem conforme o grupo desce.'}</p>}
       <ul className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {itens.map((item) => {
+        {itens.slice(0, quantos).map((item) => {
           const [melhor, ...outros] = ganhos(item)
           const serve = melhor!.ganho > 0
           return (
@@ -98,20 +101,21 @@ function Guardados() {
                 </button>
               </div>
               <div className="flex gap-2">
-                {serve ? <Button className="h-10 min-w-0 flex-1 px-2" onClick={() => aplicar((e) => equipar(e, melhor!.a.id, item.id))}><span className="truncate">Dar para {melhor!.a.nome}</span></Button>
+                {serve ? <Button className="h-auto min-h-10 min-w-0 flex-1 px-2 py-1 leading-tight whitespace-normal" onClick={() => aplicar((e) => equipar(e, melhor!.a.id, item.id))}>Dar para {melhor!.a.nome}</Button>
                   : <p className="flex flex-1 items-center text-sm text-muted-foreground">Todos já têm melhor.</p>}
                 <Button variant="secondary" className="h-10 px-3" disabled={item.travado} aria-label={`Vender ${item.nome} por ${precoDe(item)} de ouro`} onClick={() => vendidos([item])}>Vender <Moeda className="size-4.5" /> {numero(precoDe(item))}</Button>
               </div>
               <details className="text-sm">
                 <summary className="cursor-pointer text-muted-foreground">{serve ? <>{melhor!.a.nome} ganha <strong className="text-[#a9f57e]">{numero(melhor!.ganho)} de poder</strong>. Ver outros</> : 'Dar mesmo assim'}</summary>
                 <div className="mt-2 flex flex-wrap gap-2">{(serve ? outros : [melhor!, ...outros]).map(({ a, ganho }) => (
-                  <Button key={a.id} variant="secondary" className="h-10" onClick={() => aplicar((e) => equipar(e, a.id, item.id))}>{a.nome} <span className={ganho > 0 ? 'text-[#a9f57e]' : 'text-destructive'}>{ganho > 0 ? '+' : ''}{numero(ganho)}</span></Button>
+                  <Button key={a.id} variant="secondary" className="h-10" onClick={() => aplicar((e) => equipar(e, a.id, item.id))}>{a.nome} <span className={ganho > 0 ? 'text-[#a9f57e]' : ganho < 0 ? 'text-[#ffb0b8]' : ''}>{ganho > 0 ? '+' : ''}{numero(ganho)}</span></Button>
                 ))}</div>
               </details>
             </li>
           )
         })}
       </ul>
+      {itens.length > quantos && <Button variant="secondary" className="h-11" onClick={() => setQuantos(quantos + POR_VEZ)}>Mostrar mais</Button>}
     </div>
   )
 }

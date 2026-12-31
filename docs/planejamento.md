@@ -71,13 +71,43 @@ Falta:
 - Voltar à versão anterior se essa conferência falhar. Hoje isso não existe.
 - Impedir no GitHub o merge na `main` com testes falhando.
 
+## Feira e venda por dinheiro real
+
+Decidido em 31/12/2026: o jogo terá os dois, e a Feira vem primeiro.
+
+### Feira: venda entre jogadores, com ouro
+
+Só depois das contas e do progresso online. Com o progresso no navegador, dá para alterar ouro e itens.
+
+Regras aprovadas em 31/12/2026:
+
+- O jogador anuncia um item da mochila por um preço em ouro. O item sai da mochila enquanto está à venda.
+- Item travado ou em uso não pode ser anunciado.
+- Compra direta pelo preço pedido, sem leilão e sem conversa entre jogadores.
+- Busca por tipo, raridade e preço.
+- Uma parte do ouro de cada venda some como taxa, para o ouro não perder valor.
+- Limite de anúncios por jogador e prazo para vender. Sem comprador, o item volta.
+- Preço mínimo e máximo por item, para dificultar passar ouro de uma conta para outra.
+- O servidor faz a troca inteira ou nada, e guarda quem vendeu, quem comprou, o quê, por quanto e quando.
+- O painel mostra as vendas e permite cancelar um anúncio.
+
+### Venda por dinheiro real
+
+Só depois da Feira funcionando. Falta decidir o que será vendido.
+
+- Recomendação: vender só aparência ou apoio ao projeto, e nada que dê força.
+- O que for comprado com dinheiro não entra na Feira, para o ouro não virar dinheiro.
+- Antes de começar: conferir as regras legais, como reembolso e compras por menores de idade, e escolher o meio de pagamento.
+
 ## Ordem sugerida
 
 1. **Jogo redondo, ainda sem servidor:** telas, celular, início do jogo, conteúdo e testes no navegador.
 2. **Contas e progresso online:** login e salvamento, com as regras conferidas no servidor, e testes do servidor.
 3. **Reportes e monitoramento de erros.**
 4. **Painel:** jogadores, prêmios, códigos, reportes e erros.
-5. **Revisão final:** segurança, desempenho e backup.
+5. **Feira:** venda de itens entre jogadores, com ouro.
+6. **Venda por dinheiro real**, depois da Feira.
+7. **Revisão final:** segurança, desempenho e backup.
 
 Parar no fim de cada etapa para jogar e aprovar.
 
@@ -86,6 +116,7 @@ Parar no fim de cada etapa para jogar e aprovar.
 - O que o jogo precisa ter para ser considerado pronto.
 - Repositório: continuar público, tornar privado ou usar outro, privado, só para as issues.
 - Onde o servidor e o banco vão rodar. Falta conferir o que o plano da Hostinger oferece.
-- Se haverá venda de itens.
+- Números da Feira: taxa, limite de anúncios, prazo e faixa de preço. Definir perto da etapa, olhando quanto ouro os jogadores têm.
+- O que será vendido por dinheiro real.
 - Teto de uso por etapa. Sugestão: parar em 50% do limite semanal.
 - Domínio definitivo. O progresso atual fica preso ao endereço temporário.

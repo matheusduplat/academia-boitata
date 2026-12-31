@@ -14,7 +14,8 @@ const NOMES: Record<TipoItem, string[]> = {
 
 export function gerarItem(id: string, andar: number, sorte: Sorte, chefe = false): Item {
   const tipo = sorte.escolher(TIPOS_ITEM)
-  const r = sorte.proximo() - (chefe ? 0.25 : andar * 0.01)
+  // O chefe fica sempre à frente de uma luta comum do mesmo andar.
+  const r = sorte.proximo() - (chefe ? Math.max(0.25, andar * 0.01 + 0.1) : andar * 0.01)
   const raridade: Raridade = r < 0.03 ? 'epico' : r < 0.15 ? 'raro' : r < 0.45 ? 'incomum' : 'comum'
   const v = (base: number) => Math.round(base * FORCA[raridade] * sorte.entre(0.9, 1.1) * 10) / 10
   const bonus: Partial<Atributos> =

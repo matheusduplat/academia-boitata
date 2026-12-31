@@ -16,7 +16,9 @@ const RECUO = 4
 const HORAS_POR_ITEM = 1
 const HORAS_POR_RUNA = 2
 /** Caminhada e pausa entre uma luta e outra. */
-const ENTRE_LUTAS = 3
+export const ENTRE_LUTAS = 3
+/** Tempo a mais depois de perder, para o jogador entender o que houve. */
+export const PAUSA_DA_DERROTA = 0.8
 
 export interface GanhoSoneca {
   segundos: number
@@ -39,7 +41,7 @@ export function renderAberto(e: EstadoJogo, segundos: number) {
   for (;;) {
     if (s.expedicao?.fase !== 'lutando') s = s.expedicao ? seguir(s) : iniciarExpedicao(s)
     const luta = batalhaDaExpedicao(s.expedicao!)
-    const dura = luta.duracao + (luta.vitoria ? ENTRE_LUTAS : ENTRE_LUTAS + 0.8)
+    const dura = luta.duracao + ENTRE_LUTAS + (luta.vitoria ? 0 : PAUSA_DA_DERROTA)
     s = concluirBatalha(s, luta)
     // Mede com a força de agora: na conta, ninguém sobe de nível, ganha itens ou entra no grupo.
     s = { ...s, alunos: e.alunos, grupo: e.grupo, itens: [] }

@@ -1,6 +1,6 @@
 # Ideias e melhorias
 
-Levantadas em 30/12/2026, vendo cada tela do jogo no celular e no computador e estudando outros idles. São propostas; o que já foi feito está marcado.
+Levantadas em 30/12/2026, vendo cada tela do jogo no celular e no computador. São propostas; o que já foi feito está marcado.
 
 ## 1. Melhorar o que já existe
 
@@ -70,7 +70,7 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 - [ ] **Ranking** por andar mais fundo e por poder, com a sua posição sempre visível.
 - [ ] **Chefe do dia:** em um horário fixo, cada jogador manda um aluno, e todos lutam juntos.
 - [ ] **Casas da academia:** grupos de jogadores, com missões e um chefe da semana.
-- [ ] **Feira:** mercado entre jogadores, com ouro.
+- [ ] **Feira:** mercado entre jogadores, com ouro. Decidido fazer; está no planejamento.
 - [ ] **Temporadas** com tema, começando pelo Carnaval ou pelo São João.
 - [ ] **Duelo de grupos** sem tempo real, com uma defesa salva.
 
@@ -80,7 +80,7 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 - **Moedas demais.** Uma moeda por modo confunde. Ficar em ouro e runas.
 - **Nove raridades e muitos filtros.** Quatro bastam.
 - **Ofertas na tela ao entrar.**
-- **Venda de itens por dinheiro real.** Traz risco legal, fraude e desequilíbrio.
+- **Venda por dinheiro real de itens que dão força.** Traz risco legal, fraude e desequilíbrio. Haverá venda por dinheiro real, depois da Feira; o que vender está a decidir no planejamento.
 - **Modo de luta manual.** O jogo é automático por decisão.
 
 ## 5. Ordem sugerida

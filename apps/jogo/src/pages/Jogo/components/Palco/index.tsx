@@ -7,12 +7,14 @@ import { Ajuda } from '../Ajuda'
 import { CenaBatalha } from '@/utility/cena/CenaBatalha'
 import { soar, tocarMusicaDa } from '@/utility/som'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { marcarCena, useRetorno } from '@/utility/hooks/Jogo/usePresenca'
+import { useVidas } from '@/utility/hooks/Jogo/useVidas'
 
 export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
   const alvo = useRef<HTMLDivElement>(null)
   const [cena, setCena] = useState<CenaBatalha | null>(null)
   const [erro, setErro] = useState(false)
-  const { jogo, aba, definir } = useJogo()
+  const { jogo, aba } = useJogo()
   const { expedicao, prova } = jogo
   const naEscola = !expedicao && !prova
   const corrupcao = Math.round(expedicao?.corrupcao ?? 0)
@@ -39,8 +41,8 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
       el.appendChild(app.canvas)
       nova = new CenaBatalha(app)
       nova.aoMudarVida = (id, v) => {
-        const { vidas } = useJogo.getState()
-        if (vidas[id] !== v) definir({ vidas: { ...vidas, [id]: v } })
+        const { vidas } = useVidas.getState()
+        if (vidas[id] !== v) useVidas.setState({ vidas: { ...vidas, [id]: v } })
       }
       nova.aoSoar = soar
       medir()
@@ -69,6 +71,11 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
   useEffect(() => {
     if (cena && batalha) cena.tocar(batalha, aoTerminar, prova ? 'Prova de Mestre' : local.chefe ? local.ruina.chefe : `Andar ${local.andar}`, !prova)
   }, [cena, batalha, aoTerminar])
+
+  // De volta à aba: a cena pula para o ponto em que a luta está. Vem depois de `tocar`, que recomeça a cena.
+  const { vez, passou } = useRetorno()
+  useEffect(() => { if (vez) cena?.adiantar(passou) }, [cena, vez, passou])
+  useEffect(() => { marcarCena(cena) }, [cena])
 
   // Mostra na cena o que a luta rendeu; ao abrir o jogo, o resultado antigo não reaparece.
   const { ultima } = jogo

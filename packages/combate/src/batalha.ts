@@ -144,7 +144,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     u.escudo -= absorvido
     valor -= absorvido
     u.vida = Math.max(0, u.vida - valor)
-    eventos.push({ t: t(), tipo: 'dano', autor: agindo, alvo: u.id, valor: total, critico, resistiu, vida: u.vida, escudo: u.escudo, elemento })
+    eventos.push({ t: t(), tipo: 'dano', autor: agindo, alvo: u.id, valor: total, critico, resistiu, fraqueza, vida: u.vida, escudo: u.escudo, elemento })
     if (u.vida === 0) {
       eventos.push({ t: t(), tipo: 'queda', alvo: u.id })
       if (u.dono) u.retorno = VOLTA_DA_CRIATURA
@@ -260,7 +260,8 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     if (especial) {
       eventos.push({ t: t(), tipo: 'acao', autor: u.id, nome: especial.nome, feitico: true, elemento: especial.elemento, alvos: v.map((y) => y.id) })
       for (const alvo of v) {
-        atacar(u, alvo, especial.mult, especial.elemento)
+        // Quem desvia do golpe também escapa do que vem com ele.
+        if (atacar(u, alvo, especial.mult, especial.elemento) <= 0) continue
         if (u.especie === 'ipupiara' && alvo.vida > 0) alvo.lento = 2
         if (especial.queima && alvo.vida > 0) alvo.queima = { dano: u.at.poder * especial.queima, turnos: 3, autor: agindo }
       }

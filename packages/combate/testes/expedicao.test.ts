@@ -118,4 +118,16 @@ describe('expedição', () => {
     expect(chanceDeVencer(forte, 10)).toBe(chanceDeVencer(forte, 10))
     expect(e).toEqual(copia)
   })
+  it('se só sobraram caídos no grupo, recomeça com todos curados em vez de perder na hora', () => {
+    const base: EstadoJogo = { ...novoJogo(1, 0), maiorAndar: 6, parada: 3 }
+    const venceu = { ...base, parada: 4, expedicao: { ...iniciarExpedicao(base).expedicao!, fase: 'venceu' as const, vidas: { 'aluno-1': 0, 'aluno-2': 0.6, 'aluno-3': 0 } } }
+    const soCaidos = seguir({ ...venceu, grupo: ['aluno-1', 'aluno-3'] })
+    expect(soCaidos.expedicao).toMatchObject({ andar: 4, fase: 'lutando', vidas: {} })
+    expect(batalhaDaExpedicao(soCaidos.expedicao!).duracao).toBeGreaterThan(0)
+    // Com alguém de pé, a descida continua e quem caiu segue caído.
+    expect(seguir(venceu).expedicao).toMatchObject({ andar: 4, vidas: venceu.expedicao.vidas })
+    // Quem acabou de entrar no grupo ainda não lutou e está inteiro.
+    const novato = { ...base.alunos[0]!, id: 'novato' }
+    expect(seguir({ ...venceu, alunos: [...venceu.alunos, novato], grupo: ['aluno-1', 'novato'] }).expedicao!.vidas).toEqual(venceu.expedicao.vidas)
+  })
 })

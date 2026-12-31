@@ -1,6 +1,6 @@
 import { AURAS, HEROIS, NIVEL_DA_PROVA, NIVEL_MAXIMO, NOME_MATERIA, poderDeCombate, SOBRE_MATERIA, TRACOS, xpParaSubir, type Aluno } from '@boitata/combate'
 import { Crown, Star, Zap } from 'lucide-react'
-import { COR_MATERIA, numero } from '@/utility/enumsAndObject/visual'
+import { COR_MATERIA, COR_TEXTO_MATERIA, numero } from '@/utility/enumsAndObject/visual'
 import { Ajuda } from '../Ajuda'
 import { FiguraAluno } from '../FiguraAluno'
 
@@ -26,7 +26,7 @@ export function Capa({ aluno }: { aluno: Aluno }) {
           {heroi && <p className="font-semibold text-[#ffd98a]"><Ajuda alvo={heroi.titulo} titulo={aluno.nome}>{heroi.historia}</Ajuda></p>}
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <Ajuda alvo={<span className={`${selo} block`} style={{ color: cor, borderColor: cor }}>{NOME_MATERIA[aluno.materia]}</span>} titulo={NOME_MATERIA[aluno.materia]} cor={cor} className="no-underline">{SOBRE_MATERIA[aluno.materia]}</Ajuda>
+          <Ajuda alvo={<span className={`${selo} block`} style={{ color: COR_TEXTO_MATERIA[aluno.materia], borderColor: cor }}>{NOME_MATERIA[aluno.materia]}</span>} titulo={NOME_MATERIA[aluno.materia]} cor={cor} className="no-underline">{SOBRE_MATERIA[aluno.materia]}</Ajuda>
           <Ajuda alvo={<span className={`${selo} block border-border`}>{traco.nome}</span>} titulo={traco.nome} className="no-underline">{[traco.descricao, 'Cada aluno nasce com um traço, que não muda.']}</Ajuda>
           {aluno.mestre && <Ajuda alvo={<span className={`${selo} flex items-center gap-1 border-[#ffe08a] text-[#ffe08a]`}><Crown className="size-4" aria-hidden /> Mestre</span>} titulo={AURAS[aluno.materia].nome} cor="#ffe08a" className="no-underline">{[AURAS[aluno.materia].descricao, 'Só vale a aura do Mestre com maior poder no grupo. Se ele cair, passa para o próximo.']}</Ajuda>}
         </div>

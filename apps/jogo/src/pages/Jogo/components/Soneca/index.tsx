@@ -14,7 +14,8 @@ const HORAS = SONECA_MAXIMA / 3600
 const PARTE = PARTE_DA_SONECA * 100
 export const SOBRE_SONECA = [
   `Com o jogo fechado, o grupo ganha ${PARTE}% do ouro e da experiência que ganharia com ele aberto, por até ${HORAS} horas.`,
-  'Itens e runas aparecem bem menos. Andares novos, só com o jogo aberto.',
+  'Em outra aba ou minimizado, o jogo continua aberto e rende normalmente.',
+  'Na Soneca, itens e runas aparecem bem menos. Andares novos, só com o jogo aberto.',
 ]
 
 /** O que o grupo trouxe enquanto o jogo ficou fechado. */

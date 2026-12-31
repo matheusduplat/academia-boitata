@@ -11,7 +11,19 @@ export const limparNome = (nome: string) => nome.normalize('NFC').replace(/\s+/g
 const igual = (a: string, b: string) => a.toLocaleLowerCase('pt-BR') === b.toLocaleLowerCase('pt-BR')
 export const chaveDoJogo = (nome: string) => `${ANTIGO}:${nome.toLocaleLowerCase('pt-BR')}`
 
-export const jogadorAtual = () => localStorage.getItem(ATUAL)
+let daAba: string | null = null
+/** Quem joga nesta aba. Vale o primeiro nome lido: outra aba pode entrar com outro jogador enquanto esta continua aberta. */
+export const jogadorDaAba = () => (daAba ??= localStorage.getItem(ATUAL))
+
+/** Recarrega e volta ao jogador desta aba, mesmo que outra tenha trocado. */
+export function recarregar() {
+  try { if (daAba !== null) localStorage.setItem(ATUAL, daAba) } catch {
+    // Sem conseguir gravar o nome, é melhor perguntar do que abrir o progresso de outra pessoa.
+    localStorage.removeItem(ATUAL)
+  }
+  location.reload()
+}
+
 export const temProgressoSemNome = () => localStorage.getItem(ANTIGO) !== null
 
 export function jogadores(): string[] {
@@ -33,6 +45,7 @@ export function entrar(digitado: string): boolean {
     }
     localStorage.setItem(NOMES, JSON.stringify([nome, ...jogadores().filter((n) => !igual(n, nome))]))
     localStorage.setItem(ATUAL, nome)
+    daAba = nome
     return true
   } catch { return false }
 }

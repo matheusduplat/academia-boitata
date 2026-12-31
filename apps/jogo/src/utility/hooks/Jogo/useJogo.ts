@@ -1,7 +1,9 @@
 import * as c from '@boitata/combate'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { chaveDoJogo, jogadorAtual } from '../../jogador'
+import { chaveDoJogo, jogadorDaAba } from '../../jogador'
+import { armazem, liberarGravacao, preservar, type Salvo } from '../../salvamento'
+import { useVidas } from './useVidas'
 
 export type Aba = 'batalha' | 'alunos' | 'mochila' | 'grimorio' | 'escola'
 export type AbaDaEscola = 'matricula' | 'obras' | 'loja'
@@ -16,8 +18,6 @@ interface Loja {
   guia: boolean
   /** Aluno com a ficha aberta. */
   alunoAberto: string | null
-  /** Vida de cada aluno na luta em cena, de 0 a 1. */
-  vidas: Record<string, number>
   jogo: c.EstadoJogo
   /** Porta escolhida no mapa; o grupo vai para lá quando a luta acabar. */
   andarEscolhido: number | null
@@ -25,50 +25,73 @@ interface Loja {
   provaPendente: string | null
   ganhoSoneca: c.GanhoSoneca | null
   aplicar: (fn: (e: c.EstadoJogo) => c.EstadoJogo) => void
-  definir: (p: Partial<Pick<Loja, 'aba' | 'abaDaEscola' | 'abaDaFicha' | 'guia' | 'alunoAberto' | 'vidas' | 'andarEscolhido' | 'provaPendente' | 'ganhoSoneca'>>) => void
-  marcarPresenca: () => void
+  definir: (p: Partial<Pick<Loja, 'aba' | 'abaDaEscola' | 'abaDaFicha' | 'guia' | 'alunoAberto' | 'andarEscolhido' | 'provaPendente' | 'ganhoSoneca'>>) => void
   voltar: () => void
+  /** Joga sem animação pelo tempo dado e diz o que aconteceu. */
+  avancar: (segundos: number, passou: number) => c.Avanco
   recomecar: () => void
 }
+
+const VERSAO = 7
+// Este arquivo só carrega depois da tela do nome.
+const CHAVE = chaveDoJogo(jogadorDaAba() ?? '')
+const paraSalvar = ({ jogo, andarEscolhido, guia }: Loja): Salvo => ({ jogo, andarEscolhido, guia })
 
 const novo = () => c.novoJogo(crypto.getRandomValues(new Uint32Array(1))[0]!, Date.now())
 
 export const useJogo = create<Loja>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       jogo: novo(),
       aba: 'batalha',
       abaDaEscola: 'matricula',
       abaDaFicha: 'feitico',
       guia: true,
       alunoAberto: null,
-      vidas: {},
       andarEscolhido: null,
       provaPendente: null,
       ganhoSoneca: null,
       aplicar: (fn) => set((s) => ({ jogo: fn(s.jogo) })),
       definir: (p) => set(p),
-      marcarPresenca: () => set((s) => ({ jogo: { ...s.jogo, ultimaVez: Date.now() } })),
       voltar: () =>
         set((s) => {
           const { estado, ganho } = c.receberSoneca(s.jogo, Date.now())
           return { jogo: estado, ganhoSoneca: ganho && s.ganhoSoneca ? c.juntarSonecas(s.ganhoSoneca, ganho) : ganho ?? s.ganhoSoneca }
         }),
-      recomecar: () => set({ guia: true, aba: 'batalha', abaDaEscola: 'matricula', abaDaFicha: 'feitico', alunoAberto: null, jogo: novo(), andarEscolhido: null, provaPendente: null, ganhoSoneca: null }),
+      avancar: (segundos, passou) => {
+        const { jogo, andarEscolhido, provaPendente } = get()
+        const r = c.jogarEmSegundoPlano(jogo, segundos, passou, { andar: andarEscolhido, prova: provaPendente })
+        set({ jogo: { ...r.estado, ultimaVez: Date.now() }, andarEscolhido: r.pedidos.andar, provaPendente: r.pedidos.prova })
+        return r
+      },
+      recomecar: () => {
+        liberarGravacao()
+        useVidas.setState({ vidas: {} })
+        set({ guia: true, aba: 'batalha', abaDaEscola: 'matricula', abaDaFicha: 'feitico', alunoAberto: null, jogo: novo(), andarEscolhido: null, provaPendente: null, ganhoSoneca: null })
+      },
     }),
     {
-      // Este arquivo só carrega depois da tela do nome.
-      name: chaveDoJogo(jogadorAtual() ?? ''),
-      version: 7,
+      name: CHAVE,
+      version: VERSAO,
+      storage: armazem,
       // Completa o que versões antigas não guardavam; a luta em andamento recomeça.
       migrate: (salvo) => {
-        const s = salvo as Pick<Loja, 'jogo'>
-        const { alunos, grupo, ouro, runas, itens, descobertos, maiorAndar, semente, ultimaVez, metas, construcoes, runasCompradas } = s.jogo
-        const base = c.novoJogo(semente, ultimaVez)
-        const jogo = { ...base, alunos, grupo, ouro, runas, itens, descobertos, maiorAndar, metas: metas ?? [], construcoes: construcoes ?? base.construcoes, runasCompradas: runasCompradas ?? 0 }
-        return { jogo: { ...jogo, parada: maiorAndar >= 10 ? c.andarLiberado(jogo) : Math.min(s.jogo.parada ?? 1, c.andarLiberado(jogo)) }, andarEscolhido: null, guia: true } as Loja
+        try {
+          const s = salvo as Pick<Loja, 'jogo'>
+          const { alunos, grupo, ouro, runas, itens, descobertos, maiorAndar, semente, ultimaVez, metas, construcoes, runasCompradas } = s.jogo
+          const base = c.novoJogo(semente, ultimaVez)
+          const jogo = { ...base, alunos, grupo, ouro, runas, itens, descobertos, maiorAndar, metas: metas ?? [], construcoes: construcoes ?? base.construcoes, runasCompradas: runasCompradas ?? 0 }
+          return { jogo: { ...jogo, parada: maiorAndar >= 10 ? c.andarLiberado(jogo) : Math.min(s.jogo.parada ?? 1, c.andarLiberado(jogo)) }, andarEscolhido: null, guia: true }
+        } catch {
+          // Sem nada para juntar, vale a partida nova que já está pronta.
+          preservar(CHAVE)
+          return {} as Salvo
+        }
       },
-      partialize: ({ jogo, andarEscolhido, guia }) => ({ jogo, andarEscolhido, guia }),
+      partialize: paraSalvar,
     },
   ),
 )
+
+/** A partida de agora, no mesmo formato em que fica salva. */
+export const textoDaPartida = () => JSON.stringify({ state: paraSalvar(useJogo.getState()), version: VERSAO })

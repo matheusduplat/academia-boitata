@@ -16,6 +16,12 @@ const VIAGEM = 0.28
 const TRAVESSIA = 2.1
 const AVANCO = 240
 
+/** Texto que sobe na cena: de onde sai, quanto sobe e o espaço que ocupa. */
+interface Flutuante { x: number; y: number; sobe: number; largura: number; altura: number; inicio: number }
+const DURA_TEXTO = 0.95
+/** Depois desta parte da vida o texto já está quase apagado, e outro pode passar por cima. */
+const APAGADO = 0.9
+
 /** Só exibe: recebe a lista de eventos pronta e a anima. Nenhuma regra do jogo mora aqui. */
 export class CenaBatalha {
   private mundo = new Container()
@@ -33,6 +39,7 @@ export class CenaBatalha {
   private aura = new Graphics()
   private atores = new Map<string, Ator>()
   private animacoes: Animacao[] = []
+  private flutuantes: Flutuante[] = []
   private fila: { t: number; ev: Evento }[] = []
   private relogio = 0
   private tempoTotal = 0
@@ -118,6 +125,7 @@ export class CenaBatalha {
     this.aoTerminar = null
     // Um efeito interrompido não pode continuar mexendo em figuras já removidas.
     this.animacoes = []
+    this.flutuantes = []
     this.corAura = null
     for (const f of this.camadaAtores.removeChildren()) f.destroy({ children: true })
     for (const f of this.camadaEfeitos.removeChildren()) f.destroy({ children: true })
@@ -152,6 +160,41 @@ export class CenaBatalha {
     this.aoTerminar = aoTerminar
   }
 
+  /** Em que ponto da luta a cena está, em segundos; negativo enquanto o grupo chega. */
+  get ponto() { return this.relogio }
+
+  /** Pula para outro ponto da luta, sem mostrar golpe por golpe o que passou. */
+  adiantar(ponto: number) {
+    if (ponto <= this.relogio) return
+    this.relogio = ponto
+    // Quem ainda caminhava já chegou, e os textos antigos somem.
+    const pendentes = this.animacoes
+    this.animacoes = []
+    this.flutuantes = []
+    for (const an of pendentes) { an.passo(1); an.fim?.() }
+    while (this.fila.length && this.fila[0]!.t <= ponto && this.fila[0]!.ev.tipo !== 'fim') {
+      const { ev } = this.fila.shift()!
+      if (ev.tipo === 'aura') this.corAura = ev.materia ? COR_MATERIA[ev.materia] : null
+      if (!('alvo' in ev)) continue
+      const a = this.atores.get(ev.alvo)!
+      if (ev.tipo === 'queda') {
+        this.derrubar(a, true)
+        if (a.dados.lado === 'inimigos' || a.dados.dono) a.raiz.visible = a.nome.visible = false
+        continue
+      }
+      if (ev.tipo === 'invocar') {
+        a.raiz.visible = true
+        a.figura.alpha = 1
+        a.figura.scale.set(1)
+        if (a.luz) a.luz.visible = true
+      }
+      if ('vida' in ev) a.vida = ev.vida
+      if ('escudo' in ev) a.escudo = ev.escudo
+      this.atualizarBarra(a)
+    }
+    for (const [a, x] of lugaresDosInimigos([...this.atores.values()], this.largura)) a.x = x
+  }
+
   /** O grupo entra pela esquerda e os inimigos surgem do escuro. */
   private entrarEmCena() {
     for (const a of this.atores.values()) {
@@ -174,7 +217,7 @@ export class CenaBatalha {
     t.anchor.set(0.5)
     t.scale.set(Math.min(1, (this.largura * 0.9) / t.width))
     const escala = t.scale.x
-    t.position.set(this.largura / 2, Math.max(58, this.topo + 26))
+    t.position.set(this.largura / 2, Math.max(58, this.topo + 40))
     this.textos.addChild(t)
     this.animar(dura, (p) => {
       if (!this.calmo) t.scale.set(escala * (p < 0.15 ? 0.7 + p * 2 : 1))
@@ -187,7 +230,7 @@ export class CenaBatalha {
     linhas.forEach(({ texto, cor }, i) => {
       const t = new Text({ text: texto, style: { fontFamily: 'Figtree Variable, sans-serif', fontSize: 24, fontWeight: '800', fill: cor, stroke: { color: '#0a1d22', width: 6 } }, resolution: 2 })
       t.anchor.set(0.5)
-      const y = Math.max(112, this.topo + 70) + i * 30
+      const y = Math.max(112, this.topo + 84) + i * 30
       t.position.set(this.largura / 2, y)
       this.textos.addChild(t)
       this.animar(1.5, (p) => {
@@ -228,16 +271,48 @@ export class CenaBatalha {
     this.animacoes.push({ inicio: this.tempoTotal, dura, passo, fim })
   }
 
+  /** O lugar livre mais perto do pedido, para um texto não encostar em outro e virar um número diferente. */
+  private acharVaga(f: Flutuante): Flutuante {
+    this.flutuantes = this.flutuantes.filter((o) => this.tempoTotal - o.inicio < DURA_TEXTO * APAGADO)
+    const altura = (o: Flutuante, t: number) => o.y - o.sobe * (1 - (1 - (t - o.inicio) / DURA_TEXTO) ** 2)
+    const batidas = (x: number, y: number) => this.flutuantes.filter((o) => {
+      if (Math.abs(o.x - x) >= (o.largura + f.largura) / 2) return false
+      const resta = o.inicio + DURA_TEXTO * APAGADO - f.inicio
+      return [0, 0.2, 0.4, 0.6, 0.8, 1].some((k) => Math.abs(altura(o, f.inicio + resta * k) - altura({ ...f, y }, f.inicio + resta * k)) < (o.altura + f.altura) / 2)
+    }).length
+    const meia = f.largura / 2 + 6
+    // Sem passar do alto do palco nem do quadro do andar, mesmo depois de subir.
+    const teto = this.topo + f.altura / 2 + 4 + f.sobe
+    const cabe = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
+    const ideal = { x: cabe(f.x, meia, this.largura - meia), y: cabe(f.y, teto, this.altura - 20) }
+    let melhor = f
+    let menor = Infinity
+    for (const dx of [0, -24, 24, -48, 48, -72, 72]) for (let i = -10; i <= 10; i++) {
+      const x = cabe(ideal.x + dx, meia, this.largura - meia)
+      const y = cabe(ideal.y + (i * f.altura) / 2, teto, this.altura - 20)
+      const custo = Math.abs(y - ideal.y) + Math.abs(x - ideal.x) * 1.2
+      if (custo >= menor) continue
+      const total = custo + batidas(x, y) * 1000
+      if (total < menor) { menor = total; melhor = { ...f, x, y } }
+    }
+    this.flutuantes.push(melhor)
+    return melhor
+  }
+
   private flutuar(a: Ator, texto: string, cor: string, tamanho = 20, titulo = false) {
     const t = new Text({ text: texto, style: { fontFamily: 'Figtree Variable, sans-serif', fontSize: tamanho, fontWeight: '800', fill: cor, stroke: { color: '#0a1d22', width: 5 } }, resolution: 2 })
     t.anchor.set(0.5)
     // O nome do feitiço sobe acima da barra de vida, para não cobrir o rosto.
-    const x = Math.max(t.width / 2 + 6, Math.min(this.largura - t.width / 2 - 6, a.x + a.figura.x + (titulo ? 0 : (Math.random() - 0.5) * 34)))
-    const y = Math.max(titulo ? Math.max(62, this.topo + 24) : 40, a.y - a.altura - (titulo ? 30 : -a.altura * 0.25))
+    const sobe = titulo ? 16 : 46
+    const { x, y } = this.acharVaga({
+      x: a.x + a.figura.x + (titulo ? 0 : (Math.random() - 0.5) * 34),
+      y: a.y - a.altura - (titulo ? 30 : -a.altura * 0.25),
+      sobe, largura: t.width + 4, altura: tamanho * 0.75 + 7, inicio: this.tempoTotal,
+    })
     t.position.set(x, y)
     this.textos.addChild(t)
-    this.animar(0.95, (p) => {
-      t.y = y - (titulo ? 16 : 46) * (1 - (1 - p) ** 2)
+    this.animar(DURA_TEXTO, (p) => {
+      t.y = y - sobe * (1 - (1 - p) ** 2)
       t.alpha = p > 0.65 ? (1 - p) / 0.35 : 1
     }, () => t.destroy())
   }
@@ -334,6 +409,8 @@ export class CenaBatalha {
         a.escudo = ev.escudo
         this.atualizarBarra(a)
         if (ev.resistiu) this.flutuar(a, `${ev.valor} resistiu`, '#c9d8d4', 16)
+        // Amarelo vivo, que aparece até sobre os monstros de fogo; o crítico, aqui, se vê no tamanho e no tremor.
+        else if (ev.fraqueza) this.flutuar(a, `${ev.valor} fraco!`, '#fff04d', ev.critico ? 28 : 18)
         else this.flutuar(a, ev.critico ? `${ev.valor}!` : `${ev.valor}`, a.dados.lado === 'grupo' ? '#ff9d9d' : ev.critico ? '#ffe08a' : '#ffffff', ev.critico ? 30 : 21)
         const c = this.centro(a)
         this.efeitos.impacto(c.x, c.y, ev.elemento, ev.critico, a.dados.lado === 'grupo' ? -1 : 1)
@@ -415,6 +492,8 @@ export class CenaBatalha {
   }
 
   private tick = () => {
+    // Fora da vista, quem conta as lutas é o segundo plano; as duas juntas pagariam em dobro.
+    if (document.visibilityState === 'hidden') return
     // Teto de 0,1 s: ao voltar para a aba, a luta continua de onde parou.
     const dt = Math.min(0.1, this.app.ticker.deltaMS / 1000)
     this.tempoTotal += dt

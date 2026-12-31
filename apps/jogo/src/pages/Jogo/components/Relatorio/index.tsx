@@ -1,6 +1,6 @@
 import type { Feito, Relatorio as Dados } from '@boitata/combate'
 import { Heart, ShieldHalf, Swords, type LucideIcon } from 'lucide-react'
-import { COR_MATERIA, numero } from '@/utility/enumsAndObject/visual'
+import { COR_TEXTO_MATERIA, numero } from '@/utility/enumsAndObject/visual'
 import { Ajuda } from '../Ajuda'
 
 const COLUNAS: { nome: string; sobre: string; cor: string; Icone: LucideIcon; valor: (a: Feito) => number }[] = [
@@ -21,7 +21,7 @@ export function Relatorio({ dados }: { dados: Dados }) {
         <tbody>
           {dados.alunos.map((a) => (
             <tr key={a.id}>
-              <th scope="row" className="truncate text-left font-semibold" style={{ color: COR_MATERIA[a.materia] }}>{a.nome}{a.caiu && <span className="block text-xs font-normal text-[#ff9d9d]">caiu</span>}</th>
+              <th scope="row" className="truncate text-left font-semibold" style={{ color: COR_TEXTO_MATERIA[a.materia] }}>{a.nome}{a.caiu && <span className="block text-xs font-normal text-[#ff9d9d]">caiu</span>}</th>
               {COLUNAS.map(({ nome, cor, valor }) => {
                 const maior = Math.max(1, ...dados.alunos.map(valor))
                 const v = valor(a)

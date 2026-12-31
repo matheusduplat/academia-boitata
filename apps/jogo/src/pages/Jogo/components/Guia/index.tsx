@@ -16,9 +16,9 @@ function dicaPara(e: EstadoJogo, { aplicar, definir }: Pick<ReturnType<typeof us
   if (e.descobertos.length <= 3 && espacoVago && RUNAS.some((r) => e.runas[r] > 0))
     return { texto: `${espacoVago.nome} tem um espaço de runa livre. Misture runas para descobrir feitiços novos.`, botao: 'Trocar runas', acao: abrir(espacoVago.id) }
   if (podeMatricular(e)) return { texto: 'O grupo leva quatro alunos, e você já tem ouro para matricular mais um.', botao: 'Ir à escola', acao: () => definir({ aba: 'escola', abaDaEscola: 'matricula' }) }
+  if (melhoriasNaMochila(e) > 0) return { texto: 'Há itens melhores guardados na mochila.', botao: 'Equipar o grupo', acao: () => aplicar((x) => equiparMelhores(x)) }
   const pronto = e.alunos.find(prontoParaProva)
   if (pronto) return { texto: `${pronto.nome} já pode virar Mestre, com um bônus para o grupo todo.`, botao: 'Ver a prova', acao: abrir(pronto.id) }
-  if (melhoriasNaMochila(e) > 0) return { texto: 'Há itens melhores guardados na mochila.', botao: 'Equipar o grupo', acao: () => aplicar((x) => equiparMelhores(x)) }
   if (Object.values(e.construcoes).every((n) => n === 0) && e.ouro >= custoConstrucao(e, 'laboratorio')!)
     return { texto: 'Você já tem ouro para a primeira construção da escola. O bônus é permanente.', botao: 'Ir à escola', acao: () => definir({ aba: 'escola', abaDaEscola: 'obras' }) }
   if (e.derrotas >= 3) {
@@ -36,11 +36,11 @@ export function Guia() {
   const dica = guia && !jogo.prova ? dicaPara(jogo, { aplicar, definir }) : null
   if (!dica) return null
   return (
-    <aside className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-[#ffe6a8] py-3 pr-2 pl-4 text-[#2b1a08]" aria-label="Dica" aria-live="polite">
+    <aside className="relative flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-[#ffe6a8] py-3 pr-14 pl-4 text-[#2b1a08]" aria-label="Dica" aria-live="polite">
       <img src={mascote} alt="" className="-my-1 h-14 w-auto shrink-0" />
-      <p className="min-w-0 flex-1 basis-52 font-medium">{dica.texto}</p>
+      <p className="min-w-0 flex-1 basis-36 font-medium">{dica.texto}</p>
       {dica.botao && <Button className="h-10 px-4" onClick={dica.acao}>{dica.botao}</Button>}
-      <button type="button" aria-label="Não mostrar mais dicas" title="Não mostrar mais dicas" onClick={() => definir({ guia: false })} className="grid size-10 place-items-center rounded-lg outline-none hover:bg-[#f3cf78] focus-visible:ring-3 focus-visible:ring-[#2b1a08]">
+      <button type="button" aria-label="Não mostrar mais dicas" title="Não mostrar mais dicas" onClick={() => definir({ guia: false })} className="absolute top-2 right-2 grid size-10 place-items-center rounded-lg outline-none hover:bg-[#f3cf78] sm:top-1/2 sm:-translate-y-1/2 focus-visible:ring-3 focus-visible:ring-[#2b1a08]">
         <X className="size-5" aria-hidden />
       </button>
     </aside>

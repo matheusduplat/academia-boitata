@@ -1,7 +1,7 @@
 import { ANDAR_DA_MATERIA, criarAluno, criarSorte, custoRecrutar, grupoAtual, materiaLiberada, matriculados, MATERIAS, MAXIMO_ALUNOS, NOME_MATERIA, recrutar, SOBRE_MATERIA, TAMANHO_GRUPO, type Materia } from '@boitata/combate'
 import { GraduationCap, Lock } from 'lucide-react'
 import { toast } from 'sonner'
-import { COR_MATERIA } from '@/utility/enumsAndObject/visual'
+import { COR_MATERIA, COR_TEXTO_MATERIA } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
 import { Retrato } from '../Retrato'
@@ -64,7 +64,7 @@ export function Matricula() {
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3 pb-2">
                   <p className="flex flex-wrap items-center justify-between gap-1.5 lg:block">
-                    <strong style={{ color: cor }}><Ajuda alvo={NOME_MATERIA[m]} titulo={NOME_MATERIA[m]} cor={cor}>{SOBRE_MATERIA[m]}</Ajuda></strong>
+                    <strong style={{ color: COR_TEXTO_MATERIA[m] }}><Ajuda alvo={NOME_MATERIA[m]} titulo={NOME_MATERIA[m]} cor={cor}>{SOBRE_MATERIA[m]}</Ajuda></strong>
                     <span className="rounded bg-background px-1.5 py-0.5 text-xs font-semibold lg:float-right">{PAPEL[m].nome}</span>
                   </p>
                   <p className="flex-1 text-sm leading-snug">{PAPEL[m].texto}{falta && aberta && <span className="block font-semibold text-[#ffd98a]">Falta no seu grupo.</span>}</p>

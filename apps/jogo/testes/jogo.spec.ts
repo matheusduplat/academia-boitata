@@ -153,6 +153,21 @@ test('depois da derrota, diz o motivo e mostra quem mais ajudou', async ({ page 
   await expect(page.getByRole('row').filter({ hasText: e.alunos[1]!.nome })).toContainText('caiu')
 })
 
+test('a luta mostra quando o golpe pega na fraqueza', async ({ page }) => {
+  // O texto da cena é um desenho: o teste escuta o que ela manda escrever.
+  await page.addInitScript(() => {
+    const escritos: string[] = Object.assign(window, { escritos: [] as string[] }).escritos
+    for (const c of [CanvasRenderingContext2D, OffscreenCanvasRenderingContext2D]) {
+      const escrever = c.prototype.fillText
+      c.prototype.fillText = function (this: CanvasRenderingContext2D & OffscreenCanvasRenderingContext2D, texto: string, ...resto: [number, number]) { escritos.push(texto); escrever.call(this, texto, ...resto) }
+    }
+  })
+  // No terceiro andar do Forte há duas Sentinelas, fracas contra Sombra.
+  const e = partida({ maiorAndar: 22, parada: 23 })
+  await abrirCom(page, { ...e, alunos: e.alunos.map((a, i) => ({ ...a, nivel: 25, runas: i === 1 ? ['agua', 'sombra', null] : a.runas })) })
+  await expect.poll(() => page.evaluate(() => (window as unknown as { escritos: string[] }).escritos.some((t) => /^\d+ fraco!$/.test(t))), { timeout: 60_000 }).toBe(true)
+})
+
 test('o som pode ser desligado, e a escolha continua ao recarregar', async ({ page }) => {
   await abrirCom(page, partida())
   await page.getByRole('button', { name: 'Ajustes' }).click()
