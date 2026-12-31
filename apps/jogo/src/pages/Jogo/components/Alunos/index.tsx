@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { menosAnimacao } from '@/utility/animacao'
 import { COR_MATERIA, numero } from '@/utility/enumsAndObject/visual'
 import { useArrastar, type Alvo } from '@/utility/hooks/Jogo/useArrastar'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
@@ -14,7 +15,7 @@ import { CartaAluno } from '../CartaAluno'
 import { FichaAluno } from '../FichaAluno'
 
 const GRADE = 'grid grid-cols-3 gap-3 sm:grid-cols-4'
-const rolarAte = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+const rolarAte = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: menosAnimacao() ? 'auto' : 'smooth', block: 'start' })
 
 export function Alunos() {
   const { jogo, alunoAberto, aplicar, definir } = useJogo()

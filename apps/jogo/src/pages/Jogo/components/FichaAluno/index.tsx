@@ -2,11 +2,12 @@ import {
   ACOES_DO_FEITICO_PROPRIO, AFINIDADE, AURAS, chanceDePassar, encaixarRuna, explicarFeitico, feiticoDasRunas, HEROIS, melhorMateriaPara, NOME_MATERIA, NOME_RUNA, prontoParaProva, RUNAS, SOBRE_RUNA, type Aluno, type EspacosDeRuna, type Materia, type Runa,
 } from '@boitata/combate'
 import { Plus } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { COR_ELEMENTO } from '@/utility/enumsAndObject/visual'
+import { menosAnimacao } from '@/utility/animacao'
 import { lerChance } from '@/utility/hooks/Jogo/useChances'
 import { soar } from '@/utility/som'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
@@ -37,6 +38,9 @@ function MelhorCom({ materia }: { materia: Materia }) {
 export function FichaAluno({ aluno, acoes }: { aluno: Aluno; acoes?: ReactNode }) {
   const { jogo, provaPendente, abaDaFicha, aplicar, definir } = useJogo()
   const [espaco, setEspaco] = useState<0 | 1 | 2 | null>(null)
+  const escolhas = useRef<HTMLDivElement>(null)
+  // No celular a lista nasce atrás da barra de baixo, e o toque parece não fazer nada.
+  useEffect(() => { if (espaco !== null) escolhas.current?.scrollIntoView({ behavior: menosAnimacao() ? 'auto' : 'smooth', block: 'nearest' }) }, [espaco])
   const magia = feiticoDasRunas(aluno.runas)
   const heroi = aluno.heroi && HEROIS[aluno.heroi]
 
@@ -80,7 +84,7 @@ export function FichaAluno({ aluno, acoes }: { aluno: Aluno; acoes?: ReactNode }
         <p className="mt-3 text-sm"><span className="text-muted-foreground">Só de {aluno.nome}: </span><strong style={{ color: COR_ELEMENTO[heroi.feitico.elemento] }}><Ajuda alvo={heroi.feitico.nome} titulo={heroi.feitico.nome} cor={COR_ELEMENTO[heroi.feitico.elemento]}>{[...explicarFeitico(heroi.feitico, aluno), `Sai sozinho a cada ${ACOES_DO_FEITICO_PROPRIO} ações, além do feitiço das runas.`]}</Ajuda></strong></p>
       )}
       {espaco !== null && (
-        <div className="mt-3 flex flex-col items-start gap-1.5" role="group" aria-label="Runas guardadas">
+        <div ref={escolhas} className="mt-3 flex scroll-my-3 flex-col items-start gap-1.5 max-lg:scroll-mb-24" role="group" aria-label="Runas guardadas">
           <p className="text-sm text-muted-foreground">Escolha a runa do espaço {espaco + 1}.{aluno.runas[espaco] && ' A que sair volta para a mochila.'}</p>
           {RUNAS.map((r) => {
             const tem = jogo.runas[r] > 0

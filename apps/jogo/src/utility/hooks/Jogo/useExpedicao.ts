@@ -19,7 +19,7 @@ export function useExpedicao() {
     } else {
       aplicar((e) => concluirBatalha(e))
       const chegou = useJogo.getState().jogo.ultima?.heroi
-      if (chegou) toast(`${HEROIS[chegou].nome} entrou para a academia!`, { description: HEROIS[chegou].historia, duration: 12_000, action: { label: 'Conhecer', onClick: () => definir({ aba: 'alunos', alunoAberto: `heroi-${chegou}` }) } })
+      if (chegou) toast(`${HEROIS[chegou].nome} entrou para a academia!`, { description: HEROIS[chegou].historia, duration: 8000, action: { label: 'Conhecer', onClick: () => definir({ aba: 'alunos', alunoAberto: `heroi-${chegou}` }) } })
     }
   }, [aplicar, definir])
 

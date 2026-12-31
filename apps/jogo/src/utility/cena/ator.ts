@@ -44,6 +44,12 @@ function luzDe(dados: Lutador) {
   return luz ? brilho(...luz) : null
 }
 
+const CHEFES = new Set<Lutador['especie']>(['boitata', 'mula', 'ipupiara'])
+/** Os donos das Ruínas e o eco da Prova: batem e caem com mais peso. */
+export const ehChefe = (d: Lutador) => CHEFES.has(d.especie) || !!d.especie?.startsWith('eco-')
+/** Cor que apresenta o chefe: a mesma da luz dele. */
+export const corDoChefe = (d: Lutador) => (d.especie && LUZ_DA_ESPECIE[d.especie]?.[0]) ?? '#ffe08a'
+
 export function criarAtor(dados: Lutador, i: number): Ator {
   const desenho = dados.materia ? desenharAluno(dados.materia, dados.id, dados.nome, !!dados.mestre) : dados.dono ? desenharCriatura(dados.elemento ?? 'neutro') : desenharInimigo(dados.especie!)
   const { raiz: figura, altura } = desenho

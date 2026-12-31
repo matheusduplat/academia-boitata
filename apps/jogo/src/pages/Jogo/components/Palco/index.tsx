@@ -10,6 +10,9 @@ import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { marcarCena, useRetorno } from '@/utility/hooks/Jogo/usePresenca'
 import { useVidas } from '@/utility/hooks/Jogo/useVidas'
 
+/** Luta em que cada chefe apareceu por último nesta visita; se ele volta em outra, a apresentação é curta. */
+const vistos = new Map<string, string>()
+
 export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
   const alvo = useRef<HTMLDivElement>(null)
   const [cena, setCena] = useState<CenaBatalha | null>(null)
@@ -69,7 +72,12 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
   const batalha = useMemo(() => (prova ? batalhaDaProva(prova) : expedicao?.fase === 'lutando' ? batalhaDaExpedicao(expedicao) : null), [chave, lutando])
 
   useEffect(() => {
-    if (cena && batalha) cena.tocar(batalha, aoTerminar, prova ? 'Prova de Mestre' : local.chefe ? local.ruina.chefe : `Andar ${local.andar}`, !prova)
+    if (!cena || !batalha) return
+    if (prova || !local.chefe) return cena.tocar(batalha, aoTerminar, prova ? 'Prova de Mestre' : `Andar ${local.andar}`, !prova)
+    const { chefe } = local.ruina
+    const novo = (vistos.get(chefe) ?? chave) === chave && jogo.maiorAndar < expedicao!.andar
+    vistos.set(chefe, chave!)
+    cena.tocar(batalha, aoTerminar, chefe, true, novo ? 'inteira' : 'curta')
   }, [cena, batalha, aoTerminar])
 
   // De volta à aba: a cena pula para o ponto em que a luta está. Vem depois de `tocar`, que recomeça a cena.
@@ -80,17 +88,23 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
   // Mostra na cena o que a luta rendeu; ao abrir o jogo, o resultado antigo não reaparece.
   const { ultima } = jogo
   const mostrada = useRef(ultima)
+  const volta = useRef(vez)
   useEffect(() => {
     if (!cena || !ultima || ultima === mostrada.current) return
     mostrada.current = ultima
-    if (ultima.itens.some((i) => i.raridade === 'raro' || i.raridade === 'epico')) soar('raro')
-    else if (ultima.itens.length + ultima.runas.length) soar('achado')
+    // Escondida, a cena não anda e os textos se empilhariam; na volta, o último aparece só por escrito: a festa é de quem estava vendo.
+    if (document.visibilityState === 'hidden') return
+    const longe = volta.current !== vez
+    const melhor = ultima.itens.find((i) => i.raridade === 'epico') ?? ultima.itens.find((i) => i.raridade === 'raro')
+    const raridade = melhor?.raridade === 'epico' ? 'epico' : 'raro'
+    if (melhor) { if (!longe) soar(raridade) } else if (ultima.itens.length + ultima.runas.length) soar('achado')
     cena.mostrarAchados([
-      { texto: `+${numero(ultima.ouro)} de ouro`, cor: '#ffe08a' },
-      ...ultima.itens.map((i) => ({ texto: i.nome, cor: COR_RARIDADE[i.raridade] })),
+      ...ultima.itens.map((i) => (i.raridade === 'epico' || i.raridade === 'raro' ? { texto: `${i.raridade === 'epico' ? 'Épico' : 'Raro'}: ${i.nome}`, cor: COR_RARIDADE[i.raridade], raridade: i.raridade } : { texto: i.nome, cor: COR_RARIDADE[i.raridade] })),
       ...ultima.runas.map((r) => ({ texto: `Runa de ${NOME_RUNA[r]}`, cor: COR_ELEMENTO[r] })),
-    ])
+      { texto: `+${numero(ultima.ouro)} de ouro`, cor: '#ffe08a' },
+    ], ultima.vitoria, melhor && !longe ? { tipo: melhor.tipo, raridade } : undefined)
   }, [cena, ultima])
+  useEffect(() => { volta.current = vez }, [vez])
 
   const parados = useMemo<Lutador[] | null>(
     () => naEscola ? grupoAtual(jogo).map((a) => ({ id: a.id, nome: a.nome, lado: 'grupo', materia: a.materia, mestre: a.mestre, vida: vidaMaximaDe(a), vidaMaxima: vidaMaximaDe(a) })) : null,
@@ -102,7 +116,7 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
 
   return (
     <section className="moldura relative overflow-hidden" aria-label="Batalha">
-      <div ref={alvo} className={cn('relative w-full', aba === 'batalha' ? 'h-[222px] sm:h-[360px] sm:[@media(max-height:780px)]:h-[300px]' : 'h-[180px] sm:h-[250px]')} role="img" aria-label={lutando ? 'Seu grupo está lutando' : 'Seu grupo está parado'}>
+      <div ref={alvo} className={cn('relative w-full', aba === 'batalha' ? 'h-[222px] sm:h-[360px] sm:[@media(max-height:780px)]:h-[300px]' : 'h-[180px] sm:h-[250px]')} role="img" aria-label={lutando ? `Seu grupo está lutando${!prova && local.chefe ? ` contra o chefe: ${local.ruina.chefe}` : ''}` : 'Seu grupo está parado'}>
         {erro && <p className="absolute inset-0 grid place-items-center p-6 text-center">Não foi possível abrir a cena de batalha. Ative a aceleração gráfica do navegador e recarregue a página.</p>}
       </div>
       <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2 sm:inset-x-3 sm:top-3">

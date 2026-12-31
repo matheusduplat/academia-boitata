@@ -4,6 +4,7 @@ import { brilho } from './efeitos'
 import { desenharAluno } from './figuras/alunos'
 import type { Figura } from './figuras/tracos'
 import { corDaCapa } from '../enumsAndObject/visual'
+import { menosAnimacao } from '../animacao'
 
 export const VITRINE = { largura: 240, altura: 270 }
 
@@ -17,9 +18,8 @@ function abrir() {
   pronta ??= (async () => {
     const app = new Application()
     await app.init({ width: VITRINE.largura, height: VITRINE.altura, backgroundAlpha: 0, antialias: true, resolution: Math.min(2, devicePixelRatio || 1), autoDensity: true, preference: 'webgl', autoStart: false })
-    const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
     app.ticker.add(() => {
-      if (calmo && t > 0) return
+      if (menosAnimacao() && t > 0) return
       t += app.ticker.deltaMS / 1000
       figura?.quadro?.(t)
     })

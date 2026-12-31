@@ -9,8 +9,8 @@ export function posicionar(atores: Ator[], L: number, chao: number) {
   const grupo = atores.filter((a) => a.dados.lado === 'grupo' && !a.dados.dono)
     .sort((a, b) => Number(b.vida > 0) - Number(a.vida > 0) || Number(b.dados.materia === 'runas') - Number(a.dados.materia === 'runas'))
   const frente = L / 2 - 34
-  const atras = frente - Math.min(172, L * 0.17)
-  const passo = Math.min(88, (atras - 42) / Math.max(1, grupo.length - 2))
+  const atras = frente - Math.min(172, L * 0.15)
+  const passo = Math.min(88, (atras - 56) / Math.max(1, grupo.length - 2))
   grupo.forEach((a, i) => {
     a.x = i === 0 ? frente : atras - passo * (i - 1)
     a.y = chao + (i === 0 ? 86 : i % 2 ? 76 : 98)

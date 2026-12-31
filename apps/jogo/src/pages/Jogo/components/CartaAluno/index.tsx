@@ -33,11 +33,11 @@ export function CartaAluno({ aluno: a, aberto, alvo, diferenca, sobre, apagado, 
       )}>
       <span className="relative block">
         <Retrato aluno={a} className="pointer-events-none aspect-square w-full" />
-        <span className="absolute bottom-1 left-1 rounded bg-[#0a1d22e6] px-1.5 py-0.5 text-xs font-bold tabular-nums">Nv {a.nivel}</span>
+        <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 rounded bg-[#0a1d22] px-1.5 py-0.5 text-xs font-bold whitespace-nowrap tabular-nums">Nv {a.nivel}</span>
         {a.heroi && <Star className="absolute top-9 left-1 size-4 fill-[#ffd98a] stroke-[#150f1c]" role="img" aria-label="Herói" />}
-        {prontoParaProva(a) && !alvo && <span className="absolute right-1 bottom-1 max-sm:top-5 max-sm:bottom-auto rounded bg-primary px-1.5 max-sm:px-1 py-0.5 text-xs font-bold text-primary-foreground"><Crown className="size-4 sm:hidden" role="img" aria-label="Pode fazer a Prova de Mestre" /><span className="max-sm:hidden">Prova!</span></span>}
+        {prontoParaProva(a) && !alvo && <span className="absolute top-5 right-1 rounded bg-primary px-1.5 max-sm:px-1 py-0.5 text-xs font-bold text-primary-foreground"><Crown className="size-4 sm:hidden" role="img" aria-label="Pode fazer a Prova de Mestre" /><span className="max-sm:hidden">Prova!</span></span>}
         {alvo && (
-          <span className="absolute inset-0 grid place-items-center bg-[#0a1d2299]">
+          <span className="absolute inset-0 grid place-items-center bg-[#0a1d2299] pb-4">
             <span className="flex flex-col items-center gap-1 font-bold">
               <ArrowLeftRight className="size-6 text-[#ffe08a]" aria-hidden />
               {diferenca != null && <span className={cn('rounded bg-[#0a1d22e6] px-1.5 text-sm tabular-nums', diferenca >= 0 ? 'text-[#a9f57e]' : 'text-[#ff9d9d]')}>{diferenca >= 0 ? '+' : ''}{numero(diferenca)}</span>}
@@ -45,7 +45,7 @@ export function CartaAluno({ aluno: a, aberto, alvo, diferenca, sobre, apagado, 
           </span>
         )}
       </span>
-      <span className="mt-1.5 flex items-center justify-center px-0.5 text-sm leading-tight font-semibold max-sm:min-h-[2lh]"><span className="line-clamp-2 sm:line-clamp-1">{a.nome}</span></span>
+      <span className="mt-3.5 flex items-center justify-center px-0.5 text-sm leading-tight font-semibold max-sm:min-h-[2lh]"><span className="line-clamp-2 sm:line-clamp-1">{a.nome}</span></span>
       <span className="block truncate px-1 text-xs font-semibold" style={{ color: COR_TEXTO_MATERIA[a.materia] }}>{NOME_MATERIA[a.materia]}</span>
       <span className="flex items-center justify-center gap-0.5 pb-1.5 text-sm font-semibold text-[#ffd98a] tabular-nums"><Zap className="size-3.5" aria-hidden />{numero(poderDeCombate(a))}</span>
     </button>

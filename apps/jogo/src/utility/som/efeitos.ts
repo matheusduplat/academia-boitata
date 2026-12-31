@@ -2,7 +2,7 @@ import type { Elemento } from '@boitata/combate'
 import { mesaPronta, type Mesa } from './motor'
 import { chiado, midi, nota } from './sintese'
 
-export type Efeito = 'golpe' | 'critico' | 'cura' | 'escudo' | 'queda' | 'esquiva' | 'falha' | 'vitoria' | 'derrota' | 'achado' | 'raro' | 'meta' | 'ouro' | 'melhoria' | 'descoberta' | `magia-${Elemento}`
+export type Efeito = 'golpe' | 'critico' | 'cura' | 'escudo' | 'queda' | 'esquiva' | 'falha' | 'vitoria' | 'derrota' | 'achado' | 'raro' | 'epico' | 'chefe' | 'pancada' | 'queda-chefe' | 'meta' | 'ouro' | 'melhoria' | 'descoberta' | `magia-${Elemento}`
 
 type Tocador = (ctx: BaseAudioContext, s: AudioNode, t: number) => void
 const subida = (notas: number[], passo: number, onda: OscillatorType, dura: number, forca: number): Tocador => (c, s, t) => notas.forEach((n, i) => nota(c, s, t + i * passo, { f: midi(n), onda, dura, forca }))
@@ -19,6 +19,18 @@ export const SONS: Record<Efeito, Tocador> = {
   derrota: (c, s, t) => { subida([67, 63, 60], 0.2, 'triangle', 0.5, 0.24)(c, s, t); nota(c, s, t + 0.6, { f: midi(48), onda: 'triangle', dura: 0.9, forca: 0.22 }) },
   achado: subida([79, 84], 0.07, 'triangle', 0.22, 0.16),
   raro: (c, s, t) => { subida([76, 79, 83, 88, 91], 0.07, 'triangle', 0.5, 0.17)(c, s, t); chiado(c, s, t + 0.2, { tipo: 'highpass', de: 6000, dura: 0.6, forca: 0.05, ataque: 0.15 }) },
+  // Espera o começo da fanfarra da vitória, no mesmo tom: sobe em bloco, abre um acorde cheio e deixa um brilho no ar.
+  epico: (c, s, t) => {
+    nota(c, s, t, { f: 65, ate: 131, onda: 'triangle', dura: 0.5, forca: 0.3, ataque: 0.25 })
+    subida([67, 72, 76, 79, 84], 0.055, 'triangle', 0.4, 0.2)(c, s, t + 0.12)
+    subida([60, 67, 72, 76, 84, 91], 0, 'triangle', 1.5, 0.13)(c, s, t + 0.42)
+    nota(c, s, t + 0.42, { f: 110, ate: 65, onda: 'triangle', dura: 0.7, forca: 0.42 })
+    subida([96, 91, 100, 96, 103], 0.11, 'sine', 0.6, 0.07)(c, s, t + 0.55)
+    chiado(c, s, t + 0.4, { tipo: 'highpass', de: 5500, dura: 1.2, forca: 0.08, ataque: 0.1 })
+  },
+  chefe: (c, s, t) => { for (const i of [0, 0.24]) nota(c, s, t + i, { f: 105, ate: 40, onda: 'triangle', dura: 0.5, forca: 0.45 }); for (const f of [98, 104, 147]) nota(c, s, t + 0.24, { f, onda: 'sawtooth', dura: 1.1, forca: 0.1, ataque: 0.2, corte: 240, corteAte: 900 }) },
+  pancada: (c, s, t) => { nota(c, s, t, { f: 125, ate: 40, onda: 'triangle', dura: 0.3, forca: 0.6 }); chiado(c, s, t, { tipo: 'lowpass', de: 900, ate: 200, dura: 0.2, forca: 0.35 }) },
+  'queda-chefe': (c, s, t) => { nota(c, s, t, { f: 260, ate: 38, onda: 'triangle', dura: 1, forca: 0.55 }); chiado(c, s, t, { de: 2600, ate: 400, dura: 0.25, forca: 0.3 }); chiado(c, s, t + 0.5, { tipo: 'lowpass', de: 800, ate: 90, dura: 0.9, forca: 0.5, ataque: 0.04 }) },
   meta: subida([72, 79, 84], 0.09, 'triangle', 0.5, 0.2),
   ouro: (c, s, t) => { nota(c, s, t, { f: 1318, onda: 'square', dura: 0.07, forca: 0.07 }); nota(c, s, t + 0.06, { f: 1760, onda: 'square', dura: 0.26, forca: 0.08 }) },
   melhoria: (c, s, t) => { nota(c, s, t, { f: 2100, ate: 1900, onda: 'square', dura: 0.12, forca: 0.09, corte: 5000 }); chiado(c, s, t, { de: 4200, q: 3, dura: 0.08, forca: 0.2 }); subida([76, 83, 88], 0.07, 'triangle', 0.4, 0.17)(c, s, t + 0.09) },

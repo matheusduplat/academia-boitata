@@ -6,16 +6,19 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useAnimacao, useMenosAnimacao } from '@/utility/animacao'
 import { baixarCopia } from '@/utility/copia'
 import { jogadorDaAba, sair } from '@/utility/jogador'
 import { lerCopia, restaurar, trocaIlegivel } from '@/utility/salvamento'
 import { soar, useVolumes } from '@/utility/som'
 import { textoDaPartida, useJogo } from '@/utility/hooks/Jogo/useJogo'
 
-/** O que não é do jogo em si: quem está jogando, som, dicas e o progresso em arquivo ou apagado. */
+/** O que não é do jogo em si: quem está jogando, som, dicas, animação e o progresso em arquivo ou apagado. */
 export function Ajustes() {
   const { guia, definir, recomecar } = useJogo()
   const { mudo, efeitos, musica, definir: volumes } = useVolumes()
+  const menosAnimacao = useMenosAnimacao()
+  const escolherAnimacao = useAnimacao((a) => a.escolher)
   const [aberto, setAberto] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const [copia, setCopia] = useState<Awaited<ReturnType<typeof lerCopia>>>(null)
@@ -46,7 +49,7 @@ export function Ajustes() {
               Som <input type="checkbox" checked={!mudo} onChange={(e) => volumes({ mudo: !e.target.checked })} className="size-5 accent-[#ff8163]" />
             </label>
             {([['Efeitos', efeitos, 'efeitos'], ['Música', musica, 'musica']] as const).map(([nome, v, k]) => (
-              <label key={k} className="flex min-h-9 items-center gap-3 text-sm">
+              <label key={k} className="flex min-h-11 items-center gap-3 text-sm">
                 <span className="w-14">{nome}</span>
                 <input type="range" min={0} max={100} step={5} value={Math.round(v * 100)} disabled={mudo} onChange={(e) => volumes({ [k]: Number(e.target.value) / 100 })} onPointerUp={() => k === 'efeitos' && soar('ouro')} className="min-w-0 flex-1 accent-[#ff8163] disabled:opacity-40" />
               </label>
@@ -54,6 +57,9 @@ export function Ajustes() {
           </div>
           <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">
             Mostrar dicas <input type="checkbox" checked={guia} onChange={(e) => definir({ guia: e.target.checked })} className="size-5 accent-[#ff8163]" />
+          </label>
+          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">
+            Menos animação <input type="checkbox" checked={menosAnimacao} onChange={(e) => escolherAnimacao(e.target.checked)} className="size-5 accent-[#ff8163]" />
           </label>
           <div className="border-t border-border pt-2">
             <p className="text-sm text-muted-foreground">Leve seu progresso para outro navegador ou aparelho em um arquivo.</p>

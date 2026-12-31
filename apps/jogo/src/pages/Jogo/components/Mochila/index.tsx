@@ -11,7 +11,7 @@ import { soar } from '@/utility/som'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Abas } from '../Abas'
 import { Ajuda } from '../Ajuda'
-import { ArteItem } from '../ArteItem'
+import { ArteItem, cartaoDaRaridade } from '../ArteItem'
 import { ItensEmUso } from '../ItensEmUso'
 import { Moeda } from '../Moeda'
 import { IconeRuna } from '../Runa'
@@ -87,7 +87,7 @@ function Guardados() {
           const [melhor, ...outros] = ganhos(item)
           const serve = melhor!.ganho > 0
           return (
-            <li key={item.id} className="flex flex-col gap-2.5 rounded-xl border-2 bg-muted p-3" style={{ borderColor: `${COR_RARIDADE[item.raridade]}80` }}>
+            <li key={item.id} className="flex flex-col gap-2.5 rounded-xl border-2 bg-muted p-3" style={cartaoDaRaridade(item.raridade)}>
               <div className="flex items-start gap-3">
                 <ArteItem item={item} className="size-16" />
                 <div className="min-w-0 flex-1">

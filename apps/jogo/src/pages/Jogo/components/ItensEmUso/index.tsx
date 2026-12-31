@@ -40,7 +40,7 @@ function Detalhe({ aluno, tipo }: { aluno: Aluno; tipo: TipoItem }) {
       {outro && outro.ganho > 0 && (
         <div className="flex items-center gap-3 border-t border-border pt-3">
           <ArteItem item={outro.i} className="size-12" />
-          <p className="min-w-0 flex-1 text-sm leading-tight">Há um melhor guardado: <strong style={{ color: COR_RARIDADE[outro.i.raridade] }}>{outro.i.nome}</strong>, <span className="text-[#a9f57e]">+{numero(outro.ganho)} de poder</span></p>
+          <p className="min-w-0 flex-1 text-sm leading-tight">Há um melhor guardado: <strong style={{ color: COR_RARIDADE[outro.i.raridade] }}>{outro.i.nome}</strong>, {NOME_RARIDADE[outro.i.raridade].toLowerCase()}, <span className="text-[#a9f57e]">+{numero(outro.ganho)} de poder</span></p>
           <Button variant="secondary" className="h-10 px-3" onClick={() => aplicar((e) => equipar(e, aluno.id, outro.i.id))}>Trocar</Button>
         </div>
       )}
@@ -74,11 +74,11 @@ export function ItensEmUso() {
                 if (!item) return <li key={t} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border text-center text-xs text-muted-foreground"><Icone className="size-5 opacity-60" aria-hidden /> Sem {NOME_TIPO[t].toLowerCase()}</li>
                 return (
                   <li key={t}>
-                    <button type="button" onClick={() => setAberto({ aluno: a.id, tipo: t })} aria-label={`Ver ${item.nome}, de ${a.nome}`}
+                    <button type="button" onClick={() => setAberto({ aluno: a.id, tipo: t })} aria-label={`Ver ${item.nome}, ${NOME_RARIDADE[item.raridade].toLowerCase()}, de ${a.nome}`}
                       className="flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-lg bg-background p-1.5 outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring">
                       <ArteItem item={item} className="size-14 sm:size-16" />
                       <Marcas item={item} className="w-full px-1" />
-                      <span className="text-xs font-semibold text-muted-foreground">nv. {item.nivel}</span>
+                      <span className="text-center text-xs leading-tight font-semibold text-muted-foreground"><span className="block" style={{ color: COR_RARIDADE[item.raridade] }}>{NOME_RARIDADE[item.raridade]}</span> nv. {item.nivel}</span>
                     </button>
                   </li>
                 )

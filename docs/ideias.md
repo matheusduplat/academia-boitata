@@ -1,6 +1,6 @@
 # Ideias e melhorias
 
-Levantadas em 30/12/2026, vendo cada tela do jogo no celular e no computador. São propostas; o que já foi feito está marcado.
+Levantadas em 30/12/2026, vendo cada tela do jogo no celular e no computador. São propostas; o que já foi feito está marcado. Mais propostas e um calendário por mês em [novidades-2027.md](novidades-2027.md).
 
 ## 1. Melhorar o que já existe
 
@@ -38,16 +38,20 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 - [x] Botão "Testar" que leva à ficha com as runas já escolhidas.
 
 ### Geral
-- [ ] Menu de **Ajustes**: já tem trocar de jogador, dicas e apagar progresso. Também tem volume e mudo. Falta menos animação.
+- [x] Menu de **Ajustes**: trocar de jogador, volume e mudo, dicas, menos animação, cópia do progresso e apagar progresso.
 - [x] **Som e música,** feitos por código, sem baixar arquivos.
 - [ ] Botão "?" em cada tela, com um resumo de uma frase.
 - [ ] No aviso da Soneca, juntar itens iguais: "Cajado Torto ×2".
 
 ### Visuais novos
-- [ ] Brilho por raridade nos itens e um efeito ao achar um épico.
+- [x] Brilho por raridade nos itens e um efeito ao achar um épico.
 - [x] Desenho para cada um dos 24 feitiços.
 - [ ] Prédios da Escola que crescem a cada nível.
-- [ ] Apresentação do chefe ao entrar no andar 10.
+- [x] Apresentação do chefe ao entrar no andar dele.
+- [x] Golpes com pesos diferentes: crítico, golpe do chefe e quedas.
+- [x] Alunos e retratos redesenhados: rosto livre, roupa e arma próprias.
+- [ ] Heróis com silhueta própria. Já estão no estilo novo, mas com a roupa e a arma da matéria.
+- [ ] Os 3 chefes no estilo novo, e depois os inimigos comuns, uma Ruína por vez.
 - [ ] Roupa de Mestre diferente por matéria, além da coroa.
 
 ## 2. Ideias novas, sem precisar de servidor
@@ -59,6 +63,7 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 - [ ] **Conjuntos de itens:** duas peças do mesmo lugar dão um bônus. Combina com cada Ruína ter itens próprios.
 - [ ] **Torre dos Sonhos como desafio sem fim:** só chefes, prêmio único por andar e recorde pessoal.
 - [ ] **Ruínas mais difíceis:** repetir uma Ruína vencida em um nível acima, com prêmios melhores.
+- [ ] **Épico raro também nos andares fundos:** a chance sobe 1 ponto por andar e chega perto de metade no andar 47.
 - [ ] **Juntar itens iguais** para subir a raridade, dando uso ao que hoje só se vende.
 - [ ] **Dois grupos salvos**, para trocar com um toque.
 - [ ] **Modo economia:** a luta segue sem desenhar a cena, para poupar bateria.

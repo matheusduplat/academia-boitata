@@ -1,4 +1,5 @@
 import { Container, FillGradient, Graphics } from 'pixi.js'
+import { TINTA } from './tinta'
 
 export interface Figura {
   raiz: Container
@@ -15,7 +16,7 @@ export interface Figura {
   passo?: (fase: number, forca: number) => void
 }
 
-export const TINTA = '#150f1c'
+export { TINTA }
 export const traco = (width = 2.6) => ({ width, color: TINTA, join: 'round', cap: 'round' }) as const
 export const sombra = (r: number, x = 0) => new Graphics().ellipse(x, 0, r, r * 0.2).fill({ color: 0x000000, alpha: 0.38 })
 

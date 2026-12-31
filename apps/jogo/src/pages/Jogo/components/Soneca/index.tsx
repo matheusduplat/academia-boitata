@@ -1,5 +1,6 @@
 import { NOME_RARIDADE, NOME_TIPO, PARTE_DA_SONECA, RUNAS, SONECA_MAXIMA } from '@boitata/combate'
 import { Moon, Sparkles } from 'lucide-react'
+import { useRef } from 'react'
 import {
   AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
@@ -22,11 +23,12 @@ export const SOBRE_SONECA = [
 export function Soneca() {
   const { ganhoSoneca: g, definir } = useJogo()
   const fechar = () => definir({ ganhoSoneca: null })
+  const continuar = useRef<HTMLButtonElement>(null)
   const cartao = 'flex items-center gap-2.5 rounded-xl bg-muted p-3'
 
   return (
     <AlertDialog open={!!g} onOpenChange={(aberto) => !aberto && fechar()}>
-      <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <AlertDialogContent initialFocus={continuar} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         {g && <>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
@@ -61,7 +63,7 @@ export function Soneca() {
           </div>
           <AlertDialogFooter className="sm:items-center sm:justify-between">
             <Ajuda alvo="Modo Soneca" titulo="Modo Soneca" className="self-center text-sm text-muted-foreground">{SOBRE_SONECA}</Ajuda>
-            <AlertDialogAction className="h-11 px-6" onClick={fechar}>Continuar</AlertDialogAction>
+            <AlertDialogAction ref={continuar} className="h-11 px-6" onClick={fechar}>Continuar</AlertDialogAction>
           </AlertDialogFooter>
         </>}
       </AlertDialogContent>

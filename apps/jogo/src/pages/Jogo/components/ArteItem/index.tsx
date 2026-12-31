@@ -1,7 +1,8 @@
-import type { Item, TipoItem } from '@boitata/combate'
-import type { ReactNode } from 'react'
+import type { Item, Raridade, TipoItem } from '@boitata/combate'
+import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { COR_RARIDADE } from '@/utility/enumsAndObject/visual'
+import './brilho.css'
 
 const T = { stroke: '#150f1c', strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
 
@@ -75,12 +76,21 @@ const ARTE: Record<string, ReactNode> = {
 }
 const RESERVA: Record<TipoItem, string> = { cajado: 'Cajado Torto', manto: 'Manto de Linho', amuleto: 'Amuleto de Cobre' }
 
-/** Desenho do item em um quadro com a cor da raridade. */
+/** Cartão em volta do item: o comum some no fundo para o raro e o épico aparecerem. Fundo mais forte tira a leitura do texto. */
+export function cartaoDaRaridade(raridade: Raridade): CSSProperties {
+  const cor = COR_RARIDADE[raridade]
+  if (raridade === 'comum') return { borderColor: 'var(--border)' }
+  if (raridade === 'incomum') return { borderColor: `${cor}4d` }
+  if (raridade === 'raro') return { borderColor: `${cor}99` }
+  return { borderColor: cor, background: `linear-gradient(${cor}14, transparent 70%), var(--muted)` }
+}
+
+/** Desenho do item em um quadro com a cor e o brilho da raridade. */
 export function ArteItem({ item, className }: { item: Item; className?: string }) {
-  const cor = COR_RARIDADE[item.raridade]
   return (
-    <span className={cn('grid size-14 shrink-0 place-items-center rounded-lg border-2', className)} style={{ borderColor: cor, background: `radial-gradient(circle at 50% 40%, ${cor}66, #0a1d22 78%)` }}>
+    <span data-raridade={item.raridade} className={cn('arte-item grid size-14 shrink-0 place-items-center rounded-lg border-2', className)} style={{ '--cor': COR_RARIDADE[item.raridade] } as CSSProperties}>
       <svg viewBox="0 0 64 64" className="size-[88%]" aria-hidden>{ARTE[item.nome] ?? ARTE[RESERVA[item.tipo]]}</svg>
+      {item.raridade === 'epico' && <span className="arte-item-luz" aria-hidden />}
     </span>
   )
 }

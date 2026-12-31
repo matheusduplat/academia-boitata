@@ -124,6 +124,7 @@ test.describe('jogo aberto fora da vista', () => {
     await nova.clock.install({ time: Date.now() + 2 * HORA })
     await nova.goto('/')
     await expect(nova.getByRole('alertdialog')).toContainText('O grupo treinou por 2 h')
+    await expect(nova.getByRole('button', { name: 'Continuar' })).toBeFocused()
   })
 })
 
@@ -303,7 +304,8 @@ test.describe('cópia em arquivo', () => {
     await escolher(page, salvo({ ...rica, ouro: 777_777 }))
     await expect(pergunta(page)).toContainText('O progresso atual de Teste')
     const restaurar = pergunta(page).getByRole('button', { name: 'Restaurar' })
-    expect((await restaurar.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    // Altura do layout: a janela entra ampliando, e a medida na tela pegaria o meio do caminho.
+    expect(await restaurar.evaluate((b) => (b as HTMLElement).offsetHeight)).toBeGreaterThanOrEqual(44)
     await Promise.all([page.waitForEvent('load'), restaurar.click()])
     await expect(grupo(page)).toBeVisible()
     expect((await jogoGuardado(page)).ouro).toBeGreaterThanOrEqual(777_777)

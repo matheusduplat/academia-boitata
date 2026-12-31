@@ -188,7 +188,7 @@ test('melhora um item em uso vendo quanto ele aumenta', async ({ page }) => {
   const detalhe = page.getByRole('dialog')
   await expect(detalhe.getByRole('listitem').filter({ hasText: 'Vida' })).toContainText('+40+45')
   // O arredondamento não pode esconder o aumento.
-  await expect(detalhe.getByRole('listitem').filter({ hasText: 'Defesa' })).toContainText('+3,0+3,4')
+  await expect(detalhe.getByRole('listitem').filter({ hasText: 'Defesa' })).toContainText('+3+3,4')
   await detalhe.getByRole('button', { name: /^Melhorar/ }).click()
   await expect(detalhe.getByRole('heading')).toHaveText('Manto de Linho +1')
   await expect(detalhe.getByRole('listitem').filter({ hasText: 'Vida' })).toContainText('+45+50')
@@ -206,4 +206,16 @@ test('a marca aparece na entrada e no topo, e os ícones existem', async ({ page
   await expect.poll(carregou).toBe(true)
   const manifesto = await (await page.request.get('/manifest.json')).json() as { icons: { src: string }[] }
   for (const { src } of [...manifesto.icons, { src: 'icone-180.png' }, { src: 'icone.svg' }]) expect((await page.request.get(`/${src}`)).headers()['content-type'], src).toContain('image/')
+})
+
+test('ao tocar em um espaço de runa, as runas aparecem na tela', async ({ page }) => {
+  await abrirCom(page, partida())
+  await page.getByRole('navigation', { name: 'Seções' }).getByRole('button', { name: /Alunos/ }).click()
+  await page.getByRole('button', { name: /^Espaço 3/ }).click()
+  const lista = page.getByRole('group', { name: 'Runas guardadas' })
+  const barra = page.getByRole('navigation', { name: 'Seções' })
+  await expect.poll(async () => {
+    const [l, b] = [(await lista.boundingBox())!, (await barra.boundingBox())!]
+    return l.y >= 0 && l.y + l.height <= (b.y > l.y ? b.y : page.viewportSize()!.height)
+  }).toBe(true)
 })
