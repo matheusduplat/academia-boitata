@@ -1,8 +1,11 @@
-import { Body, Controller, Get, Header, HttpCode, Inject, Post, Put, Res, UnauthorizedException, UseGuards } from '@nestjs/common'
-import type { Response } from 'express'
+import { Body, Controller, Get, Header, HttpCode, Inject, Post, Put, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common'
+import type { Request, Response } from 'express'
 import type { Banco } from '../comum/banco.ts'
-import { BANCO } from '../comum/comum.module.ts'
+import { BANCO, CONFIG } from '../comum/comum.module.ts'
+import type { Config } from '../comum/config.ts'
+import { ipDe } from '../comum/ip.ts'
 import type { Pessoa } from '../contas/contas.service.ts'
+import { zerarProgresso } from '../contas/registros.ts'
 import { Quem, SessaoGuard } from '../contas/sessao.guard.ts'
 import { EnvioPipe, type EnvioDaConta } from './envio.pipe.ts'
 import { abrirPartida, dadosDe, salvarPartida } from './gravacao.ts'
@@ -14,7 +17,7 @@ const conferirDono = (p: Pessoa, conta: unknown) => { if (conta !== p.id) throw 
 @Controller('api')
 @UseGuards(SessaoGuard)
 export class PartidasController {
-  constructor(@Inject(BANCO) private readonly db: Banco) {}
+  constructor(@Inject(BANCO) private readonly db: Banco, @Inject(CONFIG) private readonly config: Config) {}
 
   @Post('partida/abrir')
   @HttpCode(200)
@@ -29,6 +32,15 @@ export class PartidasController {
     const r = await salvarPartida(this.db, p.id, envio)
     resposta.status(STATUS[r.tipo])
     return r
+  }
+
+  /** Começar do zero: sai tudo do banco, e fica o registro de quem pediu. */
+  @Post('partida/zerar')
+  @HttpCode(200)
+  async zerar(@Quem() p: Pessoa, @Req() pedido: Request, @Body() corpo?: { conta?: unknown }) {
+    conferirDono(p, corpo?.conta)
+    await zerarProgresso(this.db, p.id, { id: p.id, ip: ipDe(pedido, this.config.intermediarios) })
+    return { ok: true }
   }
 
   /** Tudo o que há sobre a pessoa, em um arquivo. */

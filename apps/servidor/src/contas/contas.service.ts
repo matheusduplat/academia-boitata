@@ -5,9 +5,15 @@ import type { Banco } from '../comum/banco.ts'
 import { BANCO, CONFIG, CORREIO } from '../comum/comum.module.ts'
 import type { Config } from '../comum/config.ts'
 import type { Enviar } from '../comum/email.ts'
-import { CABECALHO_IP, criarContas, temSenha, type Contas } from './login.ts'
+import { ipDe } from '../comum/ip.ts'
+import { apelido, CABECALHO_IP, criarContas, temSenha, type Contas } from './login.ts'
+import { apagarConta, contaApagada, reativarConta } from './registros.ts'
 
-export type Pessoa = NonNullable<Awaited<ReturnType<Contas['api']['getSession']>>>['user']
+type Usuario = NonNullable<Awaited<ReturnType<Contas['api']['getSession']>>>['user']
+export type Pessoa = Usuario & { entrouEm: Date }
+/** Quem não tem senha prova que é a própria pessoa entrando de novo antes de apagar a conta. */
+const ENTROU_HA_POUCO = 24 * 3600_000
+const SENHA = { minima: 8, maxima: 128 }
 
 @Injectable()
 export class ContasService {
@@ -20,7 +26,7 @@ export class ContasService {
   async quem(pedido: Pedido, resposta: Resposta): Promise<Pessoa | null> {
     const { headers, response } = await this.contas.api.getSession({ headers: fromNodeHeaders(pedido.headers), returnHeaders: true })
     for (const cookie of headers.getSetCookie()) resposta.append('Set-Cookie', cookie)
-    return response?.user ?? null
+    return response ? { ...response.user, entrouEm: response.session.createdAt } : null
   }
 
   async resumo(p: Pessoa | null) {
@@ -30,18 +36,49 @@ export class ContasService {
     }
   }
 
-  private ipDe(pedido: Pedido) {
-    const { intermediarios } = this.config
-    // Cada intermediário soma ao fim da lista quem falou com ele; o que vier antes, quem acessa pode inventar.
-    return (intermediarios && String(pedido.headers['x-forwarded-for'] ?? '').split(',').at(-intermediarios)?.trim()) || pedido.socket.remoteAddress || ''
+  private entrar(email: string, password: string, ip: string) {
+    return this.contas.handler(new Request(`${this.config.endereco}/api/auth/sign-in/email`, {
+      method: 'POST', body: JSON.stringify({ email, password }), headers: { 'content-type': 'application/json', origin: this.config.endereco, [CABECALHO_IP]: ip },
+    }))
+  }
+
+  /** Cadastro com o e-mail de uma conta apagada: ela volta, com a senha nova e sem progresso. Null se não for o caso. */
+  private async voltar(corpo: Uint8Array, ip: string): Promise<Response | null> {
+    let dados: { name?: unknown; email?: unknown; password?: unknown }
+    try { dados = JSON.parse(new TextDecoder().decode(corpo)) as typeof dados } catch { return null }
+    const { name, email, password } = dados ?? {}
+    if (typeof name !== 'string' || typeof email !== 'string' || typeof password !== 'string') return null
+    const id = await contaApagada(this.db, email)
+    if (!id) return null
+    if (password.length < SENHA.minima || password.length > SENHA.maxima) return Response.json({ code: password.length < SENHA.minima ? 'PASSWORD_TOO_SHORT' : 'PASSWORD_TOO_LONG' }, { status: 400 })
+    const { password: senhas, internalAdapter } = await this.contas.$context
+    const senha = await senhas.hash(password)
+    if (!await reativarConta(this.db, id, ip, apelido(name))) return null
+    await internalAdapter.linkAccount({ userId: id, providerId: 'credential', accountId: id, password: senha })
+    if (this.enviar) await this.contas.api.sendVerificationEmail({ body: { email, callbackURL: '/' } })
+    return this.entrar(email, password, ip)
+  }
+
+  /** Null quando apagou; senão, o código do que faltou. */
+  async apagar(p: Pessoa, pedido: Pedido, senha: unknown): Promise<{ status: number; code: string } | null> {
+    const ip = ipDe(pedido, this.config.intermediarios)
+    if (await temSenha(this.db, p.id)) {
+      // Pelo mesmo caminho do login, para valer o mesmo limite de tentativas.
+      const r = await this.entrar(p.email, typeof senha === 'string' ? senha : '', ip)
+      if (!r.ok) return { status: r.status === 429 ? 429 : 400, code: 'INVALID_PASSWORD' }
+    } else if (Date.now() - new Date(p.entrouEm).getTime() > ENTROU_HA_POUCO) return { status: 403, code: 'SESSION_NOT_FRESH' }
+    await apagarConta(this.db, p.id, { id: p.id, ip })
+    return null
   }
 
   /** Entrar, sair, criar conta e o resto do login são da biblioteca. */
   async responder(pedido: Pedido, resposta: Resposta) {
     const headers = fromNodeHeaders(pedido.headers)
-    headers.set(CABECALHO_IP, this.ipDe(pedido))
+    const ip = ipDe(pedido, this.config.intermediarios)
+    headers.set(CABECALHO_IP, ip)
     const corpo = Buffer.isBuffer(pedido.body) && pedido.body.length ? new Uint8Array(pedido.body) : undefined
-    const r = await this.contas.handler(new Request(this.config.endereco + pedido.originalUrl, { method: pedido.method, headers, body: corpo }))
+    const voltou = pedido.path === '/api/auth/sign-up/email' && corpo ? await this.voltar(corpo, ip) : null
+    const r = voltou ?? await this.contas.handler(new Request(this.config.endereco + pedido.originalUrl, { method: pedido.method, headers, body: corpo }))
     resposta.status(r.status)
     r.headers.forEach((v, k) => { if (k !== 'set-cookie') resposta.setHeader(k, v) })
     for (const cookie of r.headers.getSetCookie()) resposta.append('Set-Cookie', cookie)

@@ -84,49 +84,6 @@ test.describe('escolha do professor', () => {
     await expect(page.getByLabel('Como quer ser chamado?')).toBeVisible()
   })
 
-  /** Escolhe o arquivo no botão discreto e responde que sim. */
-  async function restaurar(page: Page, jogo: EstadoJogo, espera: string | RegExp) {
-    const [seletor] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Já joguei antes: restaurar cópia' }).click()])
-    await seletor.setFiles({ name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 7, state: { jogo, andarEscolhido: null, guia: true } })) })
-    const pergunta = page.getByRole('alertdialog', { name: 'Restaurar esta cópia?' })
-    await expect(pergunta).toContainText(espera)
-    return pergunta
-  }
-
-  test('em navegador novo, restaura a cópia sem escolher professor nem render Soneca', async ({ page }) => {
-    const copia = { ...partida({ maiorAndar: 5, parada: 1, ouro: 54_321 }), ultimaVez: Date.now() - 5 * 3600_000 }
-    await page.goto('/')
-    await entrar(page)
-    // Cancelar não começa nada.
-    let pergunta = await restaurar(page, copia, 'Iara continua de onde a cópia parou.')
-    await expect(pergunta).not.toContainText('Não dá para desfazer')
-    await pergunta.getByRole('button', { name: 'Cancelar' }).click()
-    await expect(pergunta).toBeHidden()
-    expect(await guardado(page, 'iara')).toBeNull()
-    pergunta = await restaurar(page, copia, 'Iara continua')
-    await Promise.all([page.waitForEvent('load'), pergunta.getByRole('button', { name: 'Restaurar' }).click()])
-    for (const { nome } of copia.alunos) await expect(grupo(page)).toContainText(nome)
-    await expect(page.getByRole('heading', { name: TITULO })).toBeHidden()
-    await expect(page.getByRole('alertdialog')).toBeHidden()
-    const depois = await jogoDe(page, 'iara')
-    expect(depois.maiorAndar).toBeGreaterThanOrEqual(5)
-    expect(depois.ouro).toBeGreaterThanOrEqual(54_321)
-    expect(depois.ouro).toBeLessThan(55_321)
-  })
-
-  test('restaurar por cima do progresso que não abriu e não coube em cópia avisa que ele se perde', async ({ page }) => {
-    await page.addInitScript(() => {
-      if (localStorage.getItem('academia-boitata-nomes')) return
-      const c = 'academia-boitata:teste'
-      for (const [k, v] of Object.entries({ 'academia-boitata-jogador': 'Teste', 'academia-boitata-nomes': '["Teste"]', [c]: 'estragado', [`${c}:copia`]: 'um', [`${c}:copia-2`]: 'dois', [`${c}:copia-3`]: 'três' })) localStorage.setItem(k, v)
-    })
-    await page.goto('/')
-    const pergunta = await restaurar(page, partida({ maiorAndar: 5, parada: 1 }), /O progresso antigo que não abriu também será trocado, e não há cópia dele\. Não dá para desfazer\./)
-    expect(await guardado(page)).toBe('estragado')
-    await Promise.all([page.waitForEvent('load'), pergunta.getByRole('button', { name: 'Restaurar' }).click()])
-    await expect(grupo(page)).toContainText('Dona Quitéria')
-  })
-
   test('no celular, nenhum aviso cobre os botões da escolha', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 })
     await abrirCom(page, partidaAntiga({ maiorAndar: 3, parada: 1 }))
@@ -136,14 +93,17 @@ test.describe('escolha do professor', () => {
     await page.getByRole('button', { name: 'Apagar e recomeçar' }).click()
     await expect(page.getByRole('heading', { name: TITULO })).toBeVisible()
     await expect(page.locator('[data-aviso]')).toHaveCount(0)
-    const restaurar = page.getByRole('button', { name: 'Já joguei antes: restaurar cópia' })
-    const [seletor] = await Promise.all([page.waitForEvent('filechooser'), restaurar.click()])
-    await seletor.setFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('nada') })
-    const aviso = page.locator('[data-aviso]')
-    await expect(aviso).toContainText('Este arquivo não é uma cópia do jogo')
-    await page.waitForTimeout(600)
-    const a = (await aviso.boundingBox())!
-    for (const b of [restaurar, page.getByRole('button', { name: /^Começar com/ })]) expect((await b.boundingBox())!.y).toBeGreaterThan(a.y + a.height)
+    const trocar = page.getByRole('button', { name: /Trocar de jogador/ })
+    // Um progresso que não abre faz surgir um aviso de verdade nesta tela.
+    await page.evaluate(() => localStorage.setItem('academia-boitata:teste', 'estragado'))
+    await page.reload()
+    await expect(page.getByText('Não deu para abrir seu progresso')).toBeVisible()
+    await page.waitForTimeout(400)
+    const aviso = (await page.locator('[data-aviso]').boundingBox())!
+    for (const b of [trocar, page.getByRole('button', { name: /^Começar com/ })]) {
+      const c = (await b.boundingBox())!
+      expect(aviso.y + aviso.height <= c.y || aviso.y >= c.y + c.height).toBe(true)
+    }
   })
 
   for (const [width, height] of [[375, 812], [320, 640], [1366, 768]] as const) {

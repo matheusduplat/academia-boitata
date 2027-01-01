@@ -1,6 +1,7 @@
-import { Controller, Get, Inject, Post, Req, Res } from '@nestjs/common'
+import { Body, Controller, Get, Inject, Post, Req, Res, UseGuards } from '@nestjs/common'
 import type { Request, Response } from 'express'
-import { ContasService } from './contas.service.ts'
+import { ContasService, type Pessoa } from './contas.service.ts'
+import { Quem, SessaoGuard } from './sessao.guard.ts'
 
 @Controller('api')
 export class ContasController {
@@ -10,6 +11,13 @@ export class ContasController {
   @Get('eu')
   async eu(@Req() pedido: Request, @Res({ passthrough: true }) resposta: Response) {
     return this.contas.resumo(await this.contas.quem(pedido, resposta))
+  }
+
+  @Post('conta/apagar')
+  @UseGuards(SessaoGuard)
+  async apagar(@Quem() p: Pessoa, @Req() pedido: Request, @Res() resposta: Response, @Body() corpo?: { senha?: unknown }) {
+    const falta = await this.contas.apagar(p, pedido, corpo?.senha)
+    resposta.status(falta?.status ?? 200).json(falta ? { code: falta.code } : { ok: true })
   }
 
   @Get('auth/*caminho')

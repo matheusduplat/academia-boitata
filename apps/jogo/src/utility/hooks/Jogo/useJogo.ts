@@ -2,7 +2,7 @@ import * as c from '@boitata/combate'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { avisar } from '../../avisos'
-import { marcarApagada, marcarTroca } from '../../conta'
+import { marcarTroca } from '../../conta'
 import { chaveDaAba } from '../../jogador'
 import { armazem, liberarGravacao, preservar, type Salvo } from '../../salvamento'
 import { useVidas } from './useVidas'
@@ -73,7 +73,6 @@ export const useJogo = create<Loja>()(
       },
       recomecar: () => {
         liberarGravacao()
-        marcarApagada()
         // Avisos da partida apagada cobririam o botão de começar.
         avisar.limpar()
         useVidas.setState({ vidas: {} })
@@ -105,6 +104,3 @@ export const useJogo = create<Loja>()(
     },
   ),
 )
-
-/** A partida de agora, no mesmo formato em que fica salva. */
-export const textoDaPartida = () => JSON.stringify({ state: paraSalvar(useJogo.getState()), version: VERSAO })

@@ -1,13 +1,13 @@
 import { sql } from 'kysely'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { lerConfig } from '../src/comum/config.ts'
-import { cookieDe, criarConta, ENDERECO, envio, jogada, montarServidor, salvo, SENHA, type Servidor } from './apoio.ts'
+import { cookieDe, criarConta, ENDERECO, entrarComGoogle, envio, jogada, montarServidor, salvo, SENHA, type Servidor } from './apoio.ts'
 
 let s: Servidor
 beforeAll(async () => { s = await montarServidor({ google: { id: 'id-de-teste', segredo: 'x' } }) }, 60_000)
 afterAll(() => s.fechar())
 
-const eu = async (cookie?: string) => (await s.pedir('/api/eu', { cookie })).json() as Promise<{ conta: null | { nome: string; email: string; confirmado: boolean }; google: boolean }>
+const eu = async (cookie?: string) => (await s.pedir('/api/eu', { cookie })).json() as Promise<{ conta: null | { id: string; senha: boolean; nome: string; email: string; confirmado: boolean }; google: boolean }>
 const entrar = (email: string, password: string, ip = '10.0.0.1') => s.pedir('/api/auth/sign-in/email', { metodo: 'POST', corpo: { email, password }, ip })
 
 describe('contas', () => {
@@ -83,15 +83,79 @@ describe('contas', () => {
     expect(url.searchParams.get('redirect_uri')).toBe(`${ENDERECO}/api/auth/callback/google`)
   })
 
-  it('apagar a conta pede a senha e leva junto a partida', async () => {
-    const { cookie, id } = await criarConta(s)
+  const usuario = async (email: string) => (await sql<{ id: string; apagadaEm: Date | null; apagadaPor: string | null }>`select id, "apagadaEm", "apagadaPor" from usuarios where email = ${email}`.execute(s.db)).rows
+  const registros = async (id: string) => (await s.db.selectFrom('registros').select(['acao', 'feito_por']).where('usuario_id', '=', id).orderBy('id').execute())
+  const apagar = (cookie: string, senha?: string) => s.pedir('/api/conta/apagar', { metodo: 'POST', cookie, corpo: { senha } })
+  const cadastrar = (email: string, password = 'senha-nova-boa', name = 'Dandara') => s.pedir('/api/auth/sign-up/email', { metodo: 'POST', corpo: { name, email, password }, ip: '10.5.0.1' })
+
+  it('apagar a conta pede a senha, marca quem apagou, e tira o progresso e os acessos', async () => {
+    const { cookie, email, id } = await criarConta(s)
     await s.pedir('/api/partida', { metodo: 'PUT', cookie, corpo: { conta: id, ...envio(0, salvo(jogada())) } })
-    const contar = async () => Promise.all((['partidas', 'alunos', 'itens'] as const).map(async (t) => (await s.db.selectFrom(t).select('usuario_id').execute()).length))
+    const contar = async () => Promise.all((['partidas', 'alunos', 'itens'] as const).map(async (t) => (await s.db.selectFrom(t).select('usuario_id').where('usuario_id', '=', id).execute()).length))
     expect(Math.min(...await contar())).toBeGreaterThan(0)
-    expect((await s.pedir('/api/auth/delete-user', { metodo: 'POST', cookie, corpo: { password: 'errada-errada' } })).ok).toBe(false)
-    expect((await s.pedir('/api/auth/delete-user', { metodo: 'POST', cookie, corpo: { password: SENHA } })).status).toBe(200)
+    for (const senha of ['errada-errada', undefined]) expect((await apagar(cookie, senha)).status).toBe(400)
+    expect((await usuario(email))[0]!.apagadaEm).toBeNull()
+    expect((await apagar(cookie, SENHA)).status).toBe(200)
     expect(await contar()).toEqual([0, 0, 0])
+    expect(await usuario(email)).toEqual([{ id, apagadaEm: expect.any(Date), apagadaPor: id }])
+    expect(await registros(id)).toEqual([{ acao: 'conta apagada', feito_por: id }])
+    // Não dá mais para entrar, nem pedindo senha nova.
     expect((await eu(cookie)).conta).toBeNull()
+    expect((await entrar(email, SENHA, '10.5.0.9')).status).toBe(401)
+    const cartas = s.cartas.length
+    await s.pedir('/api/auth/request-password-reset', { metodo: 'POST', corpo: { email }, ip: '10.5.0.2' })
+    expect(s.cartas).toHaveLength(cartas)
+    // O caminho da biblioteca, que apagaria a linha, está fechado.
+    expect((await s.pedir('/api/auth/delete-user', { metodo: 'POST', cookie, corpo: { password: SENHA } })).ok).toBe(false)
+  })
+
+  it('quem volta com o mesmo e-mail reativa a conta, do zero e com a senha nova', async () => {
+    const { cookie, email, id } = await criarConta(s)
+    await s.pedir('/api/partida', { metodo: 'PUT', cookie, corpo: { conta: id, ...envio(0, salvo(jogada())) } })
+    await apagar(cookie, SENHA)
+    expect((await cadastrar(email, 'curta')).status).toBe(400)
+    expect((await usuario(email))[0]!.apagadaEm).not.toBeNull()
+    const r = await cadastrar(email.toUpperCase())
+    expect(r.status).toBe(200)
+    expect((await eu(cookieDe(r))).conta).toMatchObject({ id, nome: 'Dandara', confirmado: false, senha: true })
+    expect(await usuario(email)).toEqual([{ id, apagadaEm: null, apagadaPor: null }])
+    expect(await (await s.pedir('/api/partida/abrir', { metodo: 'POST', cookie: cookieDe(r), corpo: { conta: id } })).json()).toMatchObject({ recomeco: 1, estado: null })
+    expect((await registros(id)).map((x) => x.acao)).toEqual(['conta apagada', 'conta reativada'])
+    expect((await entrar(email, SENHA, '10.5.0.3')).status).toBe(401)
+    expect((await entrar(email, 'senha-nova-boa', '10.5.0.3')).status).toBe(200)
+    expect((await cadastrar(email)).status).toBe(422)
+  })
+
+  it('um e-mail é uma conta só, com Google ou com senha', async () => {
+    const g = await entrarComGoogle(s, 'moema@exemplo.com')
+    if (!('cookie' in g)) throw new Error(g.erro)
+    expect((await eu(g.cookie)).conta).toMatchObject({ nome: 'Moema', confirmado: true, senha: false })
+    for (const e of ['moema@exemplo.com', 'MOEMA@exemplo.com']) expect((await cadastrar(e)).status).toBe(422)
+    expect(await usuario('moema@exemplo.com')).toHaveLength(1)
+    // Conta com senha e e-mail não confirmado: o Google não entra nela, porque quem criou pode não ser o dono.
+    const { email } = await criarConta(s)
+    expect(await entrarComGoogle(s, email)).toEqual({ erro: 'account_not_linked' })
+    await sql`update usuarios set "emailVerified" = true where email = ${email}`.execute(s.db)
+    const ligada = await entrarComGoogle(s, email)
+    expect((await eu((ligada as { cookie: string }).cookie)).conta).toMatchObject({ email, senha: true })
+    expect(await usuario(email)).toHaveLength(1)
+    expect(await entrarComGoogle(s, 'sem-prova@exemplo.com', { confirmado: false })).toBeDefined()
+  })
+
+  it('conta do Google: apaga sem senha só quem entrou há pouco, e volta pelo Google ou por senha', async () => {
+    const email = 'bira@exemplo.com'
+    const um = await entrarComGoogle(s, email) as { cookie: string }
+    const { id } = (await usuario(email))[0]!
+    await sql`update sessoes set "createdAt" = now() - interval '3 days' where "userId" = ${id}`.execute(s.db)
+    expect((await apagar(um.cookie)).status).toBe(403)
+    await sql`update sessoes set "createdAt" = now() where "userId" = ${id}`.execute(s.db)
+    expect((await apagar(um.cookie)).status).toBe(200)
+    const dois = await entrarComGoogle(s, email) as { cookie: string }
+    expect((await eu(dois.cookie)).conta).toMatchObject({ id, confirmado: true, senha: false })
+    expect((await usuario(email))[0]!.apagadaEm).toBeNull()
+    await apagar(dois.cookie)
+    expect((await cadastrar(email)).status).toBe(200)
+    expect((await registros(id)).map((x) => x.acao)).toEqual(['conta apagada', 'conta reativada', 'conta apagada', 'conta reativada'])
   })
 
   it('quem joga sempre não sai da conta', async () => {

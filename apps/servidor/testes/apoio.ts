@@ -56,4 +56,21 @@ export function jogada(lutas = 12, semente = 5): EstadoJogo {
 }
 export const salvo = (jogo: EstadoJogo): Salvo => ({ jogo, andarEscolhido: null, guia: true })
 let numero = 0
-export const envio = (revisao: number, estado: Salvo | null, extra: object = {}) => ({ revisao, envio: `envio-${String(++numero).padStart(6, '0')}`, versao: 7, ha: 0, estado, ...extra })
+export const envio = (revisao: number, estado: Salvo, extra: object = {}) => ({ revisao, envio: `envio-${String(++numero).padStart(6, '0')}`, versao: 7, ha: 0, recomeco: 0, estado, ...extra })
+
+/** Entra pelo Google de ponta a ponta, com as respostas dele imitadas. Devolve o cookie, ou o erro com que voltou. */
+export async function entrarComGoogle(s: Servidor, email: string, { nome = 'Moema Souza', confirmado = true, sub = email } = {}): Promise<{ cookie: string } | { erro: string }> {
+  const ip = `10.8.0.${++vez}`
+  const ida = await s.pedir('/api/auth/sign-in/social', { metodo: 'POST', corpo: { provider: 'google', callbackURL: '/', errorCallbackURL: '/' }, ip })
+  const estado = new URL(((await ida.json()) as { url: string }).url).searchParams.get('state')!
+  const parte = (x: object) => Buffer.from(JSON.stringify(x)).toString('base64url')
+  const agora = Math.floor(Date.now() / 1000)
+  const id_token = `${parte({ alg: 'RS256', typ: 'JWT', kid: 'x' })}.${parte({ iss: 'https://accounts.google.com', aud: 'id-de-teste', sub, email, email_verified: confirmado, name: nome, iat: agora, exp: agora + 3600 })}.x`
+  const real = globalThis.fetch
+  globalThis.fetch = async (a, b) => (String(a instanceof Request ? a.url : a).startsWith('https://oauth2.googleapis.com/token') ? Response.json({ access_token: 'x', id_token, token_type: 'Bearer', expires_in: 3600 }) : real(a, b))
+  try {
+    const volta = await s.pedir(`/api/auth/callback/google?code=x&state=${encodeURIComponent(estado)}`, { cookie: cookieDe(ida), ip })
+    const erro = new URL(volta.headers.get('location') ?? '/', ENDERECO).searchParams.get('error')
+    return erro ? { erro } : { cookie: cookieDe(volta) }
+  } finally { globalThis.fetch = real }
+}

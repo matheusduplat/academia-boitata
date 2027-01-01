@@ -23,6 +23,7 @@ export async function criarServidor(config: Config, enviar: Enviar | null): Prom
   app.use('/api', (_: Request, r: Response, seguir: NextFunction) => { r.setHeader('Cache-Control', 'no-store'); seguir() })
   // O login recebe o corpo como veio; só a partida pode ser grande.
   app.use('/api/auth', express.raw({ type: () => true, limit: '64kb' }))
+  app.use('/api/conta', express.json({ limit: '10kb' }))
   app.use('/api/partida', express.json({ limit: '15mb' }))
   if (config.telas) app.useStaticAssets(config.telas, {
     index: false, redirect: false, dotfiles: 'ignore',

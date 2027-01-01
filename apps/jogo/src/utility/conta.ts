@@ -22,14 +22,13 @@ interface Marca {
   desde: number | null
   /** A partida daqui entra no lugar de outra; o servidor guarda uma cópia da que sai. */
   troca: boolean
-  /** A pessoa apagou a partida. */
-  apagar: boolean
+  /** Quantas vezes a pessoa recomeçou, até onde este navegador sabe. */
+  recomeco: number
 }
-const VAZIA: Marca = { revisao: 0, envio: '', pendentes: [], desde: null, troca: false, apagar: false }
+const VAZIA: Marca = { revisao: 0, envio: '', pendentes: [], desde: null, troca: false, recomeco: 0 }
 let marca = VAZIA
 /** A página vai recarregar: no instante que ainda vive, não pode enviar nem anotar mais nada. */
 let congelada = false
-export const congelarMarca = () => { congelada = true }
 export const marcaCongelada = () => congelada
 export const marcaAtual = () => marca
 
@@ -38,8 +37,7 @@ export function marcar(mudanca: Partial<Marca>) {
   marca = { ...marca, ...mudanca }
   try { localStorage.setItem(`${chaveDa(conta.id)}:marca`, JSON.stringify(marca)) } catch { /* Sem espaço, o aviso de quem grava o progresso já aparece. */ }
 }
-export const marcarTroca = () => marcar({ troca: true, apagar: false, desde: marca.desde ?? Date.now() })
-export const marcarApagada = () => marcar({ apagar: true, desde: marca.desde ?? Date.now() })
+export const marcarTroca = () => marcar({ troca: true, desde: marca.desde ?? Date.now() })
 
 function usar(c: Conta) {
   conta = c
@@ -81,35 +79,36 @@ const ERROS: Record<string, string> = {
   INVALID_PASSWORD: 'Senha errada.',
   PASSWORD_TOO_SHORT: 'Use uma senha com pelo menos 8 letras ou números.',
   PASSWORD_TOO_LONG: 'Use uma senha com até 128 letras ou números.',
-  USER_ALREADY_EXISTS: 'Já existe uma conta com este e-mail. Entre com ela ou use outro.',
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'Já existe uma conta com este e-mail. Entre com ela ou use outro.',
+  USER_ALREADY_EXISTS: 'Já existe uma conta com este e-mail. Volte e entre com a senha ou com o Google.',
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'Já existe uma conta com este e-mail. Volte e entre com a senha ou com o Google.',
   INVALID_TOKEN: 'Este endereço já foi usado ou venceu. Peça outro em "Esqueci a senha".',
   SESSION_EXPIRED: 'Por segurança, saia, entre de novo e tente outra vez.',
   SESSION_NOT_FRESH: 'Por segurança, saia, entre de novo e tente outra vez.',
 }
 export const SEM_CONEXAO = 'Não deu para falar com o servidor. Confira a internet e tente de novo.'
 
-/** Null quando deu certo; senão, o que mostrar. */
 async function tentar(caminho: string, corpo: object): Promise<{ erro: string } | { erro: null; dados: Record<string, unknown> }> {
   try {
-    const r = await pedir(`/auth${caminho}`, corpo)
+    const r = await pedir(caminho, corpo)
     const dados = (await r.json().catch(() => null) ?? {}) as Record<string, unknown>
     if (r.ok) return { erro: null, dados }
     if (r.status === 429) return { erro: 'Foram muitas tentativas. Espere um pouco e tente de novo.' }
     return { erro: ERROS[String(dados.code)] ?? 'Não deu certo agora. Tente de novo daqui a pouco.' }
   } catch { return { erro: SEM_CONEXAO } }
 }
-const erroDe = async (caminho: string, corpo: object) => (await tentar(caminho, corpo)).erro
+/** Null quando deu certo; senão, o que mostrar. */
+const erroDe = async (caminho: string, corpo: object) => (await tentar(`/auth${caminho}`, corpo)).erro
 
 export const entrarNaConta = (email: string, password: string) => erroDe('/sign-in/email', { email, password })
 export const criarConta = (name: string, email: string, password: string) => erroDe('/sign-up/email', { name, email, password })
 export const esqueciSenha = (email: string) => erroDe('/request-password-reset', { email })
 export const trocarSenha = (token: string, newPassword: string) => erroDe('/reset-password', { token, newPassword })
 export const reenviarConfirmacao = () => erroDe('/send-verification-email', { email: conta!.email, callbackURL: '/' })
-export const apagarConta = (password?: string) => erroDe('/delete-user', password ? { password } : {})
+export const apagarConta = async (senha?: string) => (await tentar('/conta/apagar', { senha })).erro
+export const comecarDoZero = async () => (await tentar('/partida/zerar', { conta: conta!.id })).erro
 export const encerrarSessao = () => erroDe('/sign-out', {})
 export async function entrarComGoogle(): Promise<string | null> {
-  const r = await tentar('/sign-in/social', { provider: 'google', callbackURL: '/', errorCallbackURL: '/' })
+  const r = await tentar('/auth/sign-in/social', { provider: 'google', callbackURL: '/', errorCallbackURL: '/' })
   if (r.erro !== null) return r.erro
   location.href = String(r.dados.url)
   return null

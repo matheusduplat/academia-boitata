@@ -2,6 +2,7 @@ import { betterAuth } from 'better-auth'
 import { getMigrations } from 'better-auth/db/migration'
 import { sql } from 'kysely'
 import type { Banco } from '../comum/banco.ts'
+import { contaApagada, reativarConta } from './registros.ts'
 import type { Config } from '../comum/config.ts'
 import type { Enviar } from '../comum/email.ts'
 
@@ -9,6 +10,8 @@ export const NOME_MAXIMO = 16
 /** O servidor escreve aqui o IP de quem acessa, e ignora o que vier de fora com este nome. */
 export const CABECALHO_IP = 'x-ip-conferido'
 const DIA = 86_400
+/** O primeiro nome, que cabe no jogo. */
+export const apelido = (nome: unknown) => String(nome ?? '').replace(/\s+/g, ' ').trim().split(' ')[0]!.slice(0, NOME_MAXIMO) || 'Aprendiz'
 
 /** Quem espera a resposta não precisa esperar a carta sair, e a demora não conta se o e-mail existe. */
 const semEsperar = (p: Promise<void>) => { p.catch((e: unknown) => console.error('Não deu para enviar o e-mail:', e instanceof Error ? e.message : e)) }
@@ -22,7 +25,8 @@ const opcoes = (config: Config, db: Banco, enviar: Enviar | null) => ({
   telemetry: { enabled: false },
   user: {
     modelName: 'usuarios',
-    deleteUser: { enabled: true },
+    // A conta apagada continua na tabela, marcada: um e-mail é sempre uma conta só.
+    additionalFields: { apagadaEm: { type: 'date' as const, required: false, input: false, returned: false }, apagadaPor: { type: 'string' as const, required: false, input: false, returned: false } },
   },
   // Fica dentro da conta até passar 30 dias sem jogar; cada dia de jogo renova.
   session: { modelName: 'sessoes', expiresIn: 30 * DIA, updateAge: DIA },
@@ -31,10 +35,14 @@ const opcoes = (config: Config, db: Banco, enviar: Enviar | null) => ({
   emailAndPassword: {
     enabled: true, minPasswordLength: 8, maxPasswordLength: 128, revokeSessionsOnPasswordReset: true,
     ...(enviar && {
-      sendResetPassword: async ({ user, token }: { user: { email: string; name: string }; token: string }) => semEsperar(enviar({
+      sendResetPassword: async ({ user, token }: { user: { email: string; name: string }; token: string }) => {
+        // Conta apagada só volta por um cadastro novo.
+        if (await contaApagada(db, user.email)) return
+        semEsperar(enviar({
         para: user.email, assunto: 'Trocar a senha da Academia Boitatá',
         texto: `Olá, ${user.name}!\n\nPara escolher uma senha nova, abra:\n${config.endereco}/?senha=${encodeURIComponent(token)}\n\nO endereço vale por 1 hora. Se não foi você que pediu, ignore este e-mail: sua senha continua a mesma.`,
-      })),
+        }))
+      },
     }),
   },
   ...(enviar && {
@@ -54,10 +62,16 @@ const opcoes = (config: Config, db: Banco, enviar: Enviar | null) => ({
   },
   advanced: { cookiePrefix: 'boitata', ipAddress: { ipAddressHeaders: [CABECALHO_IP] } },
   databaseHooks: {
+    session: {
+      create: {
+        // Uma conta apagada não tem senha: se alguém entrou nela, foi pelo Google, que já confirmou o e-mail.
+        before: async (s: { userId: string; ipAddress?: string | null }) => { await reativarConta(db, s.userId, s.ipAddress ?? '') },
+      },
+    },
     user: {
       create: {
         // O Google manda o nome inteiro; no jogo cabe um apelido.
-        before: async (u: Record<string, unknown>) => ({ data: { ...u, name: String(u.name ?? '').replace(/\s+/g, ' ').trim().split(' ')[0]!.slice(0, NOME_MAXIMO) || 'Aprendiz' } }),
+        before: async (u: Record<string, unknown>) => ({ data: { ...u, name: apelido(u.name) } }),
       },
     },
   },

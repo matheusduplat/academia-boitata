@@ -4,7 +4,7 @@ import { chaveDaConta, contaDaAba, marcaAtual, marcar, pedir } from './conta'
 import { chaveDoJogo, jogadores, SEM_NOME } from './jogador'
 import { abrir, guardarAoLado, type Salvo } from './salvamento'
 
-interface DaConta { revisao: number; envio: string; versao: number; ha: number; salvaHa: number; estado: Salvo | null }
+interface DaConta { recomeco: number; revisao: number; envio: string; versao: number; ha: number; salvaHa: number; estado: Salvo | null }
 export interface Preparo { tipo: 'pronto' | 'sem-conexao' | 'sessao' | 'sem-espaco' }
 
 /** Progressos só com nome que já foram para alguma conta. */
@@ -43,26 +43,28 @@ export async function preparar(): Promise<Preparo> {
   const m = marcaAtual()
   const daqui = r.envio === m.envio || m.pendentes.includes(r.envio)
   const falta = m.desde !== null
-  const base = { revisao: r.revisao, envio: r.envio, pendentes: [] }
+  const base = { recomeco: r.recomeco, revisao: r.revisao, envio: r.envio, pendentes: [] }
   /** Continua o que está aqui; o que falta é enviado com o jogo aberto. */
   const manter = (troca: boolean) => marcar({ ...base, ...(troca && { troca: true, desde: m.desde ?? Date.now() }) })
   const baixar = () => {
     if (!r.estado) localStorage.removeItem(chave)
     // O tempo fora é contado pelo relógio do servidor.
     else localStorage.setItem(chave, JSON.stringify({ version: r.versao, state: { ...r.estado, jogo: { ...r.estado.jogo, ultimaVez: Date.now() - r.ha } } }))
-    marcar({ ...base, desde: null, troca: false, apagar: false })
+    marcar({ ...base, desde: null, troca: false })
   }
 
   try {
     if (texto !== null && !local) guardarAoLado(chave, texto)
     // A revisão sempre sobe ao abrir. Se não subiu, o banco voltou no tempo.
     const voltou = m.revisao > 0 && r.revisao <= m.revisao
-    if (!voltou && falta && daqui && (local || m.apagar)) manter(false)
+    // Recomeçou, aqui ou em outro aparelho: o que ficou neste navegador é de antes e não volta.
+    if (r.recomeco > m.recomeco) baixar()
+    else if (!voltou && falta && daqui && local) manter(false)
     // Jogado aqui sem chegar à conta, e a conta mudou: só vale se foi mais longe, para ninguém voltar de andar. O servidor guarda uma cópia do outro.
     else if (local && (voltou || falta) && maisLonge(local.state, r)) manter(true)
     else {
       // Conta que nunca teve partida: continua o que a pessoa já jogava aqui só com o nome.
-      const antigo = r.revisao === 0 && !voltou ? semConta() : undefined
+      const antigo = r.revisao === 0 && r.recomeco === 0 && !voltou ? semConta() : undefined
       baixar()
       if (antigo) {
         // Com a versão que já tinha: é o jogo que sabe completar o que falta nas antigas.

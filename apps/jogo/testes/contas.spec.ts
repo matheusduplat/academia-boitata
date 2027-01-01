@@ -210,21 +210,38 @@ test.describe('sem internet', () => {
     await janela.getByRole('button', { name: 'Apagar conta' }).click()
     await entrar(page, email)
     await expect(page.getByRole('alert')).toHaveText('E-mail ou senha errados.')
+    // Com um cadastro novo, a conta volta do zero.
+    await criar(page, email, 'Moema')
+    await expect(page.getByRole('button', { name: /^Começar com/ })).toBeVisible()
   })
 })
 
-test('apagar o progresso vale na conta, e dá para recomeçar', async ({ page }) => {
-  await criar(page, novoEmail())
+test('começar do zero explica o que some, e outro aparelho não traz o antigo de volta', async ({ page, browser }) => {
+  const email = novoEmail()
+  await jaJogou(page, partida({ maiorAndar: 9, parada: 9 }))
   const um = salvou(page)
-  await comecar(page)
+  await criar(page, email)
   await um
-  await ajustes(page)
-  await page.getByRole('button', { name: 'Apagar progresso' }).click()
-  await page.getByRole('button', { name: 'Apagar e recomeçar' }).click()
-  await expect.poll(() => naConta(page), { timeout: 40_000 }).toBeUndefined()
+  const [segundo, contexto] = await outro(browser)
+  await segundo.goto('/')
+  await entrar(segundo, email)
+  await expect(segundo.getByRole('navigation', { name: 'Seções' })).toBeVisible()
+  await ajustes(segundo)
+  await segundo.getByRole('button', { name: 'Começar do zero' }).click()
+  const janela = segundo.getByRole('alertdialog')
+  await expect(janela.getByRole('listitem')).toHaveCount(4)
+  const apagar = janela.getByRole('button', { name: 'Apagar e começar do zero' })
+  await expect(apagar).toBeDisabled()
+  await janela.getByLabel('Entendi que não dá para recuperar').check()
+  await apagar.click()
+  await expect(segundo.getByRole('button', { name: /^Começar com/ })).toBeVisible()
+  await contexto.close()
+  // O primeiro aparelho tem o andar 9 guardado, e mesmo assim volta para a escolha do professor.
   await page.reload()
+  await expect(page.getByRole('button', { name: /^Começar com/ })).toBeVisible()
   await comecar(page)
   await expect.poll(async () => (await naConta(page))?.alunos.length, { timeout: 40_000 }).toBeGreaterThan(0)
+  expect((await naConta(page))!.maiorAndar).toBeLessThan(9)
 })
 
 test('endereço de troca de senha vencido explica e deixa pedir outro', async ({ page }) => {
@@ -239,33 +256,12 @@ test('endereço de troca de senha vencido explica e deixa pedir outro', async ({
   await expect(page.getByRole('status')).toContainText('chegará um e-mail')
 })
 
-test('restaurar uma cópia com um envio no meio do caminho não perde a cópia', async ({ page }) => {
-  await criar(page, novoEmail())
-  const um = salvou(page)
-  await comecar(page)
-  await um
-  let soltar = () => {}
-  const preso = new Promise<void>((r) => { soltar = r })
-  await page.route('**/api/partida', async (r) => { const resposta = await r.fetch(); await preso; await r.fulfill({ response: resposta }).catch(() => {}) })
-  await page.waitForRequest((r) => r.url().endsWith('/api/partida') && r.method() === 'PUT', { timeout: 40_000 })
-  await ajustes(page)
-  const escolha = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Restaurar cópia' }).click()
-  const copia = JSON.stringify({ version: 7, state: { jogo: partida({ ouro: 9999 }), andarEscolhido: null, guia: true } })
-  await (await escolha).setFiles({ name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(copia) })
-  // A resposta do envio antigo chega entre restaurar e recarregar.
-  await page.getByRole('button', { name: 'Restaurar', exact: true }).click()
-  soltar()
-  await page.unroute('**/api/partida')
-  await expect.poll(async () => (await naConta(page).catch(() => undefined))?.ouro, { timeout: 40_000 }).toBeGreaterThanOrEqual(9999)
-})
-
 test('se o banco voltar no tempo, o progresso do navegador continua', async ({ page }) => {
   await criar(page, novoEmail())
   const um = salvou(page)
   await comecar(page)
   await um
-  await page.route('**/api/partida/abrir', async (r) => { const resposta = await r.fetch(); await r.fulfill({ response: resposta, json: { revisao: 0, envio: '', versao: 0, ha: 0, salvaHa: 0, estado: null } }) })
+  await page.route('**/api/partida/abrir', async (r) => { const resposta = await r.fetch(); await r.fulfill({ response: resposta, json: { recomeco: 0, revisao: 0, envio: '', versao: 0, ha: 0, salvaHa: 0, estado: null } }) })
   await page.route('**/api/partida', (r) => r.fulfill({ json: { tipo: 'salva', revisao: 1, envio: (r.request().postDataJSON() as { envio: string }).envio } }))
   await page.reload()
   await expect(page.getByRole('navigation', { name: 'Seções' })).toBeVisible()

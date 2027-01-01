@@ -30,8 +30,12 @@ a { color: #ffb199 } li { margin: .35rem 0 }
 <h2>O que você pode fazer</h2>
 <ul>
 <li>Baixar tudo o que guardamos sobre você, nos Ajustes do jogo.</li>
-<li>Apagar a conta, também nos Ajustes. Nome, e-mail e progresso saem do banco na hora. Cópias de segurança do servidor podem levar mais algum tempo para vencer.</li>
+<li>Começar do zero, nos Ajustes. Todo o progresso sai do banco na hora.</li>
+<li>Apagar a conta, também nos Ajustes. O progresso, a senha e a ligação com o Google saem do banco na hora, e ninguém mais entra nela. Veja abaixo o que fica.</li>
 </ul>
+<h2>O que fica depois de apagar a conta</h2>
+<p>Guardamos seu nome, seu e-mail e o registro do pedido, com data, hora e endereço de internet (IP), para comprovar o que foi feito e para você poder voltar. Não usamos esses dados para mais nada. Se você se cadastrar de novo com o mesmo e-mail, a conta volta com o progresso zerado. Também registramos quando alguém pede para começar do zero.</p>
+<p>A Lei Geral de Proteção de Dados (LGPD) dá a você o direito de pedir também a eliminação do que ficou.${contato ? '' : ' Fale com quem mantém o jogo.'}</p>
 ${contato ? `<h2>Falar com a gente</h2>\n<p>Dúvidas ou pedidos sobre seus dados: <a href="mailto:${seguro(contato)}">${seguro(contato)}</a>.</p>` : ''}
 <p><a href="/">Voltar ao jogo</a></p>
 </main></body></html>`

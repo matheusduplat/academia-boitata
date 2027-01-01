@@ -1,5 +1,6 @@
 import { porQueNaoPode, ritmoEstranho, type Aluno, type EstadoJogo, type Item, type TipoItem } from '@boitata/combate'
 import type { Transaction } from 'kysely'
+import { recomecosDe } from '../contas/registros.ts'
 import type { Banco, LinhaAluno, LinhaItem, Tabelas } from '../comum/banco.ts'
 
 /** O que o navegador guarda: a partida e duas escolhas de tela. */
@@ -12,8 +13,9 @@ export interface Envio {
   versao: number
   /** Há quantos milissegundos foi a última vez no jogo. Assim o relógio do aparelho não importa. */
   ha: number
-  /** Null apaga a partida. */
-  estado: Salvo | null
+  /** Quantos recomeços este aparelho conhece. */
+  recomeco: number
+  estado: Salvo
   /** Está trocando uma partida por outra: guarda a anterior. */
   troca?: boolean
 }
@@ -48,8 +50,7 @@ async function lerLinha(t: T, usuario: string, travar = false) {
 }
 type Linha = NonNullable<Awaited<ReturnType<typeof lerLinha>>>
 
-async function montar(t: T, p: Linha): Promise<Salvo | null> {
-  if (p.apagada) return null
+async function montar(t: T, p: Linha): Promise<Salvo> {
   const alunos = await t.selectFrom('alunos').selectAll().where('usuario_id', '=', p.usuario_id).orderBy('ordem').execute()
   const itens = await t.selectFrom('itens').selectAll().where('usuario_id', '=', p.usuario_id).orderBy('ordem').execute()
   const { andarEscolhido, guia, ...resto } = p.resto as Record<string, unknown> & { andarEscolhido: number | null; guia: boolean }
@@ -96,35 +97,30 @@ async function guardarCopia(t: Transaction<Tabelas>, p: Linha, antes: Salvo, sem
 export async function abrirPartida(db: Banco, usuario: string) {
   return db.transaction().execute(async (t) => {
     const p = await lerLinha(t, usuario, true)
-    if (!p) return { revisao: 0, envio: '', versao: 0, ha: 0, salvaHa: 0, estado: null }
+    const recomeco = await recomecosDe(t, usuario)
+    if (!p) return { recomeco, revisao: 0, envio: '', versao: 0, ha: 0, salvaHa: 0, estado: null }
     await t.updateTable('partidas').set({ revisao: p.revisao + 1 }).where('usuario_id', '=', usuario).execute()
-    return { revisao: p.revisao + 1, envio: p.envio, versao: p.versao, ha: Math.max(0, Date.now() - p.ultima_vez.getTime()), salvaHa: Math.max(0, Date.now() - p.salva_em.getTime()), estado: await montar(t, p) }
+    return { recomeco, revisao: p.revisao + 1, envio: p.envio, versao: p.versao, ha: Math.max(0, Date.now() - p.ultima_vez.getTime()), salvaHa: Math.max(0, Date.now() - p.salva_em.getTime()), estado: await montar(t, p) }
   })
 }
 
 /** Grava tudo ou nada. */
-export async function salvarPartida(db: Banco, usuario: string, { revisao, envio, versao, ha, estado, troca }: Envio): Promise<Resposta> {
-  const motivo = estado && porQueNaoPode(estado.jogo)
+export async function salvarPartida(db: Banco, usuario: string, { recomeco, revisao, envio, versao, ha, estado, troca }: Envio): Promise<Resposta> {
+  const motivo = porQueNaoPode(estado.jogo)
   if (motivo) return { tipo: 'recusada', motivo }
   return db.transaction().execute(async (t): Promise<Resposta> => {
     const p = await lerLinha(t, usuario, true)
-    if ((p?.revisao ?? 0) !== revisao) return { tipo: 'conflito', revisao: p?.revisao ?? 0, envio: p?.envio ?? '' }
+    if ((p?.revisao ?? 0) !== revisao || recomeco !== await recomecosDe(t, usuario)) return { tipo: 'conflito', revisao: p?.revisao ?? 0, envio: p?.envio ?? '' }
     const agora = new Date()
     const antes = p ? await montar(t, p) : null
-    if (p && antes) await guardarCopia(t, p, antes, !estado || !!troca)
+    if (p && antes) await guardarCopia(t, p, antes, !!troca)
     const nova = { revisao: revisao + 1, envio, versao, salva_em: agora }
-    if (!estado) {
-      if (!p) return { tipo: 'salva', revisao: 0, envio: '' }
-      await t.updateTable('partidas').set({ ...nova, apagada: true, ouro: 0, maior_andar: 0, runas: '{}', grupo: '[]', resto: '{}' }).where('usuario_id', '=', usuario).execute()
-      for (const tabela of ['alunos', 'itens'] as const) await t.deleteFrom(tabela).where('usuario_id', '=', usuario).execute()
-      return { tipo: 'salva', revisao: nova.revisao, envio }
-    }
     const { alunos: _a, itens: _i, ouro, maiorAndar, runas, grupo, ultimaVez: _u, ...resto } = estado.jogo
     const estranho = p && antes && !troca ? ritmoEstranho(antes.jogo, estado.jogo, (agora.getTime() - p.salva_em.getTime()) / 1000) : null
     // O tempo fora não pode ter começado antes da última vez que já se conhecia.
     const desde = Math.max(agora.getTime() - Math.max(0, ha), p && antes && !troca ? p.ultima_vez.getTime() : 0)
     const linha = {
-      ...nova, apagada: false, ouro, maior_andar: maiorAndar, runas: texto(runas), grupo: texto(grupo),
+      ...nova, ouro, maior_andar: maiorAndar, runas: texto(runas), grupo: texto(grupo),
       resto: texto({ ...resto, andarEscolhido: estado.andarEscolhido, guia: estado.guia }), ultima_vez: new Date(desde),
       suspeitas: (p?.suspeitas ?? 0) + (estranho ? 1 : 0), motivo: estranho ?? p?.motivo ?? null,
     }
@@ -143,5 +139,6 @@ export async function salvarPartida(db: Banco, usuario: string, { revisao, envio
 export async function dadosDe(db: Banco, usuario: string) {
   const p = await lerLinha(db, usuario)
   const copias = await db.selectFrom('copias').select(['revisao', 'guardada_em', 'partida']).where('usuario_id', '=', usuario).orderBy('id', 'desc').execute()
-  return { partida: p && { salvaEm: p.salva_em, ...(await montar(db, p)) }, copias }
+  const registros = await db.selectFrom('registros').select(['acao', 'feito_por', 'ip', 'detalhes', 'feito_em']).where('usuario_id', '=', usuario).orderBy('id').execute()
+  return { partida: p && { salvaEm: p.salva_em, ...(await montar(db, p)) }, copias, registros }
 }

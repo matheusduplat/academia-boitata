@@ -5,7 +5,7 @@ import pg from 'pg'
 /** Lido já aberto; gravado sempre como texto, porque o driver trata listas como outra coisa. */
 type Json = unknown
 interface Partidas {
-  usuario_id: string; revisao: number; envio: string; versao: number; apagada: boolean
+  usuario_id: string; revisao: number; envio: string; versao: number
   ouro: number; maior_andar: number; runas: Json; grupo: Json; resto: Json
   ultima_vez: Date; criada_em: Generated<Date>; salva_em: Date
   suspeitas: number; motivo: string | null
@@ -13,7 +13,8 @@ interface Partidas {
 export interface LinhaAluno { usuario_id: string; id: string; ordem: number; nome: string; materia: string; traco: string; nivel: number; xp: number; mestre: boolean; heroi: string | null; runas: Json; talento: Json }
 export interface LinhaItem { usuario_id: string; id: string; ordem: number; aluno_id: string | null; nome: string; tipo: string; raridade: string; nivel: number; bonus: Json; melhoria: number | null; original: Json; travado: boolean | null }
 interface Copias { id: Generated<string>; usuario_id: string; revisao: number; partida: Json; guardada_em: Generated<Date> }
-export interface Tabelas { partidas: Partidas; alunos: LinhaAluno; itens: LinhaItem; copias: Copias; migracoes: { numero: number } }
+interface Registros { id: Generated<string>; usuario_id: string; acao: string; feito_por: string; ip: string; detalhes: Json; feito_em: Generated<Date> }
+export interface Tabelas { registros: Registros; partidas: Partidas; alunos: LinhaAluno; itens: LinhaItem; copias: Copias; migracoes: { numero: number } }
 export type Banco = Kysely<Tabelas>
 
 /** Com endereço, o PostgreSQL de verdade; sem, um que roda aqui dentro, na pasta dada ou só na memória. */
@@ -29,7 +30,7 @@ export async function abrirBanco(endereco?: string, pasta?: string): Promise<Ban
 const MUDANCAS: string[][] = [[
   `create table partidas (
     usuario_id text primary key references usuarios(id) on delete cascade,
-    revisao integer not null, envio text not null, versao integer not null, apagada boolean not null default false,
+    revisao integer not null, envio text not null, versao integer not null,
     ouro double precision not null, maior_andar integer not null, runas jsonb not null, grupo jsonb not null, resto jsonb not null,
     ultima_vez timestamptz not null, criada_em timestamptz not null default now(), salva_em timestamptz not null default now(),
     suspeitas integer not null default 0, motivo text)`,
@@ -47,6 +48,11 @@ const MUDANCAS: string[][] = [[
     id bigserial primary key, usuario_id text not null references usuarios(id) on delete cascade,
     revisao integer not null, partida jsonb not null, guardada_em timestamptz not null default now())`,
   'create index copias_do_usuario on copias (usuario_id, id desc)',
+  // Sem apagar junto: com um registro, o usuário não sai do banco.
+  `create table registros (
+    id bigserial primary key, usuario_id text not null references usuarios(id), acao text not null,
+    feito_por text not null, ip text not null, detalhes jsonb not null, feito_em timestamptz not null default now())`,
+  'create index registros_do_usuario on registros (usuario_id, id)',
 ]]
 
 export async function atualizarBanco(db: Banco) {

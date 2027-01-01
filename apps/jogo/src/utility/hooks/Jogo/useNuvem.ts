@@ -53,9 +53,9 @@ export function enviar(aoSair = false): Promise<void> {
 async function mandar(aoSair: boolean) {
   const m = marcaAtual()
   const { jogo, andarEscolhido, guia, escolhendo } = useJogo.getState()
-  if (parar() || m.desde === null || (escolhendo && !m.apagar)) return
+  if (parar() || m.desde === null || escolhendo) return
   const envio = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
-  const corpo = JSON.stringify({ conta: contaDaAba()!.id, revisao: m.revisao, envio, versao: VERSAO, ha: Date.now() - jogo.ultimaVez, estado: escolhendo ? null : { jogo, andarEscolhido, guia }, troca: m.troca })
+  const corpo = JSON.stringify({ conta: contaDaAba()!.id, recomeco: m.recomeco, revisao: m.revisao, envio, versao: VERSAO, ha: Date.now() - jogo.ultimaVez, estado: { jogo, andarEscolhido, guia }, troca: m.troca })
   // Anotado antes: se a resposta se perder, dá para reconhecer o próprio envio depois.
   marcar({ pendentes: [...m.pendentes, envio].slice(-20) })
   ultimoEnvio = Date.now()
@@ -71,8 +71,8 @@ async function mandar(aoSair: boolean) {
   if (status === 200) {
     falhas = 0
     const agora = useJogo.getState()
-    const igual = agora.escolhendo === escolhendo && (escolhendo || (agora.jogo === jogo && agora.andarEscolhido === andarEscolhido && agora.guia === guia))
-    marcar({ revisao: r.revisao!, envio: r.envio!, pendentes: [], desde: igual ? null : ultimoEnvio, troca: marcaAtual().troca && !igual && agora.escolhendo !== escolhendo, apagar: marcaAtual().apagar && !igual })
+    const igual = agora.jogo === jogo && agora.andarEscolhido === andarEscolhido && agora.guia === guia
+    marcar({ revisao: r.revisao!, envio: r.envio!, pendentes: [], desde: igual ? null : ultimoEnvio, troca: false })
     useNuvem.setState({ situacao: 'salvo' })
   } else if (status === 409) {
     // Um envio daqui tinha chegado, e a resposta é que se perdeu.
@@ -86,7 +86,7 @@ async function mandar(aoSair: boolean) {
   } else {
     falhas++
     if (status === 401) problema('sessao', 'Você saiu da conta', 'O progresso continua guardado neste navegador. Recarregue a página e entre de novo para enviar para a conta.')
-    else if (status === 422 || status === 413) problema('recusada', 'A conta não aceitou este progresso', 'Ele continua guardado neste navegador. Guarde uma cópia em arquivo, nos Ajustes.')
+    else if (status === 422 || status === 413) problema('recusada', 'A conta não aceitou este progresso', 'O jogo continua tentando. Se este aviso voltar, recarregue a página.')
     else useNuvem.setState({ situacao: 'sem-conexao' })
   }
 }
@@ -118,8 +118,8 @@ export function useEnvioParaConta() {
     if (!contaDaAba()) return
     const tirar = useJogo.subscribe((s, antes) => {
       if (parar()) return
-      const mudou = s.escolhendo ? !antes.escolhendo : s.jogo !== antes.jogo || s.andarEscolhido !== antes.andarEscolhido || s.guia !== antes.guia
-      if (!mudou || (s.escolhendo && !marcaAtual().apagar)) return
+      const mudou = s.jogo !== antes.jogo || s.andarEscolhido !== antes.andarEscolhido || s.guia !== antes.guia
+      if (!mudou || s.escolhendo) return
       if (marcaAtual().desde === null) marcar({ desde: Date.now() })
       // Andar novo, Mestre novo ou partida nova não esperam a vez.
       if (s.jogo.maiorAndar > antes.jogo.maiorAndar || s.escolhendo !== antes.escolhendo || mestres(s.jogo) > mestres(antes.jogo)) jaJa()

@@ -67,9 +67,9 @@ for (const [sistema, menos] of [['reduce', true], ['no-preference', false]] as c
       await anda(!menos)
       await caixa(page).setChecked(!menos)
       await anda(menos)
-      // Um arquivo que não é cópia do jogo faz surgir um aviso de verdade.
-      await page.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
-      await expect(page.getByText('Este arquivo não é uma cópia do jogo')).toBeVisible()
+      // O navegador sem espaço faz surgir um aviso de verdade.
+      await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('Sem espaço', 'QuotaExceededError') } })
+      await expect(page.getByText('O navegador não está salvando seu progresso')).toBeVisible({ timeout: 20_000 })
       const aviso = (await estilo(page, '[data-aviso]')).transitionProperty
       if (menos) expect(aviso).toBe('all')
       else expect(aviso).toMatch(/^opacity, color/)

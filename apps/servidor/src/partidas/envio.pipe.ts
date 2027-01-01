@@ -9,10 +9,9 @@ export interface EnvioDaConta extends Envio { conta: unknown }
 export class EnvioPipe implements PipeTransform<unknown, EnvioDaConta> {
   transform(x: unknown): EnvioDaConta {
     if (typeof x !== 'object' || x === null) throw new BadRequestException()
-    const { conta, revisao, envio, versao, ha, estado, troca } = x as Record<string, unknown>
-    if (!inteiro(revisao) || !inteiro(versao) || typeof ha !== 'number' || !Number.isFinite(ha) || typeof envio !== 'string' || !/^[\w-]{8,64}$/.test(envio) || typeof estado !== 'object') throw new BadRequestException()
-    if (estado === null) return { conta, revisao, envio, versao, ha, estado }
+    const { conta, recomeco, revisao, envio, versao, ha, estado, troca } = x as Record<string, unknown>
+    if (!inteiro(recomeco) || !inteiro(revisao) || !inteiro(versao) || typeof ha !== 'number' || !Number.isFinite(ha) || typeof envio !== 'string' || !/^[\w-]{8,64}$/.test(envio) || typeof estado !== 'object' || estado === null) throw new BadRequestException()
     const { jogo, andarEscolhido, guia } = estado as Record<string, unknown>
-    return { conta, revisao, envio, versao, ha, troca: troca === true, estado: { jogo: jogo as never, andarEscolhido: inteiro(andarEscolhido) ? andarEscolhido : null, guia: guia !== false } }
+    return { conta, recomeco, revisao, envio, versao, ha, troca: troca === true, estado: { jogo: jogo as never, andarEscolhido: inteiro(andarEscolhido) ? andarEscolhido : null, guia: guia !== false } }
   }
 }

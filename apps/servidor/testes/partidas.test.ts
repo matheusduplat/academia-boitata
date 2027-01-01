@@ -69,15 +69,18 @@ describe('partida no banco', () => {
     }
   })
 
-  it('apagar guarda uma cópia e permite recomeçar', async () => {
+  it('começar do zero tira tudo do banco, registra o pedido, e nenhum aparelho traz o antigo de volta', async () => {
     await novo()
-    const e = salvo(jogada())
-    await salvar(envio(0, e))
-    expect((await salvar(envio(1, null))).corpo).toMatchObject({ revisao: 2 })
-    expect(await ler()).toMatchObject({ revisao: 3, estado: null })
-    const copias = await s.db.selectFrom('copias').selectAll().execute()
-    expect((copias.at(-1)!.partida as Salvo).jogo.ouro).toBe(e.jogo.ouro)
-    expect((await salvar(envio(3, salvo(jogada(3, 9))))).status).toBe(200)
+    await salvar(envio(0, salvo(jogada())))
+    await salvar(envio(1, salvo(jogada(15)), { troca: true }))
+    expect((await s.pedir('/api/partida/zerar', { metodo: 'POST', cookie, corpo: { conta: 'outra' } })).status).toBe(401)
+    expect((await s.pedir('/api/partida/zerar', { metodo: 'POST', cookie, corpo: { conta } })).status).toBe(200)
+    for (const tabela of ['partidas', 'alunos', 'itens', 'copias'] as const) expect(await s.db.selectFrom(tabela).select('usuario_id').where('usuario_id', '=', conta).execute()).toEqual([])
+    expect(await s.db.selectFrom('registros').select(['acao', 'feito_por', 'ip']).where('usuario_id', '=', conta).execute()).toEqual([{ acao: 'progresso zerado', feito_por: conta, ip: '10.0.0.1' }])
+    // O outro aparelho ainda não sabe do recomeço, nem com a revisão certa.
+    for (const revisao of [0, 2]) expect((await salvar(envio(revisao, salvo(jogada())))).status).toBe(409)
+    expect(await ler()).toMatchObject({ recomeco: 1, revisao: 0, estado: null })
+    expect((await salvar(envio(0, salvo(jogada(3, 9)), { recomeco: 1 }))).status).toBe(200)
   })
 
   it('guarda no máximo dez cópias, uma por hora ou a cada troca', async () => {
@@ -114,7 +117,7 @@ describe('partida no banco', () => {
       { ...bom, alunos: bom.alunos.map((a) => ({ ...a, nivel: 500 })) }, { ...bom, alunos: 'nada' as never },
     ]
     for (const jogo of ruins) expect((await salvar(envio(1, salvo(jogo)))).status).toBe(422)
-    for (const corpo of [null, {}, { ...envio(1, salvo(bom)), revisao: -1 }, { ...envio(1, salvo(bom)), envio: 'x' }, { revisao: 1, envio: 'envio-abcdef', versao: 7, ha: 0 }]) expect((await salvar(corpo)).status).toBe(400)
+    for (const corpo of [null, {}, { ...envio(1, salvo(bom)), revisao: -1 }, { ...envio(1, salvo(bom)), envio: 'x' }, { ...envio(1, salvo(bom)), estado: null }, { ...envio(1, salvo(bom)), recomeco: undefined }, { revisao: 1, envio: 'envio-abcdef', versao: 7, ha: 0 }]) expect((await salvar(corpo)).status).toBe(400)
     expect(await ler()).toMatchObject({ revisao: 2 })
   })
 
@@ -138,6 +141,6 @@ describe('partida no banco', () => {
     expect((await s.pedir('/api/dados')).status).toBe(401)
     const dados = await (await s.pedir('/api/dados', { cookie })).json() as { partida: Salvo }
     expect(dados.partida.jogo.alunos.length).toBeGreaterThan(0)
-    expect((await s.pedir('/api/partida', { metodo: 'PUT', corpo: envio(0, null) })).status).toBe(401)
+    expect((await s.pedir('/api/partida', { metodo: 'PUT', corpo: envio(0, salvo(jogada())) })).status).toBe(401)
   })
 })
