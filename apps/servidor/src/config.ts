@@ -8,8 +8,8 @@ export interface Config {
   segredo: string
   google?: { id: string; segredo: string }
   email?: { smtp: string; de: string }
-  /** Há um intermediário confiável na frente, e é ele que diz o IP de quem acessa. */
-  atrasDeProxy: boolean
+  /** Quantos intermediários confiáveis há na frente. São eles que dizem o IP de quem acessa. */
+  intermediarios: number
   producao: boolean
   /** E-mail que aparece na página de privacidade. */
   contato?: string
@@ -18,7 +18,8 @@ export interface Config {
 }
 
 export function lerConfig(env: NodeJS.ProcessEnv): Config {
-  const producao = env.NODE_ENV === 'production'
+  // Fora deste computador, nunca com o segredo de desenvolvimento, mesmo que esqueçam o NODE_ENV.
+  const producao = env.NODE_ENV === 'production' || (!!env.ENDERECO && !['localhost', '127.0.0.1'].includes(new URL(env.ENDERECO).hostname))
   if (producao) {
     const faltam = ['ENDERECO', 'BANCO', 'SEGREDO'].filter((n) => !env[n])
     if (faltam.length) throw new Error(`Falta configurar: ${faltam.join(', ')}. Veja apps/servidor/.env.exemplo.`)
@@ -33,6 +34,6 @@ export function lerConfig(env: NodeJS.ProcessEnv): Config {
     google: env.GOOGLE_ID && env.GOOGLE_SEGREDO ? { id: env.GOOGLE_ID, segredo: env.GOOGLE_SEGREDO } : undefined,
     email: env.SMTP && env.EMAIL_DE ? { smtp: env.SMTP, de: env.EMAIL_DE } : undefined,
     contato: env.CONTATO || undefined,
-    atrasDeProxy: env.ATRAS_DE_PROXY === '1',
+    intermediarios: Math.max(0, Math.floor(Number(env.INTERMEDIARIOS) || 0)),
   }
 }

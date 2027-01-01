@@ -31,12 +31,14 @@ interface Marca {
 }
 const VAZIA: Marca = { revisao: 0, envio: '', pendentes: [], desde: null, troca: false, apagar: false, vistos: [] }
 let marca = VAZIA
-/** Saiu: a página ainda vive um instante, e não pode anotar mais nada. */
-let esquecida = false
+/** A página vai recarregar: no instante que ainda vive, não pode enviar nem anotar mais nada. */
+let congelada = false
+export const congelarMarca = () => { congelada = true }
+export const marcaCongelada = () => congelada
 export const marcaAtual = () => marca
 
 export function marcar(mudanca: Partial<Marca>) {
-  if (!conta || esquecida) return
+  if (!conta || congelada) return
   marca = { ...marca, ...mudanca }
   try { localStorage.setItem(`${chaveDa(conta.id)}:marca`, JSON.stringify(marca)) } catch { /* Sem espaço, o aviso de quem grava o progresso já aparece. */ }
 }
@@ -51,7 +53,7 @@ function usar(c: Conta) {
 
 /** Tira deste navegador o que é da conta. */
 export function esquecer(comProgresso: boolean) {
-  esquecida = true
+  congelada = true
   marca = VAZIA
   if (conta && comProgresso) for (const fim of ['', ':marca', ':copia', ':copia-2', ':copia-3']) localStorage.removeItem(chaveDa(conta.id) + fim)
   localStorage.removeItem(ULTIMA)

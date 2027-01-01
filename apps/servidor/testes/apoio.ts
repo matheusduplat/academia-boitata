@@ -14,7 +14,7 @@ interface Pedido { metodo?: string; corpo?: unknown; cookie?: string; cabecalhos
 
 /** Um servidor inteiro, com banco novo na memória. BANCO_DE_TESTE usa um PostgreSQL de verdade, que é esvaziado. */
 export async function montarServidor(extra: Partial<Config> = {}): Promise<Servidor> {
-  const config: Config = { porta: 0, endereco: ENDERECO, segredo: 'segredo-de-teste-com-mais-de-32-letras', atrasDeProxy: false, producao: false, ...extra }
+  const config: Config = { porta: 0, endereco: ENDERECO, segredo: 'segredo-de-teste-com-mais-de-32-letras', intermediarios: 0, producao: false, ...extra }
   const db = await abrirBanco(process.env.BANCO_DE_TESTE)
   if (process.env.BANCO_DE_TESTE) for (const q of ['drop schema public cascade', 'create schema public']) await sql.raw(q).execute(db)
   const cartas: Carta[] = []
@@ -38,7 +38,7 @@ let vez = 0
 export async function criarConta(s: Servidor, email = `gente${++vez}@exemplo.com`, nome = 'Iara') {
   const r = await s.pedir('/api/auth/sign-up/email', { metodo: 'POST', corpo: { name: nome, email, password: SENHA }, ip: `10.1.0.${++vez}` })
   if (!r.ok) throw new Error(await r.text())
-  return { cookie: cookieDe(r), email }
+  return { cookie: cookieDe(r), email, id: ((await r.json()) as { user: { id: string } }).user.id }
 }
 
 /** Partida jogada de verdade, com itens na mochila e em uso. */

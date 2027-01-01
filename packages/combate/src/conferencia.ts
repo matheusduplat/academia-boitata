@@ -6,7 +6,8 @@ import { maximoDoItem, MELHORIA_MAXIMA, precoDe } from './itens.ts'
 import { ANDARES, ouroDoAndar } from './ruinas.ts'
 import type { Item } from './tipos.ts'
 
-const LIMITE = { alunos: 200, itens: 20_000, texto: 64, lista: 500, ouro: 1e9, runas: 1e6 }
+/** O navegador para de caber antes destes itens todos. */
+const LIMITE = { alunos: 200, itens: 60_000, texto: 64, lista: 500, ouro: 1e9, runas: 1e6 }
 /** Folga sobre o melhor item possível: itens antigos seguem contas que já mudaram. */
 const FOLGA_DO_ITEM = 2
 

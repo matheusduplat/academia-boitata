@@ -3,7 +3,7 @@ import { partidaCompleta, partidaValida, type EstadoJogo } from '@boitata/combat
 import { create } from 'zustand'
 import type { PersistStorage, StorageValue } from 'zustand/middleware'
 import { avisar } from '@/utility/avisos'
-import { marcarTroca } from './conta'
+import { congelarMarca, marcarTroca } from './conta'
 import { recarregar } from './jogador'
 
 export interface Salvo { jogo: EstadoJogo; andarEscolhido: number | null; guia: boolean }
@@ -130,6 +130,8 @@ export function restaurar({ version, state }: StorageValue<Salvo>) {
     return
   }
   marcarTroca()
+  // A resposta de um envio antigo diria que tudo foi salvo, e a cópia se perderia ao recarregar.
+  congelarMarca()
   // Nada desta partida pode ser gravado por cima até a página recarregar.
   parado = true
   recarregar()

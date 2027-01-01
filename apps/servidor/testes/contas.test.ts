@@ -1,3 +1,4 @@
+import { sql } from 'kysely'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { lerConfig } from '../src/config.ts'
 import { cookieDe, criarConta, ENDERECO, envio, jogada, montarServidor, salvo, SENHA, type Servidor } from './apoio.ts'
@@ -83,14 +84,21 @@ describe('contas', () => {
   })
 
   it('apagar a conta pede a senha e leva junto a partida', async () => {
-    const { cookie } = await criarConta(s)
-    await s.pedir('/api/partida', { metodo: 'PUT', cookie, corpo: envio(0, salvo(jogada())) })
+    const { cookie, id } = await criarConta(s)
+    await s.pedir('/api/partida', { metodo: 'PUT', cookie, corpo: { conta: id, ...envio(0, salvo(jogada())) } })
     const contar = async () => Promise.all((['partidas', 'alunos', 'itens'] as const).map(async (t) => (await s.db.selectFrom(t).select('usuario_id').execute()).length))
     expect(Math.min(...await contar())).toBeGreaterThan(0)
     expect((await s.pedir('/api/auth/delete-user', { metodo: 'POST', cookie, corpo: { password: 'errada-errada' } })).ok).toBe(false)
     expect((await s.pedir('/api/auth/delete-user', { metodo: 'POST', cookie, corpo: { password: SENHA } })).status).toBe(200)
     expect(await contar()).toEqual([0, 0, 0])
     expect((await eu(cookie)).conta).toBeNull()
+  })
+
+  it('quem joga sempre não sai da conta', async () => {
+    const { cookie, id } = await criarConta(s)
+    expect((await s.pedir('/api/eu', { cookie })).headers.getSetCookie()).toEqual([])
+    await sql`update sessoes set "expiresAt" = now() + interval '30 days' where "userId" = ${id}`.execute(s.db)
+    expect((await s.pedir('/api/eu', { cookie })).headers.getSetCookie().join()).toMatch(/session_token=.*Max-Age=5184000/)
   })
 
   it('outro site não mexe na conta', async () => {
@@ -107,6 +115,18 @@ describe('configuração', () => {
   it('em produção, não liga sem o que é obrigatório', () => {
     for (const falta of ['ENDERECO', 'BANCO', 'SEGREDO']) expect(() => lerConfig({ ...completa, [falta]: '' })).toThrow(falta)
     expect(() => lerConfig({ ...completa, SEGREDO: 'curto' })).toThrow('32')
+    // Esquecer o NODE_ENV não libera o segredo de desenvolvimento.
+    expect(() => lerConfig({ ENDERECO: 'https://jogo.test', BANCO: 'x' })).toThrow('SEGREDO')
+    expect(lerConfig({})).toMatchObject({ producao: false })
     expect(lerConfig(completa)).toMatchObject({ endereco: 'https://jogo.test', google: undefined, email: undefined })
   })
 })
+
+it('com dois intermediários, cada pessoa tem o seu limite', async () => {
+  const dois = await montarServidor({ intermediarios: 2 })
+  const tentar = (quem: string) => dois.pedir('/api/auth/sign-in/email', { metodo: 'POST', corpo: { email: 'a@exemplo.com', password: 'errada-errada' }, cabecalhos: { 'x-forwarded-for': `9.9.9.9, ${quem}, 172.16.0.1` } })
+  for (let i = 0; i < 9; i++) await tentar('10.0.0.5')
+  expect((await tentar('10.0.0.5')).status).toBe(429)
+  expect((await tentar('10.0.0.6')).status).toBe(401)
+  await dois.db.destroy()
+}, 60_000)

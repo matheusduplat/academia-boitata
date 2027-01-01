@@ -18,8 +18,11 @@ export type Banco = Kysely<Tabelas>
 
 /** Com endereço, o PostgreSQL de verdade; sem, um que roda aqui dentro, na pasta dada ou só na memória. */
 export async function abrirBanco(endereco?: string, pasta?: string): Promise<Banco> {
-  const dialect = endereco ? new PostgresDialect({ pool: new pg.Pool({ connectionString: endereco, max: 10 }) }) : new PGliteDialect({ pglite: await PGlite.create(pasta) })
-  return new Kysely<Tabelas>({ dialect })
+  if (!endereco) return new Kysely<Tabelas>({ dialect: new PGliteDialect({ pglite: await PGlite.create(pasta) }) })
+  const pool = new pg.Pool({ connectionString: endereco, max: 10 })
+  // Sem isto, o banco reiniciar derrubaria o servidor. A próxima consulta abre outra ligação.
+  pool.on('error', (e) => console.error('Ligação com o banco perdida:', e.message))
+  return new Kysely<Tabelas>({ dialect: new PostgresDialect({ pool }) })
 }
 
 /** Cada mudança no banco entra no fim da lista e roda uma vez só. Nunca altere uma que já foi ao ar. */

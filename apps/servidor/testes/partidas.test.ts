@@ -5,13 +5,14 @@ import { criarConta, envio, jogada, montarServidor, salvo, type Servidor } from 
 
 let s: Servidor
 let cookie: string
+let conta: string
 beforeAll(async () => { s = await montarServidor() }, 60_000)
 afterAll(() => s.db.destroy())
 
 interface Lida { revisao: number; envio: string; versao: number; ha: number; estado: Salvo | null }
-const ler = async (c = cookie) => (await s.pedir('/api/partida/abrir', { metodo: 'POST', cookie: c })).json() as Promise<Lida>
-const salvar = async (corpo: unknown, c = cookie) => { const r = await s.pedir('/api/partida', { metodo: 'PUT', corpo, cookie: c }); return { status: r.status, corpo: await r.json() as Record<string, unknown> } }
-const novo = async () => { ({ cookie } = await criarConta(s)) }
+const ler = async (c = cookie, id = conta) => (await s.pedir('/api/partida/abrir', { metodo: 'POST', cookie: c, corpo: { conta: id } })).json() as Promise<Lida>
+const salvar = async (corpo: object | null, c = cookie) => { const r = await s.pedir('/api/partida', { metodo: 'PUT', corpo: corpo && { conta, ...corpo }, cookie: c }); return { status: r.status, corpo: await r.json() as Record<string, unknown> } }
+const novo = async () => { ({ cookie, id: conta } = await criarConta(s)) }
 /** O relógio é o do servidor; o resto volta igual. */
 const semHora = ({ jogo: { ultimaVez: _, ...jogo }, ...resto }: Salvo) => ({ jogo, ...resto })
 
@@ -81,7 +82,7 @@ describe('partida no banco', () => {
 
   it('guarda no máximo dez cópias, uma por hora ou a cada troca', async () => {
     await novo()
-    const { id } = (await (await s.pedir('/api/eu', { cookie })).json() as { conta: { id: string } }).conta
+    const id = conta
     for (let i = 0; i < 14; i++) await salvar(envio(i, salvo(jogada(3)), { troca: i > 1 }))
     expect(await s.db.selectFrom('copias').selectAll().where('usuario_id', '=', id).execute()).toHaveLength(10)
     for (let i = 14; i < 16; i++) await salvar(envio(i, salvo(jogada(3))))
@@ -129,7 +130,10 @@ describe('partida no banco', () => {
     await novo()
     await salvar(envio(0, salvo(jogada())))
     const outra = await criarConta(s)
-    expect(await ler(outra.cookie)).toMatchObject({ revisao: 0, estado: null })
+    expect(await ler(outra.cookie, outra.id)).toMatchObject({ revisao: 0, estado: null })
+    // Com o cookie de uma conta e o progresso de outra, nada é lido nem gravado.
+    expect((await salvar(envio(0, salvo(jogada())), outra.cookie)).status).toBe(401)
+    expect(await ler(outra.cookie)).toEqual({ erro: 'sessao' })
     expect((await s.pedir('/api/partida/abrir', { metodo: 'POST' })).status).toBe(401)
     expect((await s.pedir('/api/dados')).status).toBe(401)
     const dados = await (await s.pedir('/api/dados', { cookie })).json() as { partida: Salvo }

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { getConnInfo } from '@hono/node-server/conninfo'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { sql } from 'kysely'
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { compress } from 'hono/compress'
 import { secureHeaders } from 'hono/secure-headers'
@@ -14,7 +14,7 @@ import { abrirPartida, dadosDe, salvarPartida, type Envio } from './partidas.ts'
 
 import { privacidade } from './privacidade.ts'
 
-const TAMANHO_MAXIMO = 5 * 1024 * 1024
+const TAMANHO_MAXIMO = 15 * 1024 * 1024
 const inteiro = (x: unknown): x is number => Number.isSafeInteger(x) && Number(x) >= 0
 
 /** Null quando o pedido não tem a forma certa. */
@@ -48,9 +48,16 @@ export function criarApp(config: Config, db: Banco, contas: Contas, mandaEmail: 
 
   app.get('/api/saude', async (c) => { await sql`select 1`.execute(db); return c.json({ ok: true }) })
 
-  const sessao = (h: Headers) => contas.api.getSession({ headers: h })
+  /** A conta de quem pede. Repassa a renovação do cookie, para quem joga sempre não cair fora da conta. */
+  const sessao = async (c: Context) => {
+    const { headers, response } = await contas.api.getSession({ headers: c.req.raw.headers, returnHeaders: true })
+    for (const cookie of headers.getSetCookie()) c.header('Set-Cookie', cookie, { append: true })
+    return response
+  }
+  /** Outra aba pode ter entrado com outra conta: o navegador diz de quem é o progresso, e precisa bater. */
+  const daConta = (s: Awaited<ReturnType<typeof sessao>>, corpo: unknown) => !!s && (corpo as { conta?: unknown } | null)?.conta === s.user.id
   app.get('/api/eu', async (c) => {
-    const s = await sessao(c.req.raw.headers)
+    const s = await sessao(c)
     return c.json({
       contas: true, google: !!config.google, email: mandaEmail,
       conta: s && { id: s.user.id, nome: s.user.name, email: s.user.email, confirmado: s.user.emailVerified, senha: await temSenha(db, s.user.id) },
@@ -58,29 +65,31 @@ export function criarApp(config: Config, db: Banco, contas: Contas, mandaEmail: 
   })
 
   app.post('/api/partida/abrir', async (c) => {
-    const s = await sessao(c.req.raw.headers)
-    return s ? c.json(await abrirPartida(db, s.user.id)) : c.json({ erro: 'sessao' }, 401)
+    const s = await sessao(c)
+    return s && daConta(s, await c.req.json().catch(() => null)) ? c.json(await abrirPartida(db, s.user.id)) : c.json({ erro: 'sessao' }, 401)
   })
   app.get('/api/dados', async (c) => {
-    const s = await sessao(c.req.raw.headers)
+    const s = await sessao(c)
     if (!s) return c.json({ erro: 'sessao' }, 401)
     c.header('Content-Disposition', 'attachment; filename="academia-boitata-meus-dados.json"')
     return c.body(JSON.stringify({ conta: { nome: s.user.name, email: s.user.email, criadaEm: s.user.createdAt }, ...(await dadosDe(db, s.user.id)) }, null, 2), 200, { 'Content-Type': 'application/json' })
   })
   app.put('/api/partida', bodyLimit({ maxSize: TAMANHO_MAXIMO, onError: (c) => c.json({ erro: 'tamanho' }, 413) }), async (c) => {
-    const s = await sessao(c.req.raw.headers)
+    const s = await sessao(c)
     if (!s) return c.json({ erro: 'sessao' }, 401)
     if (!c.req.header('content-type')?.startsWith('application/json')) return c.json({ erro: 'formato' }, 415)
-    const envio = lerEnvio(await c.req.json().catch(() => null))
+    const corpo: unknown = await c.req.json().catch(() => null)
+    const envio = lerEnvio(corpo)
     if (!envio) return c.json({ erro: 'formato' }, 400)
+    if (!daConta(s, corpo)) return c.json({ erro: 'sessao' }, 401)
     const r = await salvarPartida(db, s.user.id, envio)
     return c.json(r, r.tipo === 'salva' ? 200 : r.tipo === 'conflito' ? 409 : 422)
   })
 
   app.on(['GET', 'POST'], '/api/auth/*', bodyLimit({ maxSize: 64 * 1024 }), (c) => {
     const ligacao = getConnInfo(c).remote.address ?? ''
-    // O último da lista é o que o intermediário viu; os anteriores, quem acessa pode inventar.
-    const ip = (config.atrasDeProxy && c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim()) || ligacao
+    // Cada intermediário soma ao fim da lista quem falou com ele; o que vier antes, quem acessa pode inventar.
+    const ip = (config.intermediarios && c.req.header('x-forwarded-for')?.split(',').at(-config.intermediarios)?.trim()) || ligacao
     const pedido = new Request(c.req.raw)
     pedido.headers.set(CABECALHO_IP, ip)
     return contas.handler(pedido)

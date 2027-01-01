@@ -2,7 +2,7 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import { avisar } from '../../avisos'
-import { contaDaAba, encerrarSessao, esquecer, marcaAtual, marcar, pedir } from '../../conta'
+import { contaDaAba, encerrarSessao, esquecer, marcaAtual, marcaCongelada, marcar, pedir } from '../../conta'
 import { pararDeSalvar, useOutraAba } from '../../salvamento'
 import { useJogo, VERSAO } from './useJogo'
 
@@ -25,7 +25,7 @@ function agendar() {
   relogio = setTimeout(() => { relogio = undefined; void enviar() }, Math.max(0, ultimoEnvio + espera - Date.now()))
 }
 
-const parar = () => useOutraAba.getState().aberta || useNuvem.getState().outroAparelho
+const parar = () => marcaCongelada() || useOutraAba.getState().aberta || useNuvem.getState().outroAparelho
 
 function problema(situacao: Situacao, titulo: string, description: string) {
   if (useNuvem.getState().situacao !== situacao) avisar.erro(titulo, { description, duration: 15_000, alto: true })
@@ -45,7 +45,7 @@ async function mandar(aoSair: boolean) {
   const { jogo, andarEscolhido, guia, escolhendo } = useJogo.getState()
   if (parar() || m.desde === null || (escolhendo && !m.apagar)) return
   const envio = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
-  const corpo = JSON.stringify({ revisao: m.revisao, envio, versao: VERSAO, ha: Date.now() - jogo.ultimaVez, estado: escolhendo ? null : { jogo, andarEscolhido, guia }, troca: m.troca })
+  const corpo = JSON.stringify({ conta: contaDaAba()!.id, revisao: m.revisao, envio, versao: VERSAO, ha: Date.now() - jogo.ultimaVez, estado: escolhendo ? null : { jogo, andarEscolhido, guia }, troca: m.troca })
   // Anotado antes: se a resposta se perder, dá para reconhecer o próprio envio depois.
   marcar({ pendentes: [...m.pendentes, envio].slice(-20) })
   ultimoEnvio = Date.now()
@@ -76,7 +76,7 @@ async function mandar(aoSair: boolean) {
   } else {
     falhas++
     if (status === 401) problema('sessao', 'Você saiu da conta', 'O progresso continua guardado neste navegador. Recarregue a página e entre de novo para enviar para a conta.')
-    else if (status === 422) problema('recusada', 'A conta não aceitou este progresso', 'Ele continua guardado neste navegador. Guarde uma cópia em arquivo, nos Ajustes.')
+    else if (status === 422 || status === 413) problema('recusada', 'A conta não aceitou este progresso', 'Ele continua guardado neste navegador. Guarde uma cópia em arquivo, nos Ajustes.')
     else useNuvem.setState({ situacao: 'sem-conexao' })
   }
 }

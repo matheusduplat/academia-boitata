@@ -11,14 +11,15 @@ type Passo = { tipo: 'abrindo' | 'entrar' } | Preparo
 
 /** O que vem antes do jogo quando há contas: entrar, e decidir com qual progresso continuar. */
 export default function Conta({ jogo, abrindo }: { jogo: ReactNode; abrindo: ReactNode }) {
-  // O endereço da carta de troca de senha vale mesmo para quem já está dentro.
-  const [passo, setPasso] = useState<Passo>(() => ({ tipo: new URLSearchParams(location.search).has('senha') ? 'entrar' : 'abrindo' }))
+  const [passo, setPasso] = useState<Passo>({ tipo: 'abrindo' })
   useEffect(() => {
     if (passo.tipo !== 'abrindo') return
     let vale = true
     void (async () => {
       const quem = await reconhecer()
-      const proximo: Passo = quem === 'dentro' ? await preparar() : { tipo: quem === 'fora' ? 'entrar' : 'sem-conexao' }
+      // O endereço da carta de troca de senha vale mesmo para quem já está dentro.
+      const trocando = quem !== 'sem-conexao' && new URLSearchParams(location.search).has('senha')
+      const proximo: Passo = trocando ? { tipo: 'entrar' } : quem === 'dentro' ? await preparar() : { tipo: quem === 'fora' ? 'entrar' : 'sem-conexao' }
       if (vale) setPasso(proximo.tipo === 'sessao' ? { tipo: 'entrar' } : proximo)
     })()
     return () => { vale = false }

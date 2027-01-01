@@ -162,7 +162,7 @@ test.describe('sem internet', () => {
     })
     await page.goto('/')
     await expect(page.getByRole('button', { name: /Da sua conta/ })).toBeVisible()
-    await page.getByRole('button', { name: /Jogado sem internet neste aparelho.*7.777 de ouro/ }).click()
+    await page.getByRole('button', { name: /Guardado neste aparelho.*7.777 de ouro/ }).click()
     await expect.poll(async () => (await naConta(page))?.ouro, { timeout: 40_000 }).toBeGreaterThanOrEqual(7777)
   })
 
@@ -229,4 +229,35 @@ test('endereço de troca de senha vencido explica e deixa pedir outro', async ({
   await campo(page, 'E-mail').fill(novoEmail())
   await page.getByRole('button', { name: 'Enviar e-mail' }).click()
   await expect(page.getByRole('status')).toContainText('chegará um e-mail')
+})
+
+test('restaurar uma cópia com um envio no meio do caminho não perde a cópia', async ({ page }) => {
+  await criar(page, novoEmail())
+  const um = salvou(page)
+  await comecar(page)
+  await um
+  let soltar = () => {}
+  const preso = new Promise<void>((r) => { soltar = r })
+  await page.route('**/api/partida', async (r) => { const resposta = await r.fetch(); await preso; await r.fulfill({ response: resposta }).catch(() => {}) })
+  await page.waitForRequest((r) => r.url().endsWith('/api/partida') && r.method() === 'PUT', { timeout: 40_000 })
+  await ajustes(page)
+  const escolha = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Restaurar cópia' }).click()
+  const copia = JSON.stringify({ version: 7, state: { jogo: partida({ ouro: 9999 }), andarEscolhido: null, guia: true } })
+  await (await escolha).setFiles({ name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(copia) })
+  // A resposta do envio antigo chega entre restaurar e recarregar.
+  await page.getByRole('button', { name: 'Restaurar', exact: true }).click()
+  soltar()
+  await page.unroute('**/api/partida')
+  await expect.poll(async () => (await naConta(page).catch(() => undefined))?.ouro, { timeout: 40_000 }).toBeGreaterThanOrEqual(9999)
+})
+
+test('se o banco voltar no tempo, o progresso do navegador não é apagado sem perguntar', async ({ page }) => {
+  await criar(page, novoEmail())
+  const um = salvou(page)
+  await comecar(page)
+  await um
+  await page.route('**/api/partida/abrir', async (r) => { const resposta = await r.fetch(); await r.fulfill({ response: resposta, json: { revisao: 0, envio: '', versao: 0, ha: 0, salvaHa: 0, estado: null } }) })
+  await page.reload()
+  await expect(page.getByRole('button', { name: /Guardado neste aparelho/ })).toBeVisible()
 })

@@ -31,7 +31,7 @@ export async function preparar(): Promise<Preparo> {
   const local = texto === null ? null : abrir(texto)
   let r: DaConta
   try {
-    const resposta = await pedir('/partida/abrir', {})
+    const resposta = await pedir('/partida/abrir', { conta: contaDaAba()!.id })
     if (resposta.status === 401) return { tipo: 'sessao' }
     if (!resposta.ok) throw new Error(String(resposta.status))
     r = await resposta.json() as DaConta
@@ -42,7 +42,7 @@ export async function preparar(): Promise<Preparo> {
   const falta = m.desde !== null
   const base = { revisao: r.revisao, envio: r.envio, pendentes: [] }
   /** Continua o que está aqui; o que falta é enviado com o jogo aberto. */
-  const manter = (troca: boolean) => marcar({ ...base, ...(troca && { troca: true }) })
+  const manter = (troca: boolean) => marcar({ ...base, ...(troca && { troca: true, desde: m.desde ?? Date.now() }) })
   const baixar = () => {
     if (!r.estado) localStorage.removeItem(chave)
     // O tempo fora é contado pelo relógio do servidor.
@@ -53,8 +53,10 @@ export async function preparar(): Promise<Preparo> {
   try {
     if (texto !== null && !local) guardarAoLado(chave, texto)
     const nova = semConta().filter((s) => !m.vistos.includes(s.chave))
-    const disputa = falta && !daqui && local !== null && local.state.jogo.ultimaVez - m.desde! >= POUCO
-    const continua = falta && daqui && (local !== null || m.apagar)
+    // A revisão sempre sobe ao abrir. Se não subiu, o banco voltou no tempo, e o que está aqui pode ser o mais novo.
+    const voltou = m.revisao > 0 && r.revisao <= m.revisao
+    const disputa = local !== null && (voltou || (falta && !daqui && (m.troca || local.state.jogo.ultimaVez - m.desde! >= POUCO)))
+    const continua = !voltou && falta && daqui && (local !== null || m.apagar)
     if (!nova.length && !disputa) {
       if (continua) manter(false)
       else baixar()
@@ -63,7 +65,7 @@ export async function preparar(): Promise<Preparo> {
 
     const opcoes: Opcao[] = []
     if (!continua && r.estado) opcoes.push({ chave: 'conta', titulo: 'Da sua conta', quando: Date.now() - r.salvaHa, salvo: r.estado, usar: baixar })
-    if (local && (continua || disputa)) opcoes.push({ chave: 'aqui', titulo: disputa ? 'Jogado sem internet neste aparelho' : 'Da sua conta', quando: local.state.jogo.ultimaVez, salvo: local.state, usar: () => manter(disputa) })
+    if (local && (continua || disputa)) opcoes.push({ chave: 'aqui', titulo: disputa ? 'Guardado neste aparelho' : 'Da sua conta', quando: local.state.jogo.ultimaVez, salvo: local.state, usar: () => manter(disputa) })
     const vazia = opcoes.length === 0
     for (const s of nova) opcoes.push({ chave: s.chave, titulo: `Neste navegador: ${s.nome}`, quando: s.salvo.state.jogo.ultimaVez, salvo: s.salvo.state, usar: () => {
       // Com a versão que já tinha: é o jogo que sabe completar o que falta nas antigas.
