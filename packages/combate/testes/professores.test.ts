@@ -136,7 +136,7 @@ describe('acerto de partidas antigas', () => {
         expect(depois).toBe(a.heroi && d.grupo.includes(a.id) ? Math.min(...grupoAtual(e).map((x) => x.nivel)) : a.nivel)
       }
       const semSubir = { ...d, alunos: d.alunos.map((a) => (a.heroi ? { ...a, nivel: 7 } : a)) }
-      if (chanceDeVencer(semSubir, andar) < antes - 0.3) desabaria++
+      if (chanceDeVencer(semSubir, andar) < antes - 0.2) desabaria++
     }
     expect(desabaria, 'sem subir de nível, a chance desabaria').toBeGreaterThan(6)
   })

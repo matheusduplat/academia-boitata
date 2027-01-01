@@ -28,7 +28,7 @@ export const ESPECIES: Record<EspecieInimigo, Especie> = {
   polvora: { nome: 'Barril de Pólvora', base: a(66, 19, 4, 85), resiste: 'fogo', fraco: 'agua' },
   sentinela: { nome: 'Sentinela Vazia', base: a(98, 14, 10, 98, 6), resiste: 'vida', fraco: 'sombra' },
   capitao: { nome: 'Capitão Náufrago', base: a(250, 16, 10, 98, 8), fraco: 'vida' },
-  ipupiara: { nome: 'Ipupiara', base: a(470, 23, 11, 105, 8), resiste: 'agua', fraco: 'fogo' },
+  ipupiara: { nome: 'Ipupiara', base: a(360, 23, 11, 105, 8), resiste: 'agua', fraco: 'fogo' },
   'eco-runas': { nome: 'Eco da Muralha', base: a(1630, 80, 14, 85) },
   'eco-elementos': { nome: 'Eco da Tormenta', base: a(1580, 54, 8, 90) },
   'eco-invocacao': { nome: 'Eco do Chamado', base: a(2160, 82, 9, 95) },
@@ -95,7 +95,7 @@ const FORTE: Ruina = {
   nome: 'Forte Esquecido',
   chefe: 'Ipupiara',
   descanso: 5,
-  recomendado: [4200, 5000, 5200, 5900, 6800, 7000, 7300, 7500, 7800, 10000],
+  recomendado: [4200, 5000, 5200, 5900, 6800, 7000, 7300, 7500, 7800, 9000],
   inimigos: [
     ['gaivota', 'gaivota'],
     ['siri', 'gaivota', 'siri'],

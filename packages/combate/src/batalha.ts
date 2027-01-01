@@ -19,7 +19,7 @@ export const DANO_RESISTIDO = 0.5
 export const DANO_NA_FRAQUEZA = 1.25
 /** Ações do dono até a criatura derrotada voltar. */
 const VOLTA_DA_CRIATURA = 4
-export const CHANCE_MIRAGEM = 0.2
+export const CHANCE_MIRAGEM = 0.15
 const MIRAGEM_DA_AURA = 0.1
 
 export const NOME_CRIATURA: Record<Elemento, string> = {
@@ -86,8 +86,8 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     )
   })
   const chamar = (dono: Unidade, elemento: Elemento, sufixo: string, forca = 1): Unidade => {
-    const vidaMaxima = Math.round(dono.at.vida * 0.5 * forca)
-    const at = { ...dono.at, vida: vidaMaxima, poder: dono.at.poder * 0.52 * forca, defesa: dono.at.defesa, velocidade: 105 }
+    const vidaMaxima = Math.round(dono.at.vida * 0.42 * forca)
+    const at = { ...dono.at, vida: vidaMaxima, poder: dono.at.poder * 0.46 * forca, defesa: dono.at.defesa, velocidade: 105 }
     return nova({ id: `${sufixo}-${dono.id}`, nome: NOME_CRIATURA[elemento], lado: 'grupo', dono: dono.id, elemento, vida: vidaMaxima, vidaMaxima }, at)
   }
   const criaturas = grupo.flatMap((al, i) => {

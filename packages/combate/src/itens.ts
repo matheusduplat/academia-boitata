@@ -5,7 +5,7 @@ export const TIPOS_ITEM: readonly TipoItem[] = ['cajado', 'manto', 'amuleto']
 export const NOME_TIPO: Record<TipoItem, string> = { cajado: 'Cajado', manto: 'Manto', amuleto: 'Amuleto' }
 export const NOME_RARIDADE: Record<Raridade, string> = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' }
 
-const FORCA: Record<Raridade, number> = { comum: 1, incomum: 1.25, raro: 1.6, epico: 2.1, lendario: 2.7 }
+const FORCA: Record<Raridade, number> = { comum: 1, incomum: 1.15, raro: 1.32, epico: 1.55, lendario: 1.85 }
 /** Chance de cada raridade, em %, de um item achado em qualquer andar, no chefe e no Modo Soneca. */
 export const CHANCE_RARIDADE: Record<Raridade, number> = { comum: 70, incomum: 20, raro: 7.5, epico: 2, lendario: 0.5 }
 const NOMES: Record<TipoItem, string[]> = {
