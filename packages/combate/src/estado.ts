@@ -22,7 +22,7 @@ export interface Expedicao {
 }
 
 /** O que a última luta rendeu. */
-export interface Resultado { andar: number; vitoria: boolean; ouro: number; xp: number; itens: Item[]; runas: Runa[]; heroi?: HeroiId; relatorio?: Relatorio }
+export interface Resultado { andar: number; vitoria: boolean; ouro: number; xp: number; itens: Item[]; runas: Runa[]; heroi?: HeroiId; /** Quem foi achado pelo caminho. */ aluno?: string; relatorio?: Relatorio }
 
 export interface EstadoJogo {
   versao: 1
@@ -44,6 +44,8 @@ export interface EstadoJogo {
   metas: string[]
   construcoes: Construcoes
   runasCompradas: number
+  /** O jogador deixou o jogo trocar equipamentos pelos achados. Sem isto, um achado só ocupa lugar vazio. */
+  equiparSozinho?: boolean
   expedicao: Expedicao | null
   ultima: Resultado | null
   prova: { aluno: Aluno; semente: number } | null

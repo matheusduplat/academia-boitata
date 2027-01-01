@@ -30,7 +30,8 @@ export async function abrir(page: Page, jogo: EstadoJogo) {
   })
   // Parado antes de a página abrir: numa máquina lenta, um relógio solto correria a luta enquanto o teste espera.
   await page.clock.install({ time: jogo.ultimaVez })
-  await page.clock.pauseAt(jogo.ultimaVez + 50)
+  // Com folga: o relógio anda entre as duas linhas, e parar em um instante já passado dá erro.
+  await page.clock.pauseAt(jogo.ultimaVez + 5000)
   await abrirCom(page, jogo)
   await expect.poll(async () => { await page.clock.runFor(20); return page.locator('canvas').count() }, { intervals: [30] }).toBeGreaterThan(0)
 }

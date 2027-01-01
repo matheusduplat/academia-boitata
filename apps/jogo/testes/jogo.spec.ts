@@ -1,4 +1,4 @@
-import { novoJogo } from '@boitata/combate'
+import { criarAluno, criarSorte, novoJogo, type EstadoJogo } from '@boitata/combate'
 import { abrirCom, comecar, expect, irPara, item, partida, partidaComProva, test } from './apoio'
 
 test('entra com um nome e continua ao recarregar', async ({ page }) => {
@@ -134,7 +134,7 @@ test('o grimório põe um feitiço em um aluno', async ({ page }) => {
   // Cada mistura que falta diz o que serve no lugar do "?"; as já descobertas não aparecem.
   const faltam = page.getByRole('group', { name: 'Feitiços a descobrir' })
   await expect(faltam.getByText('complete com').first().locator('..')).toContainText('Água')
-  await expect(faltam.getByText('Encaixe só ela')).toBeVisible()
+  await expect(faltam.getByText(/Você ainda não testou assim: Fogo/)).toBeVisible()
   await page.getByRole('button', { name: /Brasa Acolhedora/ }).first().click()
   await page.getByRole('button', { name: /usa Brasa Acolhedora/ }).first().click()
   await expect(page.getByText('Já usa')).toBeVisible()
@@ -248,4 +248,58 @@ test('avisos ficam juntos em um quadro, cada um com seu X, e o tempo para com o 
   await expect(avisos.getByRole('listitem').filter({ hasText: 'vendido por' })).toHaveCount(1)
   while (await avisos.getByRole('listitem').count()) await page.getByRole('button', { name: /^Fechar aviso/ }).first().click()
   await expect(avisos).toBeEmpty()
+})
+
+/** Acabou de cair no andar 10 por falta de defesa. */
+const semDefesa = (extra: Partial<EstadoJogo> = {}): EstadoJogo => ({
+  ...novoJogo(7, Date.now(), 'icaro'), maiorAndar: 9, parada: 10, derrotas: 1, metas: ['andar-3', 'andar-5', 'andar-9', 'quarto-aluno'],
+  ultima: { andar: 10, vitoria: false, ouro: 1, xp: 1, itens: [], runas: [], relatorio: { alunos: [], motivo: { tipo: 'defesa', texto: 'Faltou defesa.' } } }, ...extra,
+})
+
+test('na derrota, o botão matricula quem falta e depois oferece o próximo passo', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await abrirCom(page, semDefesa({ ouro: 1000 }))
+  const situacao = page.getByRole('region', { name: 'Situação' })
+  await situacao.getByRole('button', { name: /^Matricular aluno de Runas/ }).click()
+  await expect(page.getByText('Aluno matriculado.')).toBeVisible()
+  await expect(situacao.getByRole('button', { name: /^(Usar|Trocar runas de)/ })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+})
+
+test('na derrota, com alguém na reserva, o botão o coloca no grupo', async ({ page }) => {
+  const e = semDefesa()
+  const guarda = { ...criarAluno('aluno-9', 'runas', 5, criarSorte(9), [], ['agua', 'agua', null]), nome: 'Bento' }
+  await abrirCom(page, { ...e, alunos: [...e.alunos, guarda] })
+  await page.getByRole('button', { name: 'Colocar no grupo' }).click()
+  await expect(page.getByRole('region', { name: 'Grupo' })).toContainText('Bento')
+})
+
+test('sem ouro para a matrícula, o botão espera e mostra quanto falta', async ({ page }) => {
+  await abrirCom(page, semDefesa({ ouro: 30 }))
+  await expect(page.getByRole('button', { name: /^Matricular aluno de Runas/ })).toBeDisabled()
+  await expect(page.getByText('Faltam 120 de ouro')).toBeVisible()
+})
+
+test('chama um professor antes da hora, e ele espera na reserva', async ({ page }) => {
+  await abrirCom(page, partida({ ouro: 5000, parada: 1 }))
+  await irPara(page, 'Escola')
+  const porVir = page.getByRole('region', { name: 'Professores por vir' })
+  await expect(porVir.getByRole('listitem')).toHaveCount(4)
+  await porVir.getByRole('button', { name: /^Chamar Zuri das Marés/ }).click()
+  await expect(porVir.getByRole('listitem')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Conhecer' }).click()
+  await expect(page.getByRole('region', { name: 'Reserva' })).toContainText('Zuri das Marés')
+})
+
+test('equipar achados sozinho começa desligado, e a escolha fica salva', async ({ page }) => {
+  await abrirCom(page, partida({ parada: 1 }))
+  await irPara(page, 'Mochila')
+  await page.getByRole('tab', { name: /^Em uso/ }).click()
+  const caixa = page.getByRole('checkbox', { name: /Equipar achados sozinho/ })
+  await expect(caixa).not.toBeChecked()
+  await caixa.check()
+  await page.reload()
+  await irPara(page, 'Mochila')
+  await page.getByRole('tab', { name: /^Em uso/ }).click()
+  await expect(caixa).toBeChecked()
 })

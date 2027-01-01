@@ -1,11 +1,12 @@
 /** Quem luta: matrícula, reserva e trocas. */
-import { ANDAR_DA_MATERIA, criarAluno } from './alunos.ts'
+import { ANDAR_DA_MATERIA, criarAluno, MATERIAS } from './alunos.ts'
 import { faltaNoGrupo, grupoAtual, sortear, TAMANHO_GRUPO, type EstadoJogo } from './estado.ts'
 import { feiticoDasRunas } from './feiticos.ts'
-import { criarHeroi } from './herois.ts'
+import { chegadas, criarHeroi } from './herois.ts'
 import { TIPOS_ITEM } from './itens.ts'
 import { ganhoAoEquipar } from './mochila.ts'
-import type { Aluno, HeroiId } from './tipos.ts'
+import type { Sorte } from './sorte.ts'
+import type { Aluno, HeroiId, Materia } from './tipos.ts'
 
 export const MAXIMO_ALUNOS = 8
 
@@ -62,12 +63,32 @@ export const custoRecrutar = (e: EstadoJogo) => 150 * Math.max(1, matriculados(e
 export function recrutar(e: EstadoJogo, materia: Aluno['materia']): EstadoJogo {
   if (!materiaLiberada(e, materia) || matriculados(e) >= MAXIMO_ALUNOS || e.ouro < custoRecrutar(e)) return e
   const { semente, sorte } = sortear(e)
+  return { ...receberAluno(e, materia, sorte), semente, ouro: e.ouro - custoRecrutar(e) }
+}
+
+/** Um aluno novo entra um pouco abaixo do nível do grupo, e já luta se houver vaga. */
+function receberAluno(e: EstadoJogo, materia: Materia, sorte: Sorte): EstadoJogo {
   const nivel = Math.max(1, Math.min(...grupoAtual(e).map((a) => a.nivel)) - 2)
   const novo = criarAluno(`aluno-${e.alunos.length + 1}`, materia, nivel, sorte, e.alunos.map((a) => a.nome))
-  return {
-    ...e, semente, ouro: e.ouro - custoRecrutar(e), alunos: [...e.alunos, novo],
-    grupo: e.grupo.length < TAMANHO_GRUPO ? [...e.grupo, novo.id] : e.grupo,
-  }
+  return { ...e, alunos: [...e.alunos, novo], grupo: e.grupo.length < TAMANHO_GRUPO ? [...e.grupo, novo.id] : e.grupo }
+}
+
+/** Chance de achar um aluno perdido a cada vitória com o jogo aberto, em porcentagem: a mesma para todos, em qualquer andar. */
+export const CHANCE_DE_ALUNO = 1
+
+/** Às vezes, quem vence acha um aluno perdido nas Ruínas. Só enquanto há lugar na academia. */
+export function acharAluno(e: EstadoJogo, sorte: Sorte): EstadoJogo {
+  if (!sorte.chance(CHANCE_DE_ALUNO / 100) || matriculados(e) >= MAXIMO_ALUNOS) return e
+  const novo = receberAluno(e, sorte.escolher(MATERIAS.filter((m) => materiaLiberada(e, m))), sorte)
+  return { ...novo, ultima: { ...novo.ultima!, aluno: novo.alunos.at(-1)!.id } }
+}
+
+/** Professores que ainda não estão na academia, com o andar em que chegam de graça e o preço para vir antes. */
+export const professoresPorVir = (e: EstadoJogo) => chegadas(e.inicial).filter((c) => !e.alunos.some((a) => a.heroi === c.id)).map((c) => ({ ...c, custo: 100 * c.andar }))
+
+export function contratarProfessor(e: EstadoJogo, id: HeroiId): EstadoJogo {
+  const p = professoresPorVir(e).find((x) => x.id === id)
+  return p && e.ouro >= p.custo ? admitirProfessor({ ...e, ouro: e.ouro - p.custo }, id) : e
 }
 
 /** Um professor entra para a academia, no nível do grupo. Só luta se o grupo ainda não tiver professor. */
@@ -81,4 +102,5 @@ export function admitirProfessor(e: EstadoJogo, id: HeroiId): EstadoJogo {
   }
 }
 
-export const podeMatricular = (e: EstadoJogo) => e.grupo.length < TAMANHO_GRUPO && e.alunos.length < TAMANHO_GRUPO && e.ouro >= custoRecrutar(e)
+/** Há vaga no grupo e nenhum aluno na reserva para ela. Professores da reserva não contam: só um luta. */
+export const podeMatricular = (e: EstadoJogo) => e.grupo.length < TAMANHO_GRUPO && matriculados(e) < TAMANHO_GRUPO - 1 && e.ouro >= custoRecrutar(e)

@@ -72,9 +72,10 @@ export function usePresenca() {
       useRetorno.setState((s) => ({ vez: s.vez + 1, passou }))
       const { alunos } = useJogo.getState().jogo
       const novos = alunos.flatMap((a) => (a.heroi && !conhecidos.includes(a.id) ? `${HEROIS[a.heroi].cargo} ${HEROIS[a.heroi].nome} entrou para a academia${useJogo.getState().jogo.grupo.includes(a.id) ? '' : ' e ficou na reserva'}!` : []))
+      const achados = alunos.filter((a) => !a.heroi && !conhecidos.includes(a.id)).map((a) => `${a.nome}, um aluno perdido, entrou para a academia!`)
       const formados = alunos.filter((a) => a.mestre && !mestres.includes(a.id)).map((a) => a.nome)
       if (!soma.lutas && !formados.length) return
-      const extras = [...novos, ...formados.map((n) => `${n} agora é Mestre!`)]
+      const extras = [...novos, ...achados, ...formados.map((n) => `${n} agora é Mestre!`)]
       depoisDaSoneca(() => avisar('O grupo continuou lutando', {
         description: [`Lutas: ${numero(soma.lutas)}. Vitórias: ${numero(soma.vitorias)}. Ouro: +${numero(soma.ouro)}.`, ...extras].join(' '), duration: 8000, icone: 'luta',
       }))

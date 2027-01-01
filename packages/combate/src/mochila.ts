@@ -35,7 +35,8 @@ export const melhoriasNaMochila = (e: EstadoJogo) => e.itens.filter((i) => grupo
 
 /**
  * Distribui os itens guardados onde dão o maior ganho de Poder de Combate, só entre quem está no grupo.
- * Com `achados`, mexe apenas neles e no que eles substituírem, sem desfazer escolhas do jogador nem tirar um lendário de quem o usa.
+ * Com `achados`, mexe apenas neles e no que eles substituírem, sem tirar um lendário de quem o usa. Se o jogador prefere escolher, achado só
+ * ocupa lugar vazio.
  */
 export function equiparMelhores(e: EstadoJogo, achados?: string[]): EstadoJogo {
   const livres = achados && new Set(achados)
@@ -44,7 +45,8 @@ export function equiparMelhores(e: EstadoJogo, achados?: string[]): EstadoJogo {
     let melhor: { aluno: string; item: string; ganho: number } | null = null
     for (const a of grupoAtual(s)) for (const i of s.itens) {
       if (livres && !livres.has(i.id)) continue
-      if (achados && a.equipamentos[i.tipo] && lendarioDe(a.equipamentos[i.tipo]!)) continue
+      const usa = a.equipamentos[i.tipo]
+      if (achados && usa && (!e.equiparSozinho || lendarioDe(usa))) continue
       const ganho = ganhoAoEquipar(a, i)
       if (ganho > (melhor?.ganho ?? 0)) melhor = { aluno: a.id, item: i.id, ganho }
     }

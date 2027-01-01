@@ -10,6 +10,7 @@ Registrado em 01/01/2027, para quando o trabalho voltar.
 2. **Feira:** mercado entre jogadores, com ouro. As regras aprovadas estão em [planejamento.md](planejamento.md); ainda não começou.
 
 Só se fizer falta, depois de ver gente jogando:
+- **Tempo para voltar:** o aluno que cai espera um pouco antes de lutar de novo. Adiado em 01/01/2027, porque prende quem já está com dificuldade. Se voltar, começar por um cansaço curto, só contra chefes.
 - Fortalecer Runas e Alquimia no fim do jogo. Como segundo aluno da matéria, ajudam menos que Ilusão e Invocação.
 - Garantia contra azar: um épico certo depois de muitos itens sem nenhum. Nas simulações, a sorte muda a partida em cerca de 10%.
 

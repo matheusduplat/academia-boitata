@@ -1,8 +1,8 @@
 import { auraDoGrupo, grupoAtual, localDo, NOME_RUNA, type EstadoJogo } from '@boitata/combate'
-import { HeartCrack } from 'lucide-react'
 import { COR_ELEMENTO, COR_MATERIA, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
+import { Derrota } from './Derrota'
 import { Metas } from '../Metas'
 import { Previa } from '../Previa'
 import { Relatorio } from '../Relatorio'
@@ -41,7 +41,7 @@ export function Controles() {
           </p>
         )}
         {!prova && jogo.derrotas > 0 && ultima?.relatorio?.motivo && (
-          <p className="flex items-start gap-2 rounded-lg bg-[#5a2a2a] px-3 py-2.5 text-sm font-medium text-[#ffdcd2]" role="status"><HeartCrack className="mt-0.5 size-4 shrink-0" aria-hidden /> {ultima.relatorio.motivo.texto}</p>
+          <Derrota motivo={ultima.relatorio.motivo.texto} />
         )}
         {!prova && <Previa andar={x?.andar ?? jogo.parada} />}
         {ultima?.relatorio && <Relatorio dados={ultima.relatorio} />}

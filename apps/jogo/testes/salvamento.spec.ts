@@ -448,7 +448,7 @@ test('vender os que ninguém usaria vale também para os que não estão na tela
 
 test('a dica de itens melhores vem antes da dica da prova', async ({ page }) => {
   const e = partidaComProva()
-  await abrirCom(page, { ...e, metas: PAGAS, descobertos: ['agua+agua', 'fogo+vento', 'agua+vida', 'fogo+vida'], itens: [item('bom', 10)] })
+  await abrirCom(page, { ...e, derrotas: 1, metas: PAGAS, descobertos: ['agua+agua', 'fogo+vento', 'agua+vida', 'fogo+vida'], itens: [item('bom', 10)] })
   const dica = page.getByRole('complementary', { name: 'Dica' })
   await expect(dica).toContainText('Há itens melhores guardados')
   await dica.getByRole('button', { name: 'Equipar o grupo' }).click()

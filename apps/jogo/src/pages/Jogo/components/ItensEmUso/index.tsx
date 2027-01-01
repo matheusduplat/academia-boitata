@@ -95,7 +95,7 @@ function Detalhe({ aluno, tipo, fechar }: { aluno: Aluno; tipo: TipoItem; fechar
 
 /** Uma linha por aluno com os três itens que ele usa; tocar em um abre o detalhe. */
 export function ItensEmUso() {
-  const { jogo } = useJogo()
+  const { jogo, aplicar } = useJogo()
   const [aberto, setAberto] = useState<{ aluno: string; tipo: TipoItem } | null>(null)
   const grupo = grupoAtual(jogo)
   const alunos = [...grupo, ...jogo.alunos.filter((a) => !jogo.grupo.includes(a.id) && Object.keys(a.equipamentos).length > 0)]
@@ -104,6 +104,10 @@ export function ItensEmUso() {
   return (
     <div className="moldura p-4">
       <p className="mb-3 text-sm text-muted-foreground">Toque em um item para ver o que ele dá, melhorar ou passar para outra pessoa.</p>
+      <label className="mb-3 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl bg-muted px-3 py-2">
+        <span><strong className="block text-sm">Equipar achados sozinho</strong><span className="block text-sm text-muted-foreground">{jogo.equiparSozinho ? 'Um item achado entra no lugar do que for mais fraco no grupo.' : 'Achados vão para Guardados, e você escolhe. Só ocupam lugar vazio.'}</span></span>
+        <input type="checkbox" checked={!!jogo.equiparSozinho} onChange={(ev) => { const equiparSozinho = ev.target.checked; aplicar((e) => ({ ...e, equiparSozinho })) }} className="size-5 shrink-0 accent-[#ff8163]" />
+      </label>
       <ul className="grid gap-3 lg:grid-cols-2">
         {alunos.map((a) => (
           <li key={a.id} className="flex items-center gap-2.5 rounded-xl bg-muted p-2.5">

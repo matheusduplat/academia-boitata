@@ -63,11 +63,6 @@ function PorDescobrir({ ocultos }: { ocultos: Feitico[] }) {
   const linha = 'flex flex-wrap items-center gap-1.5 rounded-lg border-2 border-dashed border-[#b8965a] p-1.5'
   return (
     <div aria-label="Feitiços a descobrir" role="group">
-      {uma.length > 0 && <>
-        <h3 className={titulo}>Com uma runa sozinha</h3>
-        <p className="mb-1.5 text-sm text-[#6b4a22]">Encaixe só ela e deixe os outros dois espaços vazios.</p>
-        <p className={linha}><Runas runas={uma.map((r) => r[0]!)} /></p>
-      </>}
       {duas.length > 0 && <>
         <h3 className={titulo}>Com duas runas</h3>
         <p className="mb-1.5 text-sm text-[#6b4a22]">No lugar do “?”, serve qualquer uma das que aparecem ao lado.</p>
@@ -81,6 +76,14 @@ function PorDescobrir({ ocultos }: { ocultos: Feitico[] }) {
         <h3 className={titulo}>Com três runas</h3>
         <p className="mb-1.5 text-sm text-[#6b4a22]">São as mais fortes. Duas já aparecem; a terceira é com você.</p>
         <ul className="flex flex-wrap gap-1.5">{tres.map((r) => <li key={r.join()} className={linha}><Receita runas={[r[0]!, r[1]!, null]} /></li>)}</ul>
+      </>}
+      {/* Só o nome, sem o desenho: desenhadas aqui, pareceriam runas que o jogador não tem. */}
+      {uma.length > 0 && <>
+        <h3 className={titulo}>Com uma runa sozinha</h3>
+        <div className="mt-1.5 flex items-center gap-2.5 rounded-lg border-2 border-dashed border-[#b8965a] p-1.5">
+          <span className="flex gap-1" aria-hidden><Receita runas={[null]} />{[1, 2].map((i) => <span key={i} className="size-7 rounded-md border-2 border-dashed border-[#b8965a]" />)}</span>
+          <p className="min-w-0 flex-1 text-sm text-[#6b4a22]">Encaixe uma runa só e deixe os outros espaços vazios. Você ainda não testou assim: {uma.map((r) => NOME_RUNA[r[0]!]).join(', ')}.</p>
+        </div>
       </>}
     </div>
   )

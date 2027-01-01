@@ -4,7 +4,7 @@ import { simularBatalha } from './batalha.ts'
 import { efeitoDaEscola, type Construcoes } from './escola.ts'
 import { andarLiberado, grupoAtual, sortear, type EstadoJogo, type Expedicao } from './estado.ts'
 import { RUNAS } from './feiticos.ts'
-import { admitirProfessor } from './grupo.ts'
+import { acharAluno, admitirProfessor } from './grupo.ts'
 import { chegadas } from './herois.ts'
 import { gerarItem } from './itens.ts'
 import { equiparMelhores } from './mochila.ts'
@@ -83,7 +83,7 @@ export function concluirBatalha(e: EstadoJogo, luta?: ResultadoBatalha): EstadoJ
       vidas: Object.fromEntries(Object.entries(r.vidas).map(([id, v]) => [id, v > 0 ? Math.min(1, v + recupera) : 0])),
     },
   }
-  return equiparMelhores(r.vitoria ? receberHeroi(novo) : novo, itens.map((n) => n.id))
+  return equiparMelhores(r.vitoria ? acharAluno(receberHeroi(novo), sorte) : novo, itens.map((n) => n.id))
 }
 
 /** O próximo professor cujo andar já foi vencido entra para a academia. */
