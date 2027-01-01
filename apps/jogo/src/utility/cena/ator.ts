@@ -47,8 +47,8 @@ function luzDe(dados: Lutador) {
 const CHEFES = new Set<Lutador['especie']>(['boitata', 'mula', 'ipupiara'])
 /** Os donos das Ruínas e o eco da Prova: batem e caem com mais peso. */
 export const ehChefe = (d: Lutador) => CHEFES.has(d.especie) || !!d.especie?.startsWith('eco-')
-/** A barra do dono da Ruína fica no chão, abaixo do nome: no alto, cruzaria o rosto e o chifre. */
-export const barraNoChao = (d: Lutador) => CHEFES.has(d.especie)
+/** A barra deles fica no chão, abaixo do nome: no alto, cruzaria o rosto, o chifre e o chapéu. */
+export const barraNoChao = ehChefe
 /** Cor que apresenta o chefe: a mesma da luz dele. */
 export const corDoChefe = (d: Lutador) => (d.especie && LUZ_DA_ESPECIE[d.especie]?.[0]) ?? '#ffe08a'
 

@@ -14,7 +14,7 @@ import { Ajuda } from '../Ajuda'
 import { ArteItem, cartaoDaRaridade, PoderLendario } from '../ArteItem'
 import { ItensEmUso } from '../ItensEmUso'
 import { Moeda } from '../Moeda'
-import { IconeRuna } from '../Runa'
+import { PedraRuna } from '../Runa/Pedra'
 
 const PLURAL: Record<TipoItem, string> = { cajado: 'Cajados', manto: 'Mantos', amuleto: 'Amuletos' }
 /** Quantos itens aparecem de cada vez; centenas de uma vez deixam a tela lenta. */
@@ -60,7 +60,7 @@ function Guardados() {
       <ul className="grid grid-cols-5 gap-1 rounded-xl bg-muted px-1 py-2.5" aria-label="Runas guardadas">
         {RUNAS.map((r) => (
           <li key={r} className="text-center text-sm">
-            <Ajuda alvo={<span className="flex flex-col items-center gap-0.5"><span className="flex items-center gap-1 text-base font-bold tabular-nums"><IconeRuna runa={r} /> {jogo.runas[r]}</span><span style={{ color: COR_ELEMENTO[r] }}>{NOME_RUNA[r]}</span></span>} titulo={`Runa de ${NOME_RUNA[r]}`} cor={COR_ELEMENTO[r]} className="no-underline">{[SOBRE_RUNA[r], 'Encaixe na ficha de alguém.']}</Ajuda>
+            <Ajuda alvo={<span className="flex flex-col items-center gap-0.5"><span className="flex items-center gap-1 text-base font-bold tabular-nums"><PedraRuna runa={r} className="size-9" enfeite /> {jogo.runas[r]}</span><span style={{ color: COR_ELEMENTO[r] }}>{NOME_RUNA[r]}</span></span>} titulo={`Runa de ${NOME_RUNA[r]}`} cor={COR_ELEMENTO[r]} className="no-underline">{[SOBRE_RUNA[r], 'Encaixe na ficha de alguém.']}</Ajuda>
           </li>
         ))}
       </ul>

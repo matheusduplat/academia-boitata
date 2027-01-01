@@ -9,7 +9,7 @@ import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
 import { ArteItem } from '../ArteItem'
 import { Moeda } from '../Moeda'
-import { IconeRuna } from '../Runa'
+import { PedraRuna } from '../Runa/Pedra'
 
 const HORAS = SONECA_MAXIMA / 3600
 const PARTE = PARTE_DA_SONECA * 100
@@ -56,7 +56,7 @@ export function Soneca() {
                 </ul>
                 {g.runas.length > 0 && (
                   <ul className="mt-2 flex flex-wrap gap-3 first:mt-0" aria-label="Runas achadas">
-                    {RUNAS.filter((r) => g.runas.includes(r)).map((r) => <li key={r} className="flex items-center gap-1 font-semibold"><IconeRuna runa={r} /> +{g.runas.filter((x) => x === r).length}</li>)}
+                    {RUNAS.filter((r) => g.runas.includes(r)).map((r) => <li key={r} className="flex items-center gap-1 font-semibold"><PedraRuna runa={r} className="size-7" /> +{g.runas.filter((x) => x === r).length}</li>)}
                   </ul>
                 )}
               </div>
