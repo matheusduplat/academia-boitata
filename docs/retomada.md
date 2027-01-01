@@ -11,7 +11,7 @@ Onde o trabalho parou em 01/01/2027, à noite, e por onde continuar em 02/01/202
 
 ## Primeiro: o painel
 
-Prioridade do dono do projeto, por ser importante para o lançamento da fase beta. O resto entra depois, aos poucos. Detalhes em [planejamento.md](planejamento.md), "Etapas do painel".
+Prioridade do dono do projeto, por ser importante para o lançamento da fase beta. A lista guardada entra depois, aos poucos. Detalhes em [planejamento.md](planejamento.md), "Etapas do painel".
 
 1. **Entrada e equipe:** login próprio com segundo fator, usuários, permissões por pessoa e registro do que cada um fez.
 2. **Reportes e erros:** lista no painel e botão de reportar no jogo.
@@ -29,7 +29,7 @@ A decidir ao começar:
 
 ## Junto com o painel
 
-Pedido do dono do projeto: estes três entram na mesma leva do painel, sem esperar o fim dele.
+Pedido do dono do projeto: tudo o que ele pediu em 01/01/2027, à noite, entra na mesma leva do painel, sem esperar o fim dele.
 
 ### E-mails com cara profissional
 
@@ -65,7 +65,7 @@ Pedidos de 01/01/2027, à noite. São pequenos.
 
 Conferir no item 2 se repetir um andar com chefe ou de descanso não rende ouro e experiência demais.
 
-## Pedidos novos de 01/01/2027
+### Novas fases e subida mais demorada
 
 - **Novas fases com 10 a 12 andares.** Hoje são 3 Ruínas com 10 andares cada. O código supõe 10 em todas (`ANDARES_POR_RUINA`), e isso precisa mudar antes.
 - **Demorar mais para subir os andares.** Hoje o jogo termina em cerca de 80 minutos.
