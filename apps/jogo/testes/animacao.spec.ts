@@ -138,3 +138,9 @@ test('o menu cabe em 375x812, com alvos de 44 px', async ({ page }, info) => {
   for (const alvo of await menu.locator('label, button').all()) expect(Math.round((await alvo.boundingBox())!.height), await alvo.innerText()).toBeGreaterThanOrEqual(44)
   await page.screenshot({ path: info.outputPath('menu-375.png') })
 })
+
+test('os Ajustes mostram a versão no fim', async ({ page }) => {
+  await abrirCom(page, partida())
+  await abrirAjustes(page)
+  await expect(page.getByText(/^Temporada \d+ - v\d+\.\d+$/)).toBeVisible()
+})

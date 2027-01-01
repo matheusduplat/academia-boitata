@@ -175,6 +175,7 @@ test('passa um item em uso para outra pessoa, e quem já tinha um troca', async 
     await expect(page.getByText(`${b!.nome} agora usa ${i.nome}.`)).toBeVisible()
     await expect(page.getByRole('dialog')).toBeHidden()
   }
-  await expect(itensDe(a!.nome)).toContainText('Sem manto')
+  // Não olha o lugar que ficou vazio: se a luta acabar antes, um achado entra nele.
+  for (const i of [mantoA, cajadoA]) await expect(itensDe(b!.nome).getByRole('button', { name: `Ver ${i.nome}` })).toBeVisible()
   await expect(itensDe(a!.nome).getByRole('button', { name: `Ver ${cajadoB.nome}` })).toBeVisible()
 })

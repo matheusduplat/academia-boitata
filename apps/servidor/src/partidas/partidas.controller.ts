@@ -48,6 +48,6 @@ export class PartidasController {
   @Header('Content-Type', 'application/json')
   @Header('Content-Disposition', 'attachment; filename="academia-boitata-meus-dados.json"')
   async dados(@Quem() p: Pessoa) {
-    return JSON.stringify({ conta: { nome: p.name, email: p.email, criadaEm: p.createdAt }, ...(await dadosDe(this.db, p.id)) }, null, 2)
+    return JSON.stringify({ conta: { nome: p.name, email: p.email, criadaEm: p.createdAt, ultimoLogin: p.ultimoLogin }, ...(await dadosDe(this.db, p.id)) }, null, 2)
   }
 }

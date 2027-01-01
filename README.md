@@ -48,6 +48,7 @@ Para atualizar, gere de novo e substitua os arquivos. O progresso continua, desd
 
 - `develop`: tudo que é novo entra aqui. Cada push roda testes das regras, do servidor e das telas, tipos e build, sem publicar.
 - `main`: o que está no ar. A Hostinger acompanha esta branch e publica a cada push, **sem esperar os testes**.
+- **Versão:** a que aparece no fim dos Ajustes está em `apps/jogo/src/utility/versao.ts`. Suba o número a cada publicação.
 
 Para lançar, abra um pull request da `develop` para a `main`, espere os testes passarem e faça o merge. Nunca envie direto para a `main`.
 

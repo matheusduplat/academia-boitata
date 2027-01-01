@@ -24,7 +24,7 @@ a { color: #ffb199 } li { margin: .35rem 0 }
 <li>Sua senha, embaralhada de um jeito que nem nós conseguimos ler. Quem entra pelo Google não tem senha aqui.</li>
 <li>Se você entra pelo Google: a identificação da sua conta, o endereço da foto do perfil e as chaves de acesso que ele nos dá. Não lemos seus e-mails, contatos ou arquivos.</li>
 <li>Seu progresso: alunos, itens, ouro, runas e o resto da partida, com as últimas cópias.</li>
-<li>De cada acesso: a data, o endereço de internet (IP) e o navegador, para proteger a conta.</li>
+<li>De cada acesso, e do último login: a data, o endereço de internet (IP) e o navegador, para proteger a conta.</li>
 </ul>
 <h2>Para que usamos</h2>
 <p>Para você entrar, continuar de onde parou em qualquer aparelho e trocar a senha. Não vendemos nem repassamos seus dados, não mostramos anúncios e não acompanhamos você em outros sites. O jogo usa cookies apenas para manter você dentro da conta.</p>

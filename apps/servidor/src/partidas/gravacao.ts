@@ -130,6 +130,8 @@ export async function salvarPartida(db: Banco, usuario: string, { recomeco, revi
     const estado = completar(enviado, antes)
     const motivo = estado ? porQueNaoPode(estado.jogo) : 'itens'
     if (!estado || motivo) return { tipo: 'recusada', motivo: motivo ?? 'itens' }
+    // Ninguém volta de andar: quem quer recomeçar passa por `zerarProgresso`.
+    if (antes && !troca && estado.jogo.maiorAndar < antes.jogo.maiorAndar) return { tipo: 'recusada', motivo: 'voltou de andar' }
     if (p && antes) await guardarCopia(t, p, antes, !!troca)
     const nova = { revisao: (p?.revisao ?? 0) + 1, envio, versao, salva_em: agora }
     const { alunos: _a, itens: _i, ouro, maiorAndar, runas, grupo, ultimaVez: _u, ...resto } = estado.jogo
