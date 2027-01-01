@@ -91,6 +91,11 @@ export function ganharXp(aluno: Aluno, xp: number): Aluno {
   return { ...aluno, nivel, xp: nivel >= NIVEL_MAXIMO ? 0 : total }
 }
 
+/** Quem está na reserva aprende com o grupo, mas lutar ensina mais. */
+export const PARTE_DA_RESERVA = 0.5
+/** Experiência de uma luta ou soneca: inteira para quem lutou, uma parte para o resto da academia. */
+export const repartirXp = (alunos: Aluno[], lutaram: Set<string>, xp: number) => alunos.map((a) => ganharXp(a, lutaram.has(a.id) ? xp : xp * PARTE_DA_RESERVA))
+
 export function atributosDe(aluno: Aluno): Atributos {
   const r = {} as Atributos
   for (const a of ATRIBUTOS) {

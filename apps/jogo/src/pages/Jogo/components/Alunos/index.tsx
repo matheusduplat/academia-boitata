@@ -182,7 +182,8 @@ export function Alunos() {
 
         {(reserva.length > 0 || arrastado) && (
           <section ref={reservaRef} data-reserva className={cn('moldura scroll-mt-3 p-4', sobre === 'reserva' && arrastado && noGrupo(arrastado.id) && !faltaSemEle(jogo, arrastado.id) && 'bg-[#1d434b]')} aria-label="Reserva">
-            <h2 className="mb-3 font-heading text-xl">Reserva <span className="text-muted-foreground">{reserva.length}</span></h2>
+            <h2 className="font-heading text-xl">Reserva <span className="text-muted-foreground">{reserva.length}</span></h2>
+            <p className="mb-3 text-sm text-muted-foreground">Quem espera aqui ganha metade da experiência do grupo.</p>
             {pergunta('reserva')}
             {reserva.length > 4 && materias.length > 1 && (
               <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar por matéria">

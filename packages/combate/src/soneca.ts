@@ -1,4 +1,4 @@
-import { ganharXp } from './alunos.ts'
+import { repartirXp } from './alunos.ts'
 import { RUNAS } from './feiticos.ts'
 import { gerarItem } from './itens.ts'
 import { batalhaDaExpedicao, concluirBatalha, iniciarExpedicao, seguir } from './expedicao.ts'
@@ -28,6 +28,8 @@ export interface GanhoSoneca {
   itens: Item[]
   runas: Runa[]
   niveis: { nome: string; antes: number; depois: number }[]
+  /** Quantos da reserva subiram de nível. */
+  reserva: number
 }
 
 /**
@@ -58,7 +60,7 @@ export function renderAberto(e: EstadoJogo, segundos: number) {
 
 /** Soma duas ausências quando o jogador saiu de novo sem fechar o aviso da primeira. */
 export const juntarSonecas = (a: GanhoSoneca, b: GanhoSoneca): GanhoSoneca => ({
-  segundos: a.segundos + b.segundos, noLimite: b.noLimite, ouro: a.ouro + b.ouro, xp: a.xp + b.xp,
+  segundos: a.segundos + b.segundos, noLimite: b.noLimite, ouro: a.ouro + b.ouro, xp: a.xp + b.xp, reserva: Math.max(a.reserva, b.reserva),
   itens: [...a.itens, ...b.itens], runas: [...a.runas, ...b.runas],
   niveis: [
     ...a.niveis.map((n) => ({ ...n, depois: b.niveis.find((m) => m.nome === n.nome)?.depois ?? n.depois })),
@@ -85,12 +87,13 @@ export function receberSoneca(e: EstadoJogo, agora: number): { estado: EstadoJog
   const ids = new Set(e.grupo)
   const estoque = { ...e.runas }
   for (const r of runas) estoque[r]++
-  const alunos = e.alunos.map((a) => (ids.has(a.id) ? ganharXp(a, xp) : a))
+  const alunos = repartirXp(e.alunos, ids, xp)
   const novo = { ...estado, semente, ouro: e.ouro + ouro, runas: estoque, itens: [...e.itens, ...itens], alunos }
   return {
     estado: equiparMelhores(novo, itens.map((i) => i.id)),
     ganho: {
       segundos, noLimite: fora >= SONECA_MAXIMA, ouro, xp, itens, runas,
+      reserva: alunos.filter((a, i) => !ids.has(a.id) && a.nivel > e.alunos[i]!.nivel).length,
       niveis: grupoAtual(e).map((a) => ({ nome: a.nome, antes: a.nivel, depois: alunos.find((b) => b.id === a.id)!.nivel })).filter((n) => n.depois > n.antes),
     },
   }

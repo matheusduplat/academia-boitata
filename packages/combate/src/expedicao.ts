@@ -1,5 +1,5 @@
 /** Descer andar por andar: começar, concluir a luta e seguir. */
-import { ganharXp, mestresPorPoder } from './alunos.ts'
+import { mestresPorPoder, repartirXp } from './alunos.ts'
 import { simularBatalha } from './batalha.ts'
 import { efeitoDaEscola, type Construcoes } from './escola.ts'
 import { andarLiberado, grupoAtual, sortear, type EstadoJogo, type Expedicao } from './estado.ts'
@@ -78,7 +78,7 @@ export function concluirBatalha(e: EstadoJogo, luta?: ResultadoBatalha): EstadoJ
     ...e, semente, runas: estoque,
     ouro: e.ouro + ouro,
     itens: [...e.itens, ...itens],
-    alunos: e.alunos.map((a) => (ids.has(a.id) ? ganharXp(a, xp) : a)),
+    alunos: repartirXp(e.alunos, ids, xp),
     maiorAndar: r.vitoria ? Math.max(e.maiorAndar, x.andar) : e.maiorAndar,
     parada: r.vitoria ? Math.min(ANDARES, x.andar + 1) : x.andar,
     derrotas: r.vitoria ? 0 : e.derrotas + 1,

@@ -43,9 +43,10 @@ export function Soneca() {
               <div className={cartao}><Moeda className="size-6" /><div><dt className="text-sm text-muted-foreground">Ouro</dt><dd className="text-lg font-bold tabular-nums">+{numero(g.ouro)}</dd></div></div>
               <div className={cartao}><Sparkles className="size-6 shrink-0 text-[#5cbcff]" aria-hidden /><div><dt className="text-sm text-muted-foreground">Experiência</dt><dd className="text-lg font-bold tabular-nums">+{numero(g.xp)}</dd></div></div>
             </dl>
-            {g.niveis.length > 0 && (
+            {g.niveis.length + g.reserva > 0 && (
               <ul className="rounded-xl bg-muted p-3 text-sm" aria-label="Quem subiu de nível">
                 {g.niveis.map((n) => <li key={n.nome} className="flex justify-between gap-3"><span>{n.nome}</span><strong className="text-[#a9f57e] tabular-nums">nível {n.antes} para {n.depois}</strong></li>)}
+                {g.reserva > 0 && <li className="text-muted-foreground">{g.reserva === 1 ? 'Uma pessoa da reserva também subiu.' : `${g.reserva} pessoas da reserva também subiram.`}</li>}
               </ul>
             )}
             {g.itens.length + g.runas.length > 0 && (
