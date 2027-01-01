@@ -32,6 +32,17 @@ describe('contas', () => {
     expect(JSON.stringify(linhas)).not.toContain(SENHA)
   })
 
+  it('registra o último login', async () => {
+    const { email, id } = await criarConta(s)
+    const ultimo = async () => (await sql<{ em: Date }>`select "ultimoLogin" as em from usuarios where id = ${id}`.execute(s.db)).rows[0]!.em.getTime()
+    const antes = await ultimo()
+    expect(Date.now() - antes).toBeLessThan(60_000)
+    await entrar(email, 'senha-errada', '10.5.0.1')
+    expect(await ultimo()).toBe(antes)
+    await entrar(email, SENHA, '10.5.0.1')
+    expect(await ultimo()).toBeGreaterThan(antes)
+  })
+
   it('recusa senha curta e e-mail que já tem conta', async () => {
     const { email } = await criarConta(s)
     const nova = (corpo: object, ip: string) => s.pedir('/api/auth/sign-up/email', { metodo: 'POST', corpo: { name: 'Ana', email: 'ana@exemplo.com', password: SENHA, ...corpo }, ip })

@@ -9,6 +9,7 @@ import { useAnimacao, useMenosAnimacao } from '@/utility/animacao'
 import { contaDaAba } from '@/utility/conta'
 import { jogadorDaAba, sair } from '@/utility/jogador'
 import { soar, useVolumes } from '@/utility/som'
+import { VERSAO } from '@/utility/versao'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { ApagarConta, ComecarDoZero, MinhaConta } from '../MinhaConta'
 
@@ -51,6 +52,7 @@ export function Ajustes() {
             Menos animação <input type="checkbox" checked={menosAnimacao} onChange={(e) => escolherAnimacao(e.target.checked)} className="size-5 accent-[#ff8163]" />
           </label>
           <Button variant="ghost" className="h-11 shrink-0 text-destructive" onClick={() => { setAberto(false); setConfirmando(true) }}>{contaDaAba() ? 'Começar do zero' : 'Apagar progresso'}</Button>
+          <p className="text-center text-sm text-muted-foreground">{VERSAO}</p>
         </PopoverContent>
       </Popover>
       {apagando && <ApagarConta aoFechar={() => setApagando(false)} />}

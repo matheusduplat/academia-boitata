@@ -26,7 +26,7 @@ const opcoes = (config: Config, db: Banco, enviar: Enviar | null) => ({
   user: {
     modelName: 'usuarios',
     // A conta apagada continua na tabela, marcada: um e-mail é sempre uma conta só.
-    additionalFields: { apagadaEm: { type: 'date' as const, required: false, input: false }, apagadaPor: { type: 'string' as const, required: false, input: false, returned: false } },
+    additionalFields: { apagadaEm: { type: 'date' as const, required: false, input: false }, apagadaPor: { type: 'string' as const, required: false, input: false, returned: false }, ultimoLogin: { type: 'date' as const, required: false, input: false } },
   },
   // Fica dentro da conta até passar 30 dias sem jogar; cada dia de jogo renova.
   session: { modelName: 'sessoes', expiresIn: 30 * DIA, updateAge: DIA },
@@ -70,6 +70,8 @@ const opcoes = (config: Config, db: Banco, enviar: Enviar | null) => ({
           if (!c?.path?.startsWith('/callback/')) return false
           await reativarConta(db, s.userId, s.ipAddress ?? '')
         },
+        // Com o login salvo, a pessoa só entra de novo de vez em quando. A última vez que jogou está em `partidas.salva_em`.
+        after: async (s: { userId: string }) => { await sql`update usuarios set "ultimoLogin" = now() where id = ${s.userId}`.execute(db) },
       },
     },
     user: {

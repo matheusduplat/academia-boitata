@@ -21,8 +21,10 @@ export interface Config {
 }
 
 export function lerConfig(env: NodeJS.ProcessEnv): Config {
+  // Só a origem: sem https:// na frente ou com algo sobrando no fim, também serve.
+  const site = env.ENDERECO?.trim() && new URL(/^https?:\/\//i.test(env.ENDERECO.trim()) ? env.ENDERECO.trim() : `https://${env.ENDERECO.trim()}`)
   // Fora deste computador, nunca com o segredo de desenvolvimento, mesmo que esqueçam o NODE_ENV.
-  const producao = env.NODE_ENV === 'production' || !!env.BANCO || (!!env.ENDERECO && !['localhost', '127.0.0.1'].includes(new URL(env.ENDERECO).hostname))
+  const producao = env.NODE_ENV === 'production' || !!env.BANCO || (!!site && !['localhost', '127.0.0.1'].includes(site.hostname))
   if (producao) {
     const faltam = ['ENDERECO', 'BANCO', 'SEGREDO'].filter((n) => !env[n])
     if (faltam.length) throw new Error(`Falta configurar: ${faltam.join(', ')}. Veja apps/servidor/.env.exemplo.`)
@@ -31,7 +33,7 @@ export function lerConfig(env: NodeJS.ProcessEnv): Config {
   const porta = /\D/.test(env.PORT ?? '') ? env.PORT! : Number(env.PORT || 3000)
   return {
     porta, producao,
-    endereco: (env.ENDERECO ?? `http://localhost:${porta}`).replace(/\/+$/, ''),
+    endereco: site ? site.origin : `http://localhost:${porta}`,
     banco: env.BANCO || undefined,
     segredo: env.SEGREDO || 'so-para-desenvolver-neste-computador',
     google: env.GOOGLE_ID && env.GOOGLE_SEGREDO ? { id: env.GOOGLE_ID, segredo: env.GOOGLE_SEGREDO } : undefined,

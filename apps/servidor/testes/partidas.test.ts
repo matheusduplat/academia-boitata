@@ -69,6 +69,14 @@ describe('partida no banco', () => {
     }
   })
 
+  it('ninguém volta de andar, nem com a revisão certa', async () => {
+    await novo()
+    const longe = salvo(jogada(12))
+    await salvar(envio(0, longe))
+    expect(await salvar(envio(1, salvo(jogada(0))))).toMatchObject({ status: 422, corpo: { motivo: 'voltou de andar' } })
+    expect((await ler()).estado!.jogo.maiorAndar).toBe(longe.jogo.maiorAndar)
+  })
+
   it('começar do zero tira tudo do banco, registra o pedido, e nenhum aparelho traz o antigo de volta', async () => {
     await novo()
     await salvar(envio(0, salvo(jogada())))
