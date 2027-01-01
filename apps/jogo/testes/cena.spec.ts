@@ -1,6 +1,6 @@
 import type { EstadoJogo } from '@boitata/combate'
 import type { Page } from '@playwright/test'
-import { expect, test } from './apoio'
+import { expect, pintar, test } from './apoio'
 import { abrir, achadoDe, ate, diferenca, eventosDe, foto, lutaCom, quando, rende, venceu } from './apoioCena'
 
 /** A configuração geral pede menos animação; aqui os efeitos precisam estar ligados. */
@@ -16,13 +16,14 @@ function duracaoCerta(e: EstadoJogo) {
 const correr = async (page: Page, inicio: number, segundos: number) => {
   const falta = Math.round(inicio + segundos * 1000 - await page.evaluate(() => performance.now()))
   expect(falta, 'o teste chegou tarde ao instante que queria ver').toBeGreaterThan(0)
+  await pintar(page)
   await page.clock.runFor(falta)
 }
 const visivel = (page: Page, sim: boolean) => page.evaluate((s) => {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (s ? 'visible' : 'hidden') })
   document.dispatchEvent(new Event('visibilitychange'))
 }, sim)
-const parada = async (page: Page) => { const antes = await foto(page); await page.clock.runFor(160); const d = await diferenca(page, antes, await foto(page)); return d < 10 }
+const parada = async (page: Page) => { await pintar(page); await page.clock.runFor(40); const antes = await foto(page); await page.clock.runFor(160); const d = await diferenca(page, antes, await foto(page)); return d < 10 }
 
 test('o chefe é apresentado pelo nome, no lugar do número do andar', async ({ page }) => {
   await abrir(page, lutaCom(10, 9, 40, venceu))

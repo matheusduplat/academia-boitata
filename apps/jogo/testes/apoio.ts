@@ -1,8 +1,27 @@
 import { criarAluno, criarSorte, gerarItem, novoJogo, type EstadoJogo } from '@boitata/combate'
 import { expect, test as base, type Page } from '@playwright/test'
 
+declare global { interface Window { pinta?: boolean } }
+/** Liga a pintura da luta; quem compara fotos chama antes de andar o relógio. */
+export const pintar = (page: Page, sim = true) => page.evaluate((s) => { window.pinta = s }, sim)
+
 /** Todo teste falha se a página der erro, mesmo que a tela pareça certa. */
-export const test = base.extend<{ semErros: void }>({
+export const test = base.extend<{ semErros: void; semVideo: void }>({
+  /** Sem placa de vídeo, pintar cada quadro da luta custa mais que o teste inteiro. A cena roda igual; só não chega à tela até alguém pedir. */
+  semVideo: [async ({ context }, usar) => {
+    if (process.env.CI || process.env.SEM_VIDEO) await context.addInitScript(() => {
+      const gl = WebGL2RenderingContext.prototype
+      const naTela = new WeakMap<WebGL2RenderingContext, boolean>()
+      const ligar = gl.bindFramebuffer
+      gl.bindFramebuffer = function (alvo, quadro) { naTela.set(this, !quadro); ligar.call(this, alvo, quadro) }
+      for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'] as const) {
+        const desenhar = gl[k] as (...a: number[]) => void
+        // Retratos e texturas guardadas são pintados fora da tela, e esses continuam de verdade.
+        Object.assign(gl, { [k]: function (this: WebGL2RenderingContext, ...a: number[]) { if (window.pinta || naTela.get(this) === false) desenhar.apply(this, a) } })
+      }
+    })
+    await usar()
+  }, { auto: true }],
   semErros: [async ({ page }, usar) => {
     const erros: string[] = []
     page.on('pageerror', (e) => erros.push(e.message))

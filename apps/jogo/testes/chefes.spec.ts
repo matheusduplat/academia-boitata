@@ -2,7 +2,7 @@ import { Container } from 'pixi.js'
 import { desenharBoitata } from '@/utility/cena/figuras/chefe/boitata'
 import { desenharIpupiara } from '@/utility/cena/figuras/chefe/ipupiara'
 import { desenharMula } from '@/utility/cena/figuras/chefe/mula'
-import { expect, test } from './apoio'
+import { expect, pintar, test } from './apoio'
 import { abrir, ate, diferenca, foto, lutaCom, quando, venceu } from './apoioCena'
 
 const CHEFES = [['Boitatá', 10, desenharBoitata], ['Mula sem Cabeça', 20, desenharMula], ['Ipupiara', 30, desenharIpupiara]] as const
@@ -56,6 +56,7 @@ for (const [nome, andar] of CHEFES) test.describe(nome, () => {
   test('com menos animação fica parado, e a barra de vida corre abaixo dos pés', async ({ page }) => {
     await abrir(page, jogo())
     await ate(page, 'Chefe da Ruína', 5)
+    await pintar(page)
     await page.clock.runFor(600)
     const cena = await foto(page)
     const barra = await page.evaluate(async (f) => {
@@ -88,10 +89,13 @@ for (const [nome, andar] of CHEFES) test.describe(nome, () => {
     test('está vivo na espera e luta até cair, sem erro na página', async ({ page }) => {
       await abrir(page, jogo())
       await ate(page, 'Chefe da Ruína', 5)
-      await page.clock.runFor(2600)
+      await page.clock.runFor(2400)
+      await pintar(page)
+      await page.clock.runFor(200)
       const antes = await foto(page)
       await page.clock.runFor(250)
       expect(await diferenca(page, antes, await foto(page))).toBeGreaterThan(20)
+      await pintar(page, false)
       await ate(page, 'Vitória!', 120)
       expect(await quando(page, 'Vitória!')).not.toBeNull()
     })

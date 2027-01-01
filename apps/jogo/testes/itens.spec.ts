@@ -44,11 +44,13 @@ test.describe('com animação', () => {
   })
 
   test('a luz passa uma vez só nos épicos e depois a lista fica parada', async ({ page }) => {
+    // Conta quando começam: numa máquina lenta, a luz já passou quando o teste vai olhar.
+    await page.addInitScript(() => { let n = 0; document.addEventListener('animationstart', (e) => { if (e.animationName === 'arte-item-luz') document.documentElement.dataset.luzes = `${++n}` }) })
     await guardados(page, sessenta())
     await expect(page.locator('.arte-item')).toHaveCount(60)
     await expect(page.locator('.arte-item-luz')).toHaveCount(6)
     expect(await page.locator('.arte-item-luz').first().evaluate((e) => getComputedStyle(e, '::before').animationIterationCount)).toBe('1')
-    expect(await animadas(page)).toBe(6)
+    await expect(page.locator('html')).toHaveAttribute('data-luzes', '6')
     await expect.poll(() => animadas(page)).toBe(0)
   })
 

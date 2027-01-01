@@ -28,11 +28,11 @@ export async function abrir(page: Page, jogo: EstadoJogo) {
       c.prototype.fillText = function (this: CanvasRenderingContext2D & OffscreenCanvasRenderingContext2D, texto: string, ...resto: [number, number]) { window.escritos.push({ t: performance.now(), texto }); escrever.call(this, texto, ...resto) }
     }
   })
+  // Parado antes de a página abrir: numa máquina lenta, um relógio solto correria a luta enquanto o teste espera.
   await page.clock.install({ time: jogo.ultimaVez })
+  await page.clock.pauseAt(jogo.ultimaVez + 50)
   await abrirCom(page, jogo)
-  await expect(page.locator('canvas').first()).toBeAttached()
-  // Instalado, o relógio ainda corre sozinho; parado, só anda quando o teste manda.
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 50))
+  await expect.poll(async () => { await page.clock.runFor(20); return page.locator('canvas').count() }).toBeGreaterThan(0)
 }
 /** O que a primeira luta entrega. */
 export const achadoDe = (e: EstadoJogo) => concluirBatalha(e).ultima!.itens[0]!.nome
