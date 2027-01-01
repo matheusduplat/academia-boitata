@@ -17,12 +17,13 @@ const junto = await rolldown({
   external: (id) => id.startsWith('@electric-sql/') || (OPCIONAIS.test(id) && !existe(id)),
   onLog(nivel, log, seguir) { if (log.code !== 'EVAL') seguir(nivel, log) },
 })
-await junto.write({
-  file: daqui('../dist/main.js'), format: 'esm', codeSplitting: false,
-  // Lá, sem configuração, é melhor não ligar do que ligar com o banco e o segredo de desenvolvimento.
-  banner: "process.env.NODE_ENV ??= 'production'",
-})
+await junto.write({ file: daqui('../dist/servidor.mjs'), format: 'esm', codeSplitting: false })
 await junto.close()
+// A Hostinger abre a entrada com require(), que não aceita o await do servidor. Por isso ela só chama o arquivo de verdade.
+// Lá, sem configuração, é melhor não ligar do que ligar com o banco e o segredo de desenvolvimento.
+writeFileSync(daqui('../dist/main.js'), `process.env.NODE_ENV ??= 'production'
+import('./servidor.mjs').catch((e) => { console.error(e); process.exit(1) })
+`)
 cpSync(daqui('../apps/jogo/dist'), daqui('../dist/jogo'), { recursive: true })
-writeFileSync(daqui('../dist/package.json'), '{ "private": true, "type": "module" }\n')
+writeFileSync(daqui('../dist/package.json'), '{ "private": true }\n')
 console.log('Pronto: a pasta dist')

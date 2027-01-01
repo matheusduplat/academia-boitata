@@ -47,6 +47,18 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 As tabelas são criadas sozinhas na primeira vez que o servidor liga. Google e e-mail entram depois, com as variáveis do `apps/servidor/.env.exemplo`.
 
+### E-mail pelo Gmail
+
+Serve enquanto não há domínio próprio. Limites: cerca de 500 mensagens por dia, e os jogadores veem o endereço do Gmail.
+
+1. Ligue a verificação em duas etapas da conta Google e crie uma [senha de app](https://myaccount.google.com/apppasswords). A senha normal não funciona.
+2. Cadastre na Hostinger, trocando `@` do usuário por `%40` e tirando os espaços da senha de app:
+
+| Chave | Valor |
+| --- | --- |
+| `SMTP` | `smtps://SEU_USUARIO%40gmail.com:SENHA_DE_APP@smtp.gmail.com:465` |
+| `EMAIL_DE` | `Academia Boitatá <SEU_USUARIO@gmail.com>` |
+
 ## 3. Conferir antes de usar
 
 - `/api/saude` responde `{"ok":true}`.
