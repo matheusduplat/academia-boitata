@@ -102,7 +102,7 @@ Só depois da Feira funcionando. Falta decidir o que será vendido.
 ## Ordem sugerida
 
 1. **Jogo redondo, ainda sem servidor:** telas, celular, início do jogo, conteúdo e testes no navegador.
-2. **Contas e progresso online:** login e salvamento, com as regras conferidas no servidor, e testes do servidor.
+2. **Contas e progresso online** ([plano](contas.md)): login e salvamento, com as regras conferidas no servidor, e testes do servidor.
 3. **Reportes e monitoramento de erros.**
 4. **Painel:** jogadores, prêmios, códigos, reportes e erros.
 5. **Feira:** venda de itens entre jogadores, com ouro.
