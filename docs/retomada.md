@@ -65,11 +65,12 @@ Conferir no item 2 se repetir um andar com chefe ou de descanso não rende ouro 
 
 ### Professores só com o chefão da Ruína
 
-Pedido de 01/01/2027, à noite: professor novo só vem ao vencer o chefe final de uma Ruína. Hoje os quatro que faltam chegam nos andares 4, 10, 16 e 22, ou antes, pagando 100 de ouro por andar.
+Pedido de 01/01/2027, à noite: professor novo só vem de graça ao vencer o chefe final de uma Ruína. Hoje os quatro que faltam chegam nos andares 4, 10, 16 e 22, ou antes, pagando 100 de ouro por andar.
 
 - São 4 professores e só 3 Ruínas. Com uma por chefe, a Selma (a última em todos os começos) fica para a quarta Ruína, a fazer. Assim ninguém ganha dois de uma vez.
 - Proposta: vem com certeza na primeira vitória, sem sorte.
-- A decidir: se ainda dá para pagar em ouro e trazer antes. Pelo pedido ("só"), a compra sairia.
+- **Decidido:** a compra com ouro continua, para quem quer trazer o professor antes. Com ela, dá para ter a Selma mesmo sem a quarta Ruína.
+- Preço a conferir: a conta de hoje (100 de ouro por andar) daria 1.000, 2.000, 3.000 e 4.000. Medir quanto ouro a pessoa tem em cada ponto, para a compra não virar o caminho normal nem ficar impossível.
 - Quem já tem os professores fica com eles.
 - Medir de novo o começo: o segundo professor passa do andar 4 para o 10, e a meta "Encontre um professor nas Ruínas" e os textos mudam junto.
 
