@@ -9,18 +9,19 @@ import type { Aluno, HeroiId } from './tipos.ts'
 
 export const MAXIMO_ALUNOS = 8
 
-/** O que faltaria no grupo sem esta pessoa; null se ela pode sair. */
+/** O que quebraria a regra do grupo sem esta pessoa; null se ela pode sair. */
 export const faltaSemEle = (e: EstadoJogo, id: string) => faltaNoGrupo(grupoAtual(e).filter((a) => a.id !== id))
-/** O que faltaria no grupo depois da troca; null se ela pode ser feita. */
+/** O que quebraria a regra do grupo depois da troca; null se ela pode ser feita. */
 export const faltaNaTroca = (e: EstadoJogo, idA: string, idB: string) => faltaNoGrupo(grupoAtual(trocarLugares(e, idA, idB)))
 
 export function alternarNoGrupo(e: EstadoJogo, alunoId: string): EstadoJogo {
   if (e.grupo.includes(alunoId)) return faltaSemEle(e, alunoId) ? e : { ...e, grupo: e.grupo.filter((i) => i !== alunoId) }
-  return e.grupo.length < TAMANHO_GRUPO ? { ...e, grupo: [...e.grupo, alunoId] } : e
+  const novo = { ...e, grupo: [...e.grupo, alunoId] }
+  return e.grupo.length < TAMANHO_GRUPO && !faltaNoGrupo(grupoAtual(novo)) ? novo : e
 }
 
 /**
- * Troca duas pessoas de lugar, se o grupo continuar com professor e aluno. Entre o grupo e a reserva, quem entra também fica com os
+ * Troca duas pessoas de lugar, se o grupo continuar com um professor e algum aluno. Entre o grupo e a reserva, quem entra também fica com os
  * equipamentos de quem sai que forem melhores que os seus. Dentro do grupo, só muda a ordem.
  */
 export const trocarNoGrupo = (e: EstadoJogo, idA: string, idB: string): EstadoJogo => (faltaNaTroca(e, idA, idB) ? e : trocarLugares(e, idA, idB))
@@ -69,13 +70,13 @@ export function recrutar(e: EstadoJogo, materia: Aluno['materia']): EstadoJogo {
   }
 }
 
-/** Um professor entra para a academia, no nível do grupo, e já luta se houver vaga. */
+/** Um professor entra para a academia, no nível do grupo. Só luta se o grupo ainda não tiver professor. */
 export function admitirProfessor(e: EstadoJogo, id: HeroiId): EstadoJogo {
   const professor = criarHeroi(id, Math.max(1, Math.min(...grupoAtual(e).map((a) => a.nivel))))
   const feitico = feiticoDasRunas(professor.runas)!.feitico.id
   return {
     ...e, alunos: [...e.alunos, professor],
-    grupo: e.grupo.length < TAMANHO_GRUPO ? [...e.grupo, professor.id] : e.grupo,
+    grupo: e.grupo.length < TAMANHO_GRUPO && !grupoAtual(e).some((a) => a.heroi) ? [...e.grupo, professor.id] : e.grupo,
     descobertos: e.descobertos.includes(feitico) ? e.descobertos : [...e.descobertos, feitico],
   }
 }

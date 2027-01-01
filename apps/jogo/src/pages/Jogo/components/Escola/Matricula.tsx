@@ -1,6 +1,6 @@
 import { ANDAR_DA_MATERIA, criarAluno, criarSorte, custoRecrutar, grupoAtual, materiaLiberada, matriculados, MATERIAS, MAXIMO_ALUNOS, NOME_MATERIA, recrutar, SOBRE_MATERIA, TAMANHO_GRUPO, type Materia } from '@boitata/combate'
 import { GraduationCap, Lock } from 'lucide-react'
-import { toast } from 'sonner'
+import { avisar } from '@/utility/avisos'
 import { COR_MATERIA, COR_TEXTO_MATERIA } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
@@ -24,9 +24,9 @@ export function Matricula() {
     const { alunos, grupo: g } = useJogo.getState().jogo
     const novo = alunos[antes]
     if (!novo) return
-    toast.success(`${novo.nome} entrou para a academia!`, {
+    avisar.certo(`${novo.nome} entrou para a academia!`, {
       description: `${g.includes(novo.id) ? 'Já está no grupo e luta a partir da próxima batalha.' : 'Está na reserva. Para lutar, troque com alguém do grupo.'} Falta escolher as runas do feitiço.`,
-      duration: 9000, action: { label: 'Ver ficha', onClick: () => definir({ aba: 'alunos', alunoAberto: novo.id }) },
+      duration: 9000, icone: 'pessoa', action: { label: 'Ver ficha', onClick: () => definir({ aba: 'alunos', alunoAberto: novo.id }) },
     })
   }
 
@@ -35,7 +35,7 @@ export function Matricula() {
       <h3 className="font-heading text-xl">Matricular aluno</h3>
       <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">
         {lugares <= 0 ? `Todas as ${MAXIMO_ALUNOS} vagas estão ocupadas. Os professores que você encontra nas Ruínas entram de graça e não ocupam vaga.`
-          : <>Mais alunos, grupo mais forte: {TAMANHO_GRUPO} lutam, contando os professores, e os outros esperam na reserva. {vagas > 0 ? <strong className="text-foreground">Seu grupo tem {vagas === 1 ? '1 vaga' : `${vagas} vagas`}: quem chega já luta.</strong> : 'Seu grupo está completo: quem chega vai para a reserva.'}</>}
+          : <>Lutam até {TAMANHO_GRUPO - 1} alunos e um professor; os outros esperam na reserva. {vagas > 0 ? <strong className="text-foreground">Seu grupo tem {vagas === 1 ? '1 vaga' : `${vagas} vagas`}: quem chega já luta.</strong> : 'Seu grupo está completo: quem chega vai para a reserva.'}</>}
       </p>
       <ul className="mt-3 flex flex-wrap gap-2 text-sm">
         <li className="rounded-md bg-muted px-2.5 py-1">No grupo: <strong className="tabular-nums">{grupo.length} de {TAMANHO_GRUPO}</strong></li>

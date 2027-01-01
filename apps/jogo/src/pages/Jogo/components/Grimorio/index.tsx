@@ -1,11 +1,10 @@
-import { explicarFeitico, feiticoDasRunas, FEITICOS, grupoAtual, melhorMateriaPara, NOME_MATERIA, NOME_RUNA, runasQueFaltam, usarFeitico, type Aluno, type Feitico, type Runa } from '@boitata/combate'
+import { explicarFeitico, feiticoDasRunas, FEITICOS, grupoAtual, melhorMateriaPara, NOME_MATERIA, NOME_RUNA, RUNAS, runasQueFaltam, usarFeitico, type Aluno, type Feitico, type Runa } from '@boitata/combate'
 import { useState } from 'react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { avisar } from '@/utility/avisos'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { useTelaLarga } from '@/utility/hooks/useTelaLarga'
-import { Ajuda } from '../Ajuda'
 import { ArteFeitico } from '../ArteFeitico'
 import { Retrato } from '../Retrato'
 import { IconeRuna } from '../Runa'
@@ -23,7 +22,7 @@ function Pagina({ feitico: f }: { feitico: Feitico }) {
   const ideal = melhorMateriaPara(f)
   const usar = (a: Aluno) => {
     aplicar((e) => usarFeitico(e, a.id, f.id))
-    toast.success(`${a.nome} agora usa ${f.nome}.`, jogo.expedicao?.fase === 'lutando' ? { description: 'Vale a partir da próxima luta.' } : undefined)
+    avisar.certo(`${a.nome} agora usa ${f.nome}.`, { icone: 'magia', description: jogo.expedicao?.fase === 'lutando' ? 'Vale a partir da próxima luta.' : undefined })
   }
   return (
     <div className="flex flex-col gap-3">
@@ -51,6 +50,38 @@ function Pagina({ feitico: f }: { feitico: Feitico }) {
           })}
         </ul>
       </div>
+    </div>
+  )
+}
+
+const Runas = ({ runas }: { runas: Runa[] }) => runas.map((r) => <span key={r} className="flex items-center gap-1 rounded-md bg-[#10272d] px-1.5 py-1 text-sm font-semibold text-[#f3e3bd]"><IconeRuna runa={r} className="size-4" /> {NOME_RUNA[r]}</span>)
+
+/** O que falta, por quantidade de runas: diz quais servem no lugar do "?", sem contar que feitiço sai. */
+function PorDescobrir({ ocultos }: { ocultos: Feitico[] }) {
+  const [uma, duas, tres] = [1, 2, 3].map((n) => ocultos.map(receita).filter((r) => r.length === n)) as [Runa[][], Runa[][], Runa[][]]
+  const titulo = 'mt-3 text-sm font-semibold'
+  const linha = 'flex flex-wrap items-center gap-1.5 rounded-lg border-2 border-dashed border-[#b8965a] p-1.5'
+  return (
+    <div aria-label="Feitiços a descobrir" role="group">
+      {uma.length > 0 && <>
+        <h3 className={titulo}>Com uma runa sozinha</h3>
+        <p className="mb-1.5 text-sm text-[#6b4a22]">Encaixe só ela e deixe os outros dois espaços vazios.</p>
+        <p className={linha}><Runas runas={uma.map((r) => r[0]!)} /></p>
+      </>}
+      {duas.length > 0 && <>
+        <h3 className={titulo}>Com duas runas</h3>
+        <p className="mb-1.5 text-sm text-[#6b4a22]">No lugar do “?”, serve qualquer uma das que aparecem ao lado.</p>
+        <ul className="flex flex-col gap-1.5">
+          {RUNAS.filter((r) => duas.some((d) => d[0] === r)).map((r) => (
+            <li key={r} className={linha}><Receita runas={[r, null]} /><span className="text-sm text-[#6b4a22]">complete com</span><Runas runas={duas.filter((d) => d[0] === r).map((d) => d[1]!)} /></li>
+          ))}
+        </ul>
+      </>}
+      {tres.length > 0 && <>
+        <h3 className={titulo}>Com três runas</h3>
+        <p className="mb-1.5 text-sm text-[#6b4a22]">São as mais fortes. Duas já aparecem; a terceira é com você.</p>
+        <ul className="flex flex-wrap gap-1.5">{tres.map((r) => <li key={r.join()} className={linha}><Receita runas={[r[0]!, r[1]!, null]} /></li>)}</ul>
+      </>}
     </div>
   )
 }
@@ -87,10 +118,8 @@ export function Grimorio() {
           </ul>
           {ocultos.length > 0 && (
             <div className="mt-4 border-t border-[#b8965a] pt-3">
-              <p className="text-sm"><strong><Ajuda alvo={`Faltam ${ocultos.length}`} titulo="Como descobrir">{['Na ficha de alguém, encaixe runas em uma mistura nova.', 'Aqui aparece uma das runas de cada receita. O resto é com você.']}</Ajuda></strong> <span className="text-[#6b4a22]">Misture runas novas na ficha de alguém.</span></p>
-              <ul className="mt-2 flex flex-wrap gap-2" aria-label="Feitiços a descobrir">
-                {ocultos.map((f) => <li key={f.id} className="rounded-lg border-2 border-dashed border-[#b8965a] p-1"><Receita runas={receita(f).map((r, i) => (i === 0 ? r : null))} /></li>)}
-              </ul>
+              <p className="text-sm"><strong className="block text-base">Faltam {ocultos.length} feitiços</strong> <span className="text-[#6b4a22]">Para descobrir, encaixe as runas na ficha de alguém. A ordem não importa.</span></p>
+              <PorDescobrir ocultos={ocultos} />
             </div>
           )}
         </div>

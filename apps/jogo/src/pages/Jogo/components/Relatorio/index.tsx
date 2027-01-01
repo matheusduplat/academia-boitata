@@ -1,5 +1,5 @@
 import type { Feito, Relatorio as Dados } from '@boitata/combate'
-import { Heart, ShieldHalf, Swords, type LucideIcon } from 'lucide-react'
+import { ChevronDown, Heart, ShieldHalf, Swords, type LucideIcon } from 'lucide-react'
 import { COR_TEXTO_MATERIA, numero } from '@/utility/enumsAndObject/visual'
 import { Ajuda } from '../Ajuda'
 
@@ -13,7 +13,9 @@ const COLUNAS: { nome: string; sobre: string; cor: string; Icone: LucideIcon; va
 export function Relatorio({ dados }: { dados: Dados }) {
   return (
     <details className="group rounded-lg bg-muted px-3 py-2 text-sm">
-      <summary className="flex min-h-8 cursor-pointer items-center font-semibold">Quem mais ajudou na última luta</summary>
+      <summary className="flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring">Quem mais ajudou na última luta
+        <span className="flex items-center gap-1 text-[#ffd98a]"><span className="group-open:hidden">Ver</span><span className="hidden group-open:inline">Fechar</span><ChevronDown className="size-5 transition-transform group-open:rotate-180" aria-hidden /></span>
+      </summary>
       <table className="mt-2 w-full table-fixed border-separate border-spacing-x-1.5 border-spacing-y-1">
         <thead><tr><th className="w-[27%] text-left font-normal text-muted-foreground"><span className="sr-only">Nome</span></th>
           {COLUNAS.map(({ nome, sobre, cor, Icone }) => <th key={nome} scope="col" className="text-left font-semibold" style={{ color: cor }}><Ajuda alvo={<span className="flex items-center gap-1"><Icone className="size-3.5 shrink-0 max-sm:hidden" aria-hidden />{nome}</span>} titulo={nome} cor={cor} className="no-underline">{sobre}</Ajuda></th>)}

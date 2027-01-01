@@ -19,6 +19,15 @@ export function equipar(e: EstadoJogo, alunoId: string, itemId: string): EstadoJ
   }
 }
 
+/** Passa um item em uso para outra pessoa; se ela já usa um do mesmo tipo, os dois trocam. */
+export function passarItem(e: EstadoJogo, deId: string, paraId: string, tipo: TipoItem): EstadoJogo {
+  const [de, para] = [deId, paraId].map((id) => e.alunos.find((a) => a.id === id))
+  const item = de?.equipamentos[tipo]
+  if (!de || !para || !item || de === para) return e
+  const vestir = (a: Aluno, novo?: Item) => { const { [tipo]: _, ...resto } = a.equipamentos; return { ...a, equipamentos: novo ? { ...resto, [tipo]: novo } : resto } }
+  return { ...e, alunos: e.alunos.map((a) => (a === de ? vestir(a, para.equipamentos[tipo]) : a === para ? vestir(a, item) : a)) }
+}
+
 export const ganhoAoEquipar = (a: Aluno, item: Item) => Math.round(pontuar(item.bonus) - pontuar(a.equipamentos[item.tipo]?.bonus ?? {}))
 
 /** Quantos itens guardados melhorariam alguém do grupo. */

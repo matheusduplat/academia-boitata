@@ -157,3 +157,24 @@ test('o lendário mostra o poder dele, vem travado e a ajuda diz as chances', as
   await expect(page.getByText('Lendário: 0,5%')).toBeVisible()
   if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/chances-${test.info().project.name}.png` })
 })
+
+test('passa um item em uso para outra pessoa, e quem já tinha um troca', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  const base = comItens([])
+  const [a, b] = base.alunos
+  const e = { ...base, alunos: base.alunos.map((x) => (x === b ? { ...x, equipamentos: { ...x.equipamentos, manto: undefined } } : x)) } as EstadoJogo
+  await abrirCom(page, JSON.parse(JSON.stringify(e)))
+  await irPara(page, 'Mochila')
+  const itensDe = (nome: string) => page.getByRole('list', { name: `Itens de ${nome}` })
+  const [cajadoA, mantoA, cajadoB] = [a!.equipamentos.cajado!, a!.equipamentos.manto!, b!.equipamentos.cajado!]
+  for (const [i, acao] of [[mantoA, 'Passar para'], [cajadoA, 'Trocar com']] as const) {
+    await itensDe(a!.nome).getByRole('button', { name: `Ver ${i.nome}` }).click()
+    await page.getByRole('button', { name: 'Passar para outra pessoa' }).click()
+    expect(await semSobra(page)).toBeLessThanOrEqual(0)
+    await page.getByRole('button', { name: `${acao} ${b!.nome}` }).click()
+    await expect(page.getByText(`${b!.nome} agora usa ${i.nome}.`)).toBeVisible()
+    await expect(page.getByRole('dialog')).toBeHidden()
+  }
+  await expect(itensDe(a!.nome)).toContainText('Sem manto')
+  await expect(itensDe(a!.nome).getByRole('button', { name: `Ver ${cajadoB.nome}` })).toBeVisible()
+})

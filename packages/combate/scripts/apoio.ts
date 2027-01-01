@@ -5,10 +5,10 @@ type Vaga = [Materia | HeroiId, EspacosDeRuna]
 export const GRUPOS: Record<string, Vaga[]> = {
   'inicial, com fogo': [['runas', ['agua', 'agua', null]], ['elementos', ['fogo', 'vento', null]], ['alquimia', ['agua', 'vida', null]], ['quiteria', ['agua', 'vida', null]]],
   'inicial, sem fogo': [['runas', ['agua', 'agua', null]], ['elementos', ['vento', 'vento', null]], ['alquimia', ['agua', 'vida', null]], ['quiteria', ['agua', 'vida', null]]],
-  '2 de dano': [['runas', ['agua', 'agua', null]], ['elementos', ['agua', 'vento', null]], ['alquimia', ['agua', 'vida', null]], ['elementos', ['vento', 'vento', null]]],
-  'com Invocação': [['runas', ['agua', 'agua', null]], ['elementos', ['vento', 'vento', null]], ['alquimia', ['agua', 'vida', null]], ['invocacao', ['vento', 'vento', null]]],
-  'com Ilusão': [['runas', ['agua', 'agua', null]], ['elementos', ['vento', 'vento', null]], ['alquimia', ['agua', 'vida', null]], ['ilusao', ['vento', 'vento', null]]],
-  'sem cura': [['runas', ['agua', 'agua', null]], ['elementos', ['vento', 'vento', null]], ['elementos', ['agua', 'vento', null]], ['ilusao', ['vento', 'vento', null]]],
+  '2 de dano': [['runas', ['agua', 'agua', null]], ['elementos', ['agua', 'vento', null]], ['quiteria', ['agua', 'vida', null]], ['elementos', ['vento', 'vento', null]]],
+  'com Invocação': [['runas', ['agua', 'agua', null]], ['elementos', ['vento', 'vento', null]], ['quiteria', ['agua', 'vida', null]], ['invocacao', ['vento', 'vento', null]]],
+  'com Ilusão': [['runas', ['agua', 'agua', null]], ['elementos', ['vento', 'vento', null]], ['quiteria', ['agua', 'vida', null]], ['ilusao', ['vento', 'vento', null]]],
+  'sem cura': [['runas', ['agua', 'agua', null]], ['elementos', ['vento', 'vento', null]], ['icaro', ['agua', 'vento', null]], ['ilusao', ['vento', 'vento', null]]],
 }
 const ehHeroi = (m: Materia | HeroiId): m is HeroiId => ['quiteria', 'zuri', 'tico', 'icaro', 'selma'].includes(m)
 

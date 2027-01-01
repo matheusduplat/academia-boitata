@@ -130,7 +130,11 @@ test('os ajustes trocam de jogador sem perder o progresso, e apagar pede confirm
 test('o grimório põe um feitiço em um aluno', async ({ page }) => {
   await abrirCom(page, partida({ parada: 1, descobertos: ['agua+agua', 'fogo+vento', 'agua+vida', 'fogo+vida'] }))
   await irPara(page, 'Grimório')
-  await expect(page.getByRole('list', { name: 'Feitiços a descobrir' }).getByRole('listitem')).toHaveCount(20)
+  await expect(page.getByText('Faltam 20 feitiços')).toBeVisible()
+  // Cada mistura que falta diz o que serve no lugar do "?"; as já descobertas não aparecem.
+  const faltam = page.getByRole('group', { name: 'Feitiços a descobrir' })
+  await expect(faltam.getByText('complete com').first().locator('..')).toContainText('Água')
+  await expect(faltam.getByText('Encaixe só ela')).toBeVisible()
   await page.getByRole('button', { name: /Brasa Acolhedora/ }).first().click()
   await page.getByRole('button', { name: /usa Brasa Acolhedora/ }).first().click()
   await expect(page.getByText('Já usa')).toBeVisible()
@@ -222,4 +226,26 @@ test('ao tocar em um espaço de runa, as runas aparecem na tela', async ({ page 
     const [l, b] = [(await lista.boundingBox())!, (await barra.boundingBox())!]
     return l.y >= 0 && l.y + l.height <= (b.y > l.y ? b.y : page.viewportSize()!.height)
   }).toBe(true)
+})
+
+test('avisos ficam juntos em um quadro, cada um com seu X, e o tempo para com o mouse em cima', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  // Duas vendas seguidas: dois avisos.
+  await abrirCom(page, partida({ maiorAndar: 1, parada: 1, itens: [item('a', 2), item('b', 4)] }))
+  await irPara(page, 'Mochila')
+  const avisos = page.getByRole('region', { name: 'Avisos', exact: true })
+  for (let i = 1; i <= 2; i++) {
+    await page.getByRole('button', { name: /^Vender .* por/ }).first().click()
+    await expect(avisos.getByRole('listitem').filter({ hasText: 'vendido por' })).toHaveCount(i)
+  }
+  const lerCaixas = () => avisos.getByRole('listitem').evaluateAll((l) => l.map((x) => { const { top, bottom } = x.getBoundingClientRect(); return { top, bottom } }))
+  // Cada um sobe ao entrar; a conta vale quando param.
+  await expect.poll(async () => Math.max(...(await lerCaixas()).map((c, i, l) => (i ? Math.abs(c.top - l[i - 1]!.bottom) : 0))), 'sem vão nem sobreposição').toBeLessThanOrEqual(2)
+  const caixas = await lerCaixas()
+  const nav = (await page.getByRole('navigation').boundingBox())!
+  expect(caixas.at(-1)!.bottom).toBeLessThanOrEqual(nav.y)
+  await page.getByRole('button', { name: /^Fechar aviso/ }).last().click()
+  await expect(avisos.getByRole('listitem').filter({ hasText: 'vendido por' })).toHaveCount(1)
+  while (await avisos.getByRole('listitem').count()) await page.getByRole('button', { name: /^Fechar aviso/ }).first().click()
+  await expect(avisos).toBeEmpty()
 })

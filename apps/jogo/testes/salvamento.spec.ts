@@ -41,7 +41,7 @@ const vigiar = (page: Page) => page.addInitScript((chave) => {
   new MutationObserver((mudancas) => {
     for (const m of mudancas) {
       if (m.type === 'attributes' && (m.target as Element).getAttribute('aria-label')?.startsWith('Vida ')) v.golpes++
-      for (const n of m.addedNodes) if (n instanceof Element) for (const a of [n, ...n.querySelectorAll('[data-sonner-toast]')]) if (a.matches('[data-sonner-toast]')) v.avisos.push(a.textContent)
+      for (const n of m.addedNodes) if (n instanceof Element) for (const a of [n, ...n.querySelectorAll('[data-aviso]')]) if (a.matches('[data-aviso]')) v.avisos.push(a.textContent)
     }
   }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-label'] })
 }, CHAVE)

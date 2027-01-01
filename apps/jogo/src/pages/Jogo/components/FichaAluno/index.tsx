@@ -3,9 +3,9 @@ import {
 } from '@boitata/combate'
 import { Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { avisar } from '@/utility/avisos'
 import { COR_ELEMENTO } from '@/utility/enumsAndObject/visual'
 import { menosAnimacao } from '@/utility/animacao'
 import { lerChance } from '@/utility/hooks/Jogo/useChances'
@@ -60,7 +60,7 @@ export function FichaAluno({ aluno, acoes }: { aluno: Aluno; acoes?: ReactNode }
     aplicar((e) => encaixarRuna(e, aluno.id, espaco, runa))
     const { descobertos, alunos } = useJogo.getState().jogo
     if (descobertos.length > antes) soar('descoberta')
-    if (descobertos.length > antes) toast.success(`Feitiço descoberto: ${feiticoDasRunas(alunos.find((a) => a.id === aluno.id)!.runas)!.feitico.nome}`)
+    if (descobertos.length > antes) avisar.certo(`Feitiço descoberto: ${feiticoDasRunas(alunos.find((a) => a.id === aluno.id)!.runas)!.feitico.nome}`)
     setEspaco(null)
   }
 

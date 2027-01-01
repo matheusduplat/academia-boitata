@@ -1,7 +1,7 @@
 /** Joga partidas inteiras com um jogador automático e mede o ritmo do jogo com cada professor inicial. Uso: node scripts/balancear.ts [partidas] [sozinho] [professor] */
 import {
   comprarRuna, seguir, construir, custoConstrucao, custoMelhoria, melhorarEquipado, TAMANHO_GRUPO, TIPOS_ITEM, batalhaDaExpedicao, concluirBatalha, concluirProva, custoRecrutar,
-  encaixarRuna, equiparMelhores, faltaNoGrupo, grupoAtual, HEROIS, iniciarExpedicao, iniciarProva, INICIOS, matriculados, novoJogo, podeFazerProva, poderDeCombate,
+  encaixarRuna, equiparMelhores, faltaNoGrupo, grupoAtual, HEROIS, iniciarExpedicao, iniciarProva, INICIOS, matriculados, montarMelhorGrupo, novoJogo, podeFazerProva, poderDeCombate,
   receberMetas, recrutar, type EstadoJogo, type HeroiId, type Materia, type Runa,
 } from '../src/index.ts'
 
@@ -28,22 +28,24 @@ const RUNAS_DE: Record<Materia, Runa[][]> = {
   elementos: [['vento', 'fogo'], ['fogo'], ['vento'], ['vida']], invocacao: [], ilusao: [],
 }
 
-/** Alguém de Runas, alguém de Alquimia e os dois mais fortes entre os outros, contando os itens; se faltar professor ou aluno, o último dá a vez. */
+/** O professor mais forte, alguém de Runas, alguém de Alquimia e os mais fortes que couberem, contando os itens. */
 function escalar(e: EstadoJogo): string[] {
   const porPoder = [...e.alunos].sort((a, b) => poderDeCombate(b) - poderDeCombate(a))
-  const base = (['runas', 'alquimia'] as const).flatMap((m) => porPoder.find((a) => a.materia === m) ?? [])
-  const grupo = [...base, ...porPoder.filter((a) => !base.includes(a))].slice(0, TAMANHO_GRUPO)
-  const falta = faltaNoGrupo(grupo)
-  if (falta) grupo[grupo.length - 1] = porPoder.find((a) => !!a.heroi === (falta === 'professor'))!
+  const professor = porPoder.find((a) => a.heroi)!
+  const alunos = porPoder.filter((a) => !a.heroi)
+  const base = (['runas', 'alquimia'] as const).flatMap((m) => (professor.materia === m ? [] : alunos.find((a) => a.materia === m) ?? []))
+  const grupo = [professor, ...base, ...alunos.filter((a) => !base.includes(a))].slice(0, TAMANHO_GRUPO)
   return grupo.map((a) => a.id)
 }
 
 function cuidarDaEscola(e: EstadoJogo): EstadoJogo {
-  let s = receberMetas({ ...e, grupo: escalar(e) })
+  // Com todos matriculados, aperta "Montar o melhor grupo" de vez em quando, como faz quem está preso em um andar.
+  const completo = matriculados(e) >= ALUNOS && e.grupo.length >= TAMANHO_GRUPO
+  let s = receberMetas(!completo ? { ...e, grupo: escalar(e) } : e.derrotas % 4 === 3 ? montarMelhorGrupo(e) : e)
   s = equiparMelhores(s)
   if (matriculados(s) < ALUNOS && s.ouro >= custoRecrutar(s)) {
     // Primeiro a matéria que falta; depois, mais dano.
-    const nova = (['runas', 'alquimia'] as const).find((m) => !s.alunos.some((a) => a.materia === m)) ?? 'elementos'
+    const nova = (['runas', 'alquimia'] as const).find((m) => !s.alunos.some((a) => a.materia === m && (!a.heroi || s.grupo.includes(a.id)))) ?? 'elementos'
     s = recrutar(s, nova)
     const { id } = s.alunos.at(-1)!
     for (const r of RUNAS_DE[nova]) if (s.alunos.at(-1)!.runas.every((x) => !x)) s = trocarRunas(s, id, r)
@@ -98,7 +100,7 @@ export function medir(inicial: HeroiId, partidas: number, atento = true) {
       if (e.alunos.some((a) => a.nivel >= 10)) marcar('nível 10')
       if (e.alunos.some((a) => a.nivel >= 20)) marcar('nível 20')
       if (e.alunos.some((a) => a.mestre)) marcar('mestre')
-      if (faltaNoGrupo(grupoAtual(e))) throw new Error('Grupo sem professor ou sem aluno')
+      if (faltaNoGrupo(grupoAtual(e))) throw new Error('Grupo fora da regra')
     }
     if (!feito.has('ipupiara')) semFim++
   }

@@ -8,7 +8,7 @@ export function posicionar(atores: Ator[], L: number, chao: number) {
   const criaturas = atores.filter((a) => a.dados.dono)
   const grupo = atores.filter((a) => a.dados.lado === 'grupo' && !a.dados.dono)
     .sort((a, b) => Number(b.vida > 0) - Number(a.vida > 0) || Number(b.dados.materia === 'runas') - Number(a.dados.materia === 'runas'))
-  const frente = L / 2 - 34
+  const frente = L / 2 - 44
   const atras = frente - Math.min(172, L * 0.15)
   const passo = Math.min(88, (atras - 56) / Math.max(1, grupo.length - 2))
   grupo.forEach((a, i) => {
@@ -32,6 +32,9 @@ export function posicionar(atores: Ator[], L: number, chao: number) {
   return ultimo ? { centro: (frente + ultimo.x) / 2, meia: (frente - ultimo.x) / 2 + 62 } : { centro: frente, meia: 80 }
 }
 
+/** Chão livre entre o grupo e os inimigos. */
+const ESPACO = 34
+
 /** Os inimigos vivos se juntam diante do aluno que estiver mais à frente. */
 export function lugaresDosInimigos(atores: Ator[], L: number): Map<Ator, number> {
   const vivos = atores.filter((a) => a.vida > 0)
@@ -40,7 +43,7 @@ export function lugaresDosInimigos(atores: Ator[], L: number): Map<Ator, number>
   const lugares = new Map<Ator, number>()
   if (!inimigos.length) return lugares
   const frente = alunos.length ? alunos.reduce((x, y) => (y.x > x.x ? y : x)) : null
-  let x = (frente?.x ?? L / 2) + (frente?.desenho.raio ?? 30) + 10
+  let x = (frente?.x ?? L / 2) + (frente?.desenho.raio ?? 30) + ESPACO
   let anterior = 0
   for (const a of inimigos) {
     x += anterior * 1.08 + a.desenho.raio * (anterior ? 1.08 : 1)

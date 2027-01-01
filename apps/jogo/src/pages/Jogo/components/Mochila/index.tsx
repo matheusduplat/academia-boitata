@@ -3,9 +3,9 @@ import {
 } from '@boitata/combate'
 import { Lock, LockOpen } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { avisar } from '@/utility/avisos'
 import { COR_ELEMENTO, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
 import { soar } from '@/utility/som'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
@@ -45,12 +45,12 @@ function Guardados() {
     const total = lista.reduce((s, i) => s + precoDe(i), 0)
     soar('ouro')
     aplicar((e) => vender(e, lista.map((i) => i.id)))
-    toast(lista.length === 1 ? `${lista[0]!.nome}: vendido por ${numero(total)}.` : `${lista.length} itens vendidos por ${numero(total)}.`, {
-      duration: 8000,
+    avisar(lista.length === 1 ? `${lista[0]!.nome}: vendido por ${numero(total)}.` : `${lista.length} itens vendidos por ${numero(total)}.`, {
+      duration: 8000, icone: 'ouro',
       action: { label: 'Desfazer', onClick: () => {
         const antes = useJogo.getState().jogo
         aplicar((e) => desfazerVenda(e, lista))
-        if (useJogo.getState().jogo === antes) toast('Não deu para desfazer: o ouro da venda já foi gasto.')
+        if (useJogo.getState().jogo === antes) avisar('Não deu para desfazer: o ouro da venda já foi gasto.')
       } },
     })
   }

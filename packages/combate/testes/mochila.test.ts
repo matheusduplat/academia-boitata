@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { criarSorte, desfazerVenda, encaixarRuna, runasQueFaltam, travarItem, usarFeitico, equipar, equiparMelhores, gerarItem, melhorarEquipado, melhoriasNaMochila, novoJogo, poderDeCombate, precoDe, vender, type EstadoJogo } from '../src/index.ts'
+import { criarSorte, desfazerVenda, encaixarRuna, runasQueFaltam, travarItem, usarFeitico, equipar, equiparMelhores, gerarItem, melhorarEquipado, melhoriasNaMochila, novoJogo, passarItem, poderDeCombate, precoDe, vender, type EstadoJogo } from '../src/index.ts'
 import { antiga, totalRunas } from './apoio.ts'
 
 describe('mochila', () => {
@@ -12,6 +12,18 @@ describe('mochila', () => {
     expect(totalRunas(e)).toBe(total)
     expect(e.alunos[1]!.runas[2]).toBeNull()
     expect(Object.values(e.runas).every((n) => n >= 0)).toBe(true)
+  })
+  it('passar um item em uso não cria nem perde nada, e quem já tinha um troca', () => {
+    const [a, b] = [1, 2].map((n) => ({ ...gerarItem(`i${n}`, 5, criarSorte(n + 3)), tipo: 'cajado' as const }))
+    const e = equipar({ ...antiga(5), itens: [a!, b!] }, 'aluno-1', 'i1')
+    const em = (x: EstadoJogo) => x.alunos.map((p) => p.equipamentos.cajado?.id)
+    const passou = passarItem(e, 'aluno-1', 'aluno-2', 'cajado')
+    expect(em(passou)).toEqual([undefined, 'i1', undefined])
+    expect('cajado' in passou.alunos[0]!.equipamentos).toBe(false)
+    const trocou = passarItem(equipar(passou, 'aluno-3', 'i2'), 'aluno-2', 'aluno-3', 'cajado')
+    expect(em(trocou)).toEqual([undefined, 'i2', 'i1'])
+    expect(passarItem(e, 'aluno-2', 'aluno-1', 'cajado')).toBe(e)
+    expect(passarItem(e, 'aluno-1', 'aluno-1', 'cajado')).toBe(e)
   })
   it('equipar troca com a mochila e vender paga uma vez', () => {
     const [a, b] = [1, 2].map((n) => ({ ...gerarItem(`i${n}`, 5, criarSorte(n + 3)), tipo: 'cajado' as const }))

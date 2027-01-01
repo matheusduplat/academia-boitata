@@ -1,8 +1,9 @@
 import { Dialog } from '@base-ui/react/dialog'
-import { ganhoAoEquipar, equipar, grupoAtual, melhorado, MELHORIA_MAXIMA, NOME_MATERIA, NOME_RARIDADE, NOME_TIPO, poderDeCombate, TIPOS_ITEM, type Aluno, type TipoItem } from '@boitata/combate'
-import { ArrowRight, Gem, Shirt, Wand, X, Zap, type LucideIcon } from 'lucide-react'
+import { ganhoAoEquipar, equipar, grupoAtual, melhorado, MELHORIA_MAXIMA, NOME_MATERIA, NOME_RARIDADE, NOME_TIPO, passarItem, poderDeCombate, TIPOS_ITEM, type Aluno, type TipoItem } from '@boitata/combate'
+import { ArrowLeftRight, ArrowRight, Gem, Shirt, Wand, X, Zap, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { avisar } from '@/utility/avisos'
 import { COR_RARIDADE, COR_TEXTO_MATERIA, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { ArteItem, PoderLendario } from '../ArteItem'
@@ -11,9 +12,46 @@ import { Retrato } from '../Retrato'
 
 const ICONE: Record<TipoItem, LucideIcon> = { cajado: Wand, manto: Shirt, amuleto: Gem }
 
-/** O item de perto: atributos, o que a próxima melhoria traz e se há um melhor guardado. */
-function Detalhe({ aluno, tipo }: { aluno: Aluno; tipo: TipoItem }) {
+const sinal = (n: number) => <span className={n >= 0 ? 'text-[#a9f57e]' : 'text-[#ff9d9d]'}>{n >= 0 ? '+' : ''}{numero(n)}</span>
+
+/** A quem entregar o item, com o que muda no poder dos dois. Quem já usa um do mesmo tipo troca. */
+function Passar({ aluno, tipo, aoPassar }: { aluno: Aluno; tipo: TipoItem; aoPassar: () => void }) {
   const { jogo, aplicar } = useJogo()
+  const item = aluno.equipamentos[tipo]!
+  const noGrupo = (a: Aluno) => jogo.grupo.includes(a.id)
+  const outros = jogo.alunos.filter((a) => a.id !== aluno.id).sort((a, b) => Number(noGrupo(b)) - Number(noGrupo(a)))
+  const passar = (para: Aluno) => {
+    const dele = para.equipamentos[tipo]
+    aplicar((e) => passarItem(e, aluno.id, para.id, tipo))
+    aoPassar()
+    avisar.certo(`${para.nome} agora usa ${item.nome}.`, { icone: 'item', description: [dele && `${aluno.nome} ficou com ${dele.nome}.`, jogo.expedicao?.fase === 'lutando' && 'Vale a partir da próxima luta.'].filter(Boolean).join(' ') || undefined })
+  }
+  return (
+    <ul className="flex flex-col gap-1.5" aria-label="Passar para">
+      {outros.map((a) => {
+        const depois = passarItem(jogo, aluno.id, a.id, tipo)
+        const muda = (x: Aluno) => poderDeCombate(depois.alunos.find((y) => y.id === x.id)!) - poderDeCombate(x)
+        const dele = a.equipamentos[tipo]
+        return (
+          <li key={a.id} className="flex items-center gap-2.5 rounded-lg bg-background p-1.5">
+            <Retrato aluno={a} className="size-11 shrink-0 rounded-md" />
+            <p className="min-w-0 flex-1 text-sm leading-tight">
+              <strong className="block truncate text-base">{a.nome}{!noGrupo(a) && <span className="text-sm font-normal text-muted-foreground"> (reserva)</span>}</strong>
+              <span className="block truncate text-muted-foreground">{dele ? <>Usa <span style={{ color: COR_RARIDADE[dele.raridade] }}>{dele.nome}</span></> : `Sem ${NOME_TIPO[tipo].toLowerCase()}`}</span>
+              <span className="block text-muted-foreground tabular-nums">Poder {sinal(muda(a))}, e {aluno.nome} {sinal(muda(aluno))}</span>
+            </p>
+            <Button variant="secondary" className="h-10 shrink-0 px-3" aria-label={`${dele ? 'Trocar com' : 'Passar para'} ${a.nome}`} onClick={() => passar(a)}>{dele ? 'Trocar' : 'Passar'}</Button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** O item de perto: atributos, o que a próxima melhoria traz e se há um melhor guardado. */
+function Detalhe({ aluno, tipo, fechar }: { aluno: Aluno; tipo: TipoItem; fechar: () => void }) {
+  const { jogo, aplicar } = useJogo()
+  const [passando, setPassando] = useState(false)
   const item = aluno.equipamentos[tipo]
   if (!item) return null
   const cor = COR_RARIDADE[item.raridade]
@@ -45,6 +83,12 @@ function Detalhe({ aluno, tipo }: { aluno: Aluno; tipo: TipoItem }) {
           <Button variant="secondary" className="h-10 px-3" onClick={() => aplicar((e) => equipar(e, aluno.id, outro.i.id))}>Trocar</Button>
         </div>
       )}
+      {jogo.alunos.length > 1 && (
+        <div className="flex flex-col gap-2 border-t border-border pt-3">
+          <Button variant="secondary" className="h-11 w-full" aria-expanded={passando} onClick={() => setPassando(!passando)}><ArrowLeftRight aria-hidden /> Passar para outra pessoa</Button>
+          {passando && <Passar aluno={aluno} tipo={tipo} aoPassar={fechar} />}
+        </div>
+      )}
     </div>
   )
 }
@@ -59,7 +103,7 @@ export function ItensEmUso() {
 
   return (
     <div className="moldura p-4">
-      <p className="mb-3 text-sm text-muted-foreground">Toque em um item para ver o que ele dá e melhorar.</p>
+      <p className="mb-3 text-sm text-muted-foreground">Toque em um item para ver o que ele dá, melhorar ou passar para outra pessoa.</p>
       <ul className="grid gap-3 lg:grid-cols-2">
         {alunos.map((a) => (
           <li key={a.id} className="flex items-center gap-2.5 rounded-xl bg-muted p-2.5">
@@ -97,7 +141,7 @@ export function ItensEmUso() {
               <span className="text-sm font-semibold text-muted-foreground">Item em uso</span>
               <Dialog.Close aria-label="Fechar" className="-m-1 grid size-11 cursor-pointer place-items-center rounded-lg outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"><X className="size-5" aria-hidden /></Dialog.Close>
             </div>
-            {dono && aberto && <Detalhe aluno={dono} tipo={aberto.tipo} />}
+            {dono && aberto && <Detalhe aluno={dono} tipo={aberto.tipo} fechar={() => setAberto(null)} />}
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
