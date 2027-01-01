@@ -29,7 +29,9 @@ Cada registro tem quem pediu, a data, o IP e um resumo do que havia. Depois de u
 
 A lei não proíbe excluir: ela dá à pessoa o direito de pedir a exclusão, e deixa guardar só o necessário, com motivo e prazo. Por isso fica apenas nome, e-mail e o registro do pedido, e o progresso, que não serve para comprovar nada, sai de verdade. A página de privacidade explica isso.
 
-Falta decidir, de preferência com quem entenda da lei: por quanto tempo guardar o que ficou, e como atender quem pedir a eliminação completa.
+O prazo é de 6 meses. Ao ligar e uma vez por dia, o servidor apaga o nome, o e-mail e o IP de quem passou dele. Sobra só o registro, sem dizer de quem. Depois disso, o mesmo e-mail cria uma conta nova.
+
+Falta conferir com quem entenda da lei, e combinar como atender quem pedir a eliminação antes do prazo.
 
 ## Por que ainda existe uma cópia no navegador
 

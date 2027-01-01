@@ -42,11 +42,25 @@ export async function reativadaDepoisDe(db: Banco, email: string, segundos: numb
   return r.rows.length > 0
 }
 
+/** Por quanto tempo fica o nome e o e-mail de quem apagou a conta. Está escrito também na página de privacidade e no aviso do jogo. */
+export const MESES_GUARDADOS = 6
+/** Este final de endereço não existe na internet, e nunca será o de alguém. */
+const SEM_PESSOA = '@apagada.invalid'
+
+/** Passado o prazo, sobra só o que aconteceu, sem dizer com quem. O e-mail fica livre para uma conta nova. */
+export const esquecerPessoas = (db: Banco) => db.transaction().execute(async (t) => {
+  const { rows } = await sql<{ id: string }>`update usuarios set name = 'Conta apagada', email = 'apagada-' || lower(id) || ${SEM_PESSOA}, image = null
+    where "apagadaEm" < now() - make_interval(months => ${MESES_GUARDADOS}) and email not like ${`%${SEM_PESSOA}`} returning id`.execute(t)
+  if (rows.length) await t.updateTable('registros').set({ ip: '' }).where('usuario_id', 'in', rows.map((r) => r.id)).execute()
+  return rows.length
+})
+
 export async function estaApagada(db: Banco, id: string) {
   return (await sql`select 1 from usuarios where id = ${id} and "apagadaEm" is not null`.execute(db)).rows.length > 0
 }
 
 export async function contaApagada(db: Banco, email: string): Promise<string | null> {
+  if (email.trim().toLowerCase().endsWith(SEM_PESSOA)) return null
   const r = await sql<{ id: string }>`select id from usuarios where email = ${email.trim().toLowerCase()} and "apagadaEm" is not null`.execute(db)
   return r.rows[0]?.id ?? null
 }

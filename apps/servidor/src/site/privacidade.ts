@@ -1,3 +1,4 @@
+import { MESES_GUARDADOS } from '../contas/registros.ts'
 const seguro = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** Página simples, que também abre sem o jogo: o Google pede o endereço dela. */
@@ -34,8 +35,8 @@ a { color: #ffb199 } li { margin: .35rem 0 }
 <li>Apagar a conta, também nos Ajustes. O progresso, a senha e a ligação com o Google saem do banco na hora, e ninguém mais entra nela. Veja abaixo o que fica.</li>
 </ul>
 <h2>O que fica depois de apagar a conta</h2>
-<p>Guardamos seu nome, seu e-mail e o registro do pedido, com data, hora e endereço de internet (IP), para comprovar o que foi feito e para você poder voltar. Não usamos esses dados para mais nada. Se você se cadastrar de novo com o mesmo e-mail, a conta volta com o progresso zerado. Também registramos quando alguém pede para começar do zero.</p>
-<p>A Lei Geral de Proteção de Dados (LGPD) dá a você o direito de pedir também a eliminação do que ficou.${contato ? '' : ' Fale com quem mantém o jogo.'}</p>
+<p>Por ${MESES_GUARDADOS} meses, guardamos seu nome, seu e-mail e o registro do pedido, com data, hora e endereço de internet (IP), para comprovar o que foi feito e para você poder voltar. Não usamos esses dados para mais nada. Se você se cadastrar de novo com o mesmo e-mail nesse prazo, a conta volta com o progresso zerado. Depois dele, nome, e-mail e IP são apagados, e sobra só o registro de que uma conta foi apagada, sem dizer de quem. Também registramos quando alguém pede para começar do zero.</p>
+<p>A Lei Geral de Proteção de Dados (LGPD) dá a você o direito de pedir a eliminação antes desse prazo.${contato ? '' : ' Fale com quem mantém o jogo.'}</p>
 ${contato ? `<h2>Falar com a gente</h2>\n<p>Dúvidas ou pedidos sobre seus dados: <a href="mailto:${seguro(contato)}">${seguro(contato)}</a>.</p>` : ''}
 <p><a href="/">Voltar ao jogo</a></p>
 </main></body></html>`

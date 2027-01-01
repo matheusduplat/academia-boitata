@@ -1,6 +1,7 @@
 import { sql } from 'kysely'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { lerConfig } from '../src/comum/config.ts'
+import { esquecerPessoas } from '../src/contas/registros.ts'
 import { cookieDe, criarConta, ENDERECO, entrarComGoogle, envio, jogada, montarServidor, salvo, SENHA, type Servidor } from './apoio.ts'
 
 let s: Servidor
@@ -124,6 +125,27 @@ describe('contas', () => {
     expect((await entrar(email, SENHA, '10.5.0.3')).status).toBe(401)
     expect((await entrar(email, 'senha-nova-boa', '10.5.0.3')).status).toBe(200)
     expect((await cadastrar(email)).status).toBe(422)
+  })
+
+  it('depois de 6 meses, some quem era a pessoa, e o e-mail serve para uma conta nova', async () => {
+    const nova = async () => { const c = await criarConta(s); await apagar(c.cookie, SENHA); return c }
+    const [velha, recente, ativa] = [await nova(), await nova(), await criarConta(s)]
+    const voltar = (id: string, tempo: string) => sql`update usuarios set "apagadaEm" = now() - ${tempo}::interval where id = ${id}`.execute(s.db)
+    await voltar(velha.id, '6 months 1 day')
+    await voltar(recente.id, '5 months 25 days')
+    expect(await esquecerPessoas(s.db)).toBe(1)
+    expect(await esquecerPessoas(s.db)).toBe(0)
+    expect(await usuario(velha.email)).toEqual([])
+    const { rows: [resto] } = await sql<{ name: string; email: string }>`select name, email from usuarios where id = ${velha.id}`.execute(s.db)
+    expect(resto).toEqual({ name: 'Conta apagada', email: `apagada-${velha.id.toLowerCase()}@apagada.invalid` })
+    expect(await s.db.selectFrom('registros').select(['acao', 'ip']).where('usuario_id', '=', velha.id).execute()).toEqual([{ acao: 'conta apagada', ip: '' }])
+    // Ninguém pega a conta vazia pelo endereço inventado.
+    expect((await cadastrar(resto!.email)).status).toBe(422)
+    expect((await usuario(recente.email))[0]!.id).toBe(recente.id)
+    expect((await eu(ativa.cookie)).conta).toMatchObject({ email: ativa.email })
+    const r = await cadastrar(velha.email)
+    expect(r.status).toBe(200)
+    expect((await eu(cookieDe(r))).conta!.id).not.toBe(velha.id)
   })
 
   it('um e-mail é uma conta só, com Google ou com senha', async () => {

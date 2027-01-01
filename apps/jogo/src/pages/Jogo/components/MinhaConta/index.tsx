@@ -77,7 +77,7 @@ export function ApagarConta({ aoFechar }: { aoFechar: () => void }) {
         <form onSubmit={apagar} className="contents" noValidate>
           <AlertDialogHeader>
             <AlertDialogTitle>Apagar sua conta?</AlertDialogTitle>
-            <AlertDialogDescription>Alunos, professores, itens, ouro e todo o progresso são apagados na hora, e não dá para desfazer. Se você se cadastrar de novo com este e-mail, a conta volta, mas começa do zero. Guardamos seu nome, seu e-mail e o registro deste pedido.</AlertDialogDescription>
+            <AlertDialogDescription>Alunos, professores, itens, ouro e todo o progresso são apagados na hora, e não dá para desfazer. Se você se cadastrar de novo com este e-mail, começa do zero. Guardamos seu nome, seu e-mail e o registro deste pedido por 6 meses.</AlertDialogDescription>
           </AlertDialogHeader>
           {conta.senha && (
             <label className="flex flex-col gap-1.5 text-left font-semibold">Sua senha
