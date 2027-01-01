@@ -5,6 +5,8 @@ export interface Config {
   endereco: string
   /** Endereço do PostgreSQL. Sem ele, um banco de desenvolvimento na pasta `dados`. */
   banco?: string
+  /** Onde fica o banco de desenvolvimento. Sem ela, só na memória. */
+  pastaDoBanco?: string
   segredo: string
   google?: { id: string; segredo: string }
   email?: { smtp: string; de: string }

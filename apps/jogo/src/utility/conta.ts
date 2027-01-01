@@ -5,9 +5,7 @@ interface Servico { google: boolean; email: boolean }
 /** Só o servidor põe esta marca na página. Sem ela, não há contas: o jogo pede um nome e guarda tudo no navegador. */
 export const TEM_CONTAS = document.querySelector('meta[name="contas"]') !== null
 
-/** Última conta que entrou aqui, para continuar jogando quando a internet falha. */
-const ULTIMA = 'academia-boitata-conta'
-const chaveDa = (id: string) => `${ULTIMA}:${id}`
+const chaveDa = (id: string) => `academia-boitata-conta:${id}`
 
 let conta: Conta | null = null
 export const contaDaAba = () => conta
@@ -26,10 +24,8 @@ interface Marca {
   troca: boolean
   /** A pessoa apagou a partida. */
   apagar: boolean
-  /** Progressos só com nome que a pessoa já viu e não quis trazer. */
-  vistos: string[]
 }
-const VAZIA: Marca = { revisao: 0, envio: '', pendentes: [], desde: null, troca: false, apagar: false, vistos: [] }
+const VAZIA: Marca = { revisao: 0, envio: '', pendentes: [], desde: null, troca: false, apagar: false }
 let marca = VAZIA
 /** A página vai recarregar: no instante que ainda vive, não pode enviar nem anotar mais nada. */
 let congelada = false
@@ -48,7 +44,6 @@ export const marcarApagada = () => marcar({ apagar: true, desde: marca.desde ?? 
 function usar(c: Conta) {
   conta = c
   try { marca = { ...VAZIA, ...(JSON.parse(localStorage.getItem(`${chaveDa(c.id)}:marca`) ?? '{}') as Partial<Marca>) } } catch { marca = VAZIA }
-  try { localStorage.setItem(ULTIMA, JSON.stringify(c)) } catch { /* Só faz falta sem internet. */ }
 }
 
 /** Tira deste navegador o que é da conta. */
@@ -56,7 +51,6 @@ export function esquecer(comProgresso: boolean) {
   congelada = true
   marca = VAZIA
   if (conta && comProgresso) for (const fim of ['', ':marca', ':copia', ':copia-2', ':copia-3']) localStorage.removeItem(chaveDa(conta.id) + fim)
-  localStorage.removeItem(ULTIMA)
 }
 
 const ESPERA = 20_000
@@ -68,7 +62,7 @@ export async function pedir(caminho: string, corpo?: unknown, mais: RequestInit 
 }
 
 export let servico: Servico = { google: false, email: false }
-/** Quem está dentro. Sem internet, vale a última conta, se o progresso dela estiver aqui. */
+/** Quem está dentro. Só o servidor diz: sem ele, o jogo não abre, para nunca mostrar um progresso velho deste navegador. */
 export async function reconhecer(): Promise<'dentro' | 'fora' | 'sem-conexao'> {
   try {
     const r = await pedir('/eu')
@@ -78,14 +72,7 @@ export async function reconhecer(): Promise<'dentro' | 'fora' | 'sem-conexao'> {
     if (!c) return 'fora'
     usar(c)
     return 'dentro'
-  } catch {
-    try {
-      const c = JSON.parse(localStorage.getItem(ULTIMA) ?? 'null') as Conta | null
-      if (!c || localStorage.getItem(chaveDa(c.id)) === null) return 'sem-conexao'
-      usar(c)
-      return 'dentro'
-    } catch { return 'sem-conexao' }
-  }
+  } catch { return 'sem-conexao' }
 }
 
 const ERROS: Record<string, string> = {

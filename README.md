@@ -68,7 +68,7 @@ O deploy não apaga arquivos antigos do servidor.
 ## Pastas
 
 - `packages/combate`: todas as regras do jogo em TypeScript puro, sem interface. O servidor usa este mesmo pacote para conferir o que recebe. Um arquivo por assunto em `src`, com o teste de mesmo nome em `testes`.
-- `apps/servidor`: contas e progresso no banco, com Hono, Better Auth e PostgreSQL. `partidas.ts` grava e lê, `contas.ts` cuida do login, e `banco.ts` tem as tabelas.
+- `apps/servidor`: contas e progresso no banco, com NestJS, Better Auth e PostgreSQL. Uma pasta por assunto: `contas` (login), `partidas` (gravar e ler), `site` (páginas) e `comum` (configuração, tabelas e e-mail).
 - `apps/jogo`: React para as telas e PixiJS para a batalha.
   - `src/pages/Jogo/components`: uma pasta por parte da tela.
   - `src/utility/hooks`: estado do jogo e o que roda sozinho.

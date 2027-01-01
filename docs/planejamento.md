@@ -140,7 +140,7 @@ Parar no fim de cada etapa para jogar e aprovar.
 
 - O que o jogo precisa ter para ser considerado pronto.
 - Repositório: continuar público, tornar privado ou usar outro, privado, só para as issues.
-- Onde o servidor e o banco vão rodar. A Hostinger atual será trocada; o novo lugar precisa de Node e PostgreSQL.
+- Onde o servidor e o banco vão rodar. A Hostinger atual será trocada; o novo lugar precisa de Node e PostgreSQL. Para crescer, dá para ligar várias cópias do servidor no mesmo banco.
 - Números da Feira: taxa, limite de anúncios, prazo e faixa de preço. Definir perto da etapa, olhando quanto ouro os jogadores têm.
 - O que será vendido por dinheiro real.
 - Teto de uso por etapa. Sugestão: parar em 50% do limite semanal.

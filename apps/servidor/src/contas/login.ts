@@ -1,9 +1,9 @@
 import { betterAuth } from 'better-auth'
 import { getMigrations } from 'better-auth/db/migration'
 import { sql } from 'kysely'
-import type { Banco } from './banco.ts'
-import type { Config } from './config.ts'
-import type { Enviar } from './email.ts'
+import type { Banco } from '../comum/banco.ts'
+import type { Config } from '../comum/config.ts'
+import type { Enviar } from '../comum/email.ts'
 
 export const NOME_MAXIMO = 16
 /** O servidor escreve aqui o IP de quem acessa, e ignora o que vier de fora com este nome. */
@@ -24,7 +24,8 @@ const opcoes = (config: Config, db: Banco, enviar: Enviar | null) => ({
     modelName: 'usuarios',
     deleteUser: { enabled: true },
   },
-  session: { modelName: 'sessoes', expiresIn: 60 * DIA, updateAge: DIA },
+  // Fica dentro da conta até passar 30 dias sem jogar; cada dia de jogo renova.
+  session: { modelName: 'sessoes', expiresIn: 30 * DIA, updateAge: DIA },
   account: { modelName: 'acessos' },
   verification: { modelName: 'verificacoes' },
   emailAndPassword: {

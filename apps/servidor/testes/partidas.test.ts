@@ -1,13 +1,13 @@
 import type { EstadoJogo } from '@boitata/combate'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { Salvo } from '../src/partidas.ts'
+import type { Salvo } from '../src/partidas/gravacao.ts'
 import { criarConta, envio, jogada, montarServidor, salvo, type Servidor } from './apoio.ts'
 
 let s: Servidor
 let cookie: string
 let conta: string
 beforeAll(async () => { s = await montarServidor() }, 60_000)
-afterAll(() => s.db.destroy())
+afterAll(() => s.fechar())
 
 interface Lida { revisao: number; envio: string; versao: number; ha: number; estado: Salvo | null }
 const ler = async (c = cookie, id = conta) => (await s.pedir('/api/partida/abrir', { metodo: 'POST', cookie: c, corpo: { conta: id } })).json() as Promise<Lida>

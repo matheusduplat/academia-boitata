@@ -1,6 +1,6 @@
 import { porQueNaoPode, ritmoEstranho, type Aluno, type EstadoJogo, type Item, type TipoItem } from '@boitata/combate'
 import type { Transaction } from 'kysely'
-import type { Banco, LinhaAluno, LinhaItem, Tabelas } from './banco.ts'
+import type { Banco, LinhaAluno, LinhaItem, Tabelas } from '../comum/banco.ts'
 
 /** O que o navegador guarda: a partida e duas escolhas de tela. */
 export interface Salvo { jogo: EstadoJogo; andarEscolhido: number | null; guia: boolean }

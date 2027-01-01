@@ -4,12 +4,11 @@ import { Button } from '@/components/ui/button'
 import { CAMPO } from '@/pages/Entrada'
 import { avisar } from '@/utility/avisos'
 import { apagarConta, contaDaAba, esquecer, reenviarConfirmacao, servico } from '@/utility/conta'
-import { sairDaConta, useNuvem } from '@/utility/hooks/Jogo/useNuvem'
-import { podeTrazer, trazerDeNovo } from '@/utility/nuvem'
+import { sairDaConta, salvarAgora, useNuvem } from '@/utility/hooks/Jogo/useNuvem'
 import { pararDeSalvar } from '@/utility/salvamento'
 
 const SITUACAO = {
-  salvo: 'Progresso salvo na conta.', salvando: 'Salvando na conta…',
+  salvo: 'O progresso é salvo sozinho na conta.', salvando: 'Salvando na conta…',
   'sem-conexao': 'Sem conexão. O progresso está neste navegador e vai para a conta quando ela voltar.',
   sessao: 'Você saiu da conta. Recarregue a página e entre de novo.',
   recusada: 'A conta não aceitou este progresso. Guarde uma cópia em arquivo.',
@@ -19,12 +18,19 @@ const SITUACAO = {
 export function MinhaConta({ aoApagar }: { aoApagar: () => void }) {
   const conta = contaDaAba()!
   const situacao = useNuvem((s) => s.situacao)
+  const [salvando, setSalvando] = useState(false)
   const [saindo, setSaindo] = useState(false)
-  const [trazer] = useState(podeTrazer)
   const sair = async () => {
     setSaindo(true)
     const erro = await sairDaConta()
     if (erro) { avisar.erro('Não deu para sair', { description: erro }); setSaindo(false) }
+  }
+  const salvar = async () => {
+    setSalvando(true)
+    const deu = await salvarAgora()
+    setSalvando(false)
+    if (deu) avisar('Progresso salvo na conta', { description: 'Você pode continuar daqui em qualquer aparelho.' })
+    else avisar.erro('Ainda não deu para salvar', { description: 'O jogo continua tentando sozinho. Confira a internet.' })
   }
   const reenviar = async () => {
     const erro = await reenviarConfirmacao()
@@ -37,8 +43,10 @@ export function MinhaConta({ aoApagar }: { aoApagar: () => void }) {
       <p className="truncate text-sm text-muted-foreground" title={conta.email}>{conta.email}</p>
       <p className={`mt-1 text-sm ${situacao === 'salvo' || situacao === 'salvando' ? 'text-muted-foreground' : 'font-semibold text-[#ffd98a]'}`}>{SITUACAO[situacao]}</p>
       {servico.email && !conta.confirmado && <Button variant="link" className="h-11 px-0" onClick={reenviar}>Reenviar confirmação do e-mail</Button>}
-      <Button variant="secondary" className="mt-1.5 h-11 w-full" disabled={saindo} onClick={sair}>{saindo ? 'Saindo…' : 'Sair da conta'}</Button>
-      {trazer && <Button variant="secondary" className="mt-2 h-auto min-h-11 w-full whitespace-normal" onClick={trazerDeNovo}>Trazer progresso deste navegador</Button>}
+      <div className="mt-1.5 grid grid-cols-2 gap-2">
+        <Button className="h-11 px-1" disabled={salvando || saindo} onClick={salvar}>{salvando ? 'Salvando…' : 'Salvar agora'}</Button>
+        <Button variant="secondary" className="h-11 px-1" disabled={saindo} onClick={sair}>{saindo ? 'Saindo…' : 'Sair da conta'}</Button>
+      </div>
       <div className="mt-1 flex flex-wrap gap-x-4 text-sm">
         <a href="/api/dados" download className="flex min-h-11 items-center underline underline-offset-4">Baixar meus dados</a>
         <a href="/privacidade" target="_blank" rel="noreferrer" className="flex min-h-11 items-center underline underline-offset-4">Privacidade</a>

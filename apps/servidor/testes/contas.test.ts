@@ -1,11 +1,11 @@
 import { sql } from 'kysely'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { lerConfig } from '../src/config.ts'
+import { lerConfig } from '../src/comum/config.ts'
 import { cookieDe, criarConta, ENDERECO, envio, jogada, montarServidor, salvo, SENHA, type Servidor } from './apoio.ts'
 
 let s: Servidor
 beforeAll(async () => { s = await montarServidor({ google: { id: 'id-de-teste', segredo: 'x' } }) }, 60_000)
-afterAll(() => s.db.destroy())
+afterAll(() => s.fechar())
 
 const eu = async (cookie?: string) => (await s.pedir('/api/eu', { cookie })).json() as Promise<{ conta: null | { nome: string; email: string; confirmado: boolean }; google: boolean }>
 const entrar = (email: string, password: string, ip = '10.0.0.1') => s.pedir('/api/auth/sign-in/email', { metodo: 'POST', corpo: { email, password }, ip })
@@ -45,7 +45,7 @@ describe('contas', () => {
     expect(respostas.slice(0, 8)).toEqual(Array(8).fill(401))
     expect(respostas.at(-1)).toBe(429)
     // Inventar o IP no pedido não abre novas tentativas; quem está em outro lugar continua entrando.
-    expect((await s.pedir('/api/auth/sign-in/email', { metodo: 'POST', corpo: { email, password: SENHA }, ip: '10.9.9.9', cabecalhos: { 'x-forwarded-for': '1.2.3.4', 'x-ip-conferido': '1.2.3.4' } })).status).toBe(429)
+    expect((await s.pedir('/api/auth/sign-in/email', { metodo: 'POST', corpo: { email, password: SENHA }, ip: '10.9.9.9', cabecalhos: { 'x-forwarded-for': '1.2.3.4, 10.9.9.9', 'x-ip-conferido': '1.2.3.4' } })).status).toBe(429)
     expect((await entrar(email, SENHA, '10.9.9.8')).status).toBe(200)
   })
 
@@ -97,8 +97,16 @@ describe('contas', () => {
   it('quem joga sempre não sai da conta', async () => {
     const { cookie, id } = await criarConta(s)
     expect((await s.pedir('/api/eu', { cookie })).headers.getSetCookie()).toEqual([])
-    await sql`update sessoes set "expiresAt" = now() + interval '30 days' where "userId" = ${id}`.execute(s.db)
-    expect((await s.pedir('/api/eu', { cookie })).headers.getSetCookie().join()).toMatch(/session_token=.*Max-Age=5184000/)
+    await sql`update sessoes set "expiresAt" = now() + interval '20 days' where "userId" = ${id}`.execute(s.db)
+    expect((await s.pedir('/api/eu', { cookie })).headers.getSetCookie().join()).toMatch(/session_token=.*Max-Age=2592000/)
+  })
+
+  it('depois de 30 dias sem jogar, pede para entrar de novo', async () => {
+    const { cookie, id } = await criarConta(s)
+    await sql`update sessoes set "expiresAt" = "expiresAt" - interval '29 days' where "userId" = ${id}`.execute(s.db)
+    expect((await eu(cookie)).conta).not.toBeNull()
+    await sql`update sessoes set "expiresAt" = "expiresAt" - interval '31 days' where "userId" = ${id}`.execute(s.db)
+    expect((await eu(cookie)).conta).toBeNull()
   })
 
   it('outro site não mexe na conta', async () => {
@@ -128,5 +136,5 @@ it('com dois intermediários, cada pessoa tem o seu limite', async () => {
   for (let i = 0; i < 9; i++) await tentar('10.0.0.5')
   expect((await tentar('10.0.0.5')).status).toBe(429)
   expect((await tentar('10.0.0.6')).status).toBe(401)
-  await dois.db.destroy()
+  await dois.fechar()
 }, 60_000)

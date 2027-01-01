@@ -1,33 +1,37 @@
 import { concluirBatalha, criarSorte, gerarItem, iniciarExpedicao, novoJogo, seguir, type EstadoJogo } from '@boitata/combate'
 import { sql } from 'kysely'
-import { criarApp } from '../src/app.ts'
-import { abrirBanco, atualizarBanco, type Banco } from '../src/banco.ts'
-import type { Config } from '../src/config.ts'
-import { atualizarContas, criarContas } from '../src/contas.ts'
-import type { Carta } from '../src/email.ts'
-import type { Salvo } from '../src/partidas.ts'
+import { abrirBanco, type Banco } from '../src/comum/banco.ts'
+import { BANCO } from '../src/comum/comum.module.ts'
+import type { Config } from '../src/comum/config.ts'
+import type { Carta } from '../src/comum/email.ts'
+import { criarServidor } from '../src/criar.ts'
+import type { Salvo } from '../src/partidas/gravacao.ts'
 
 export const ENDERECO = 'http://jogo.test'
 
-export interface Servidor { db: Banco; cartas: Carta[]; config: Config; pedir: (caminho: string, p?: Pedido) => Promise<Response> }
+export interface Servidor { db: Banco; cartas: Carta[]; config: Config; pedir: (caminho: string, p?: Pedido) => Promise<Response>; fechar: () => Promise<void> }
 interface Pedido { metodo?: string; corpo?: unknown; cookie?: string; cabecalhos?: Record<string, string>; ip?: string }
 
 /** Um servidor inteiro, com banco novo na memória. BANCO_DE_TESTE usa um PostgreSQL de verdade, que é esvaziado. */
 export async function montarServidor(extra: Partial<Config> = {}): Promise<Servidor> {
-  const config: Config = { porta: 0, endereco: ENDERECO, segredo: 'segredo-de-teste-com-mais-de-32-letras', intermediarios: 0, producao: false, ...extra }
-  const db = await abrirBanco(process.env.BANCO_DE_TESTE)
-  if (process.env.BANCO_DE_TESTE) for (const q of ['drop schema public cascade', 'create schema public']) await sql.raw(q).execute(db)
+  const config: Config = { porta: 0, endereco: ENDERECO, segredo: 'segredo-de-teste-com-mais-de-32-letras', intermediarios: 1, producao: false, banco: process.env.BANCO_DE_TESTE, ...extra }
+  if (config.banco) {
+    const antes = await abrirBanco(config.banco)
+    for (const q of ['drop schema public cascade', 'create schema public']) await sql.raw(q).execute(antes)
+    await antes.destroy()
+  }
   const cartas: Carta[] = []
-  await atualizarContas(config, db)
-  await atualizarBanco(db)
-  const app = criarApp(config, db, criarContas(config, db, async (c) => { cartas.push(c) }), true)
+  const app = await criarServidor(config, async (c) => { cartas.push(c) })
+  await app.listen(0, '127.0.0.1')
+  const { port } = app.getHttpServer().address() as { port: number }
   return {
-    db, cartas, config,
-    pedir: async (caminho, { metodo = 'GET', corpo, cookie, cabecalhos, ip = '10.0.0.1' } = {}) => app.request(ENDERECO + caminho, {
+    db: app.get<Banco>(BANCO), cartas, config, fechar: () => app.close(),
+    pedir: async (caminho, { metodo = 'GET', corpo, cookie, cabecalhos, ip = '10.0.0.1' } = {}) => fetch(`http://127.0.0.1:${port}${caminho}`, {
       method: metodo, redirect: 'manual',
-      headers: { ...(metodo !== 'GET' && { origin: ENDERECO }), ...(corpo !== undefined && { 'content-type': 'application/json' }), ...(cookie && { cookie }), ...cabecalhos },
+      // O teste faz o papel do intermediário, que diz de onde veio cada pedido.
+      headers: { 'x-forwarded-for': ip, ...(metodo !== 'GET' && { origin: ENDERECO }), ...(corpo !== undefined && { 'content-type': 'application/json' }), ...(cookie && { cookie }), ...cabecalhos },
       ...(corpo !== undefined && { body: JSON.stringify(corpo) }),
-    }, { incoming: { socket: { remoteAddress: ip, remotePort: 1, remoteFamily: 'IPv4' } } }),
+    }),
   }
 }
 

@@ -10,7 +10,7 @@
     "dev": "npm run dev -w @boitata/jogo",
     "build": "npm run build -w @boitata/jogo",
     "versao-de-teste": "npm run build && node scripts/versao-de-teste.mjs",
-    "servidor": "npm run start -w @boitata/servidor",
+    "servidor": "npm run build -w @boitata/servidor && npm run start -w @boitata/servidor",
     "test": "npm run test -w @boitata/combate && npm run test -w @boitata/servidor",
     "typecheck": "npm run typecheck --workspaces",
     "balancear": "npm run balancear -w @boitata/combate",

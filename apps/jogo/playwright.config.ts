@@ -28,6 +28,6 @@ export default defineConfig({
   ],
   webServer: [
     { command: `npx vite preview --port ${PORTA} --strictPort`, port: PORTA, reuseExistingServer: false },
-    { command: 'node ../servidor/src/index.ts', url: `http://localhost:${PORTA_CONTAS}/api/saude`, reuseExistingServer: false, env: { PORT: String(PORTA_CONTAS), BANCO_NA_MEMORIA: '1', INTERMEDIARIOS: '1' } },
+    { command: 'npm run build -w @boitata/servidor --prefix ../.. && node ../servidor/dist/main.js', url: `http://localhost:${PORTA_CONTAS}/api/saude`, reuseExistingServer: false, env: { PORT: String(PORTA_CONTAS), BANCO_NA_MEMORIA: '1', INTERMEDIARIOS: '1' } },
   ],
 })

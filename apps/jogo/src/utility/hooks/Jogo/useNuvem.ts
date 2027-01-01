@@ -1,4 +1,5 @@
 /** Com o jogo aberto: leva o progresso para a conta. */
+import type { EstadoJogo } from '@boitata/combate'
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import { avisar } from '../../avisos'
@@ -24,6 +25,15 @@ function agendar() {
   const espera = falhas ? Math.min(ESPERA_MAXIMA, INTERVALO * 2 ** (falhas - 1)) : INTERVALO
   relogio = setTimeout(() => { relogio = undefined; void enviar() }, Math.max(0, ultimoEnvio + espera - Date.now()))
 }
+
+/** O próximo envio não espera o intervalo. */
+function jaJa() {
+  falhas = 0
+  ultimoEnvio = 0
+  clearTimeout(relogio)
+  relogio = undefined
+}
+const mestres = (e: EstadoJogo) => e.alunos.filter((a) => a.mestre).length
 
 const parar = () => marcaCongelada() || useOutraAba.getState().aberta || useNuvem.getState().outroAparelho
 
@@ -81,6 +91,15 @@ async function mandar(aoSair: boolean) {
   }
 }
 
+/** O botão dos Ajustes. Diz se tudo o que foi jogado até agora chegou à conta. */
+export async function salvarAgora(): Promise<boolean> {
+  await enviando
+  const antes = ultimoEnvio
+  if (marcaAtual().desde === null) marcar({ desde: Date.now() })
+  await enviar()
+  return ultimoEnvio !== antes && useNuvem.getState().situacao === 'salvo' && !parar()
+}
+
 /** Envia o que falta e sai. O que não deu para enviar fica neste navegador, à espera da mesma conta. */
 export async function sairDaConta() {
   await enviando
@@ -102,12 +121,19 @@ export function useEnvioParaConta() {
       const mudou = s.escolhendo ? !antes.escolhendo : s.jogo !== antes.jogo || s.andarEscolhido !== antes.andarEscolhido || s.guia !== antes.guia
       if (!mudou || (s.escolhendo && !marcaAtual().apagar)) return
       if (marcaAtual().desde === null) marcar({ desde: Date.now() })
+      // Andar novo, Mestre novo ou partida nova não esperam a vez.
+      if (s.jogo.maiorAndar > antes.jogo.maiorAndar || s.escolhendo !== antes.escolhendo || mestres(s.jogo) > mestres(antes.jogo)) jaJa()
       agendar()
     })
     if (marcaAtual().desde !== null) agendar()
-    const esconder = () => { if (document.visibilityState === 'hidden') void enviar(true) }
+    // Ao voltar, pergunta na hora se o jogo continuou em outro aparelho.
+    const esconder = () => {
+      const saiu = document.visibilityState === 'hidden'
+      if (!saiu && marcaAtual().desde === null && !useJogo.getState().escolhendo) marcar({ desde: Date.now() })
+      void enviar(saiu)
+    }
     const fechar = () => void enviar(true)
-    const voltou = () => { falhas = 0; ultimoEnvio = 0; clearTimeout(relogio); relogio = undefined; if (marcaAtual().desde !== null) agendar() }
+    const voltou = () => { jaJa(); if (marcaAtual().desde !== null) agendar() }
     document.addEventListener('visibilitychange', esconder)
     addEventListener('pagehide', fechar)
     addEventListener('online', voltou)

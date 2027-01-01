@@ -6,9 +6,12 @@ Aprovado e construído em 01/01/2027. Roda no computador de quem desenvolve; ain
 
 - Entra com Google ou com e-mail e senha. Pode confirmar o e-mail e trocar a senha esquecida.
 - O progresso fica na conta, no banco: alunos, itens, ouro, runas, andar, metas, obras e a luta em andamento. Em qualquer aparelho, continua de onde parou.
-- No primeiro acesso, quem já jogava só com o nome pode levar aquele progresso para a conta. O do navegador não é apagado. Funciona se o endereço do site for o mesmo; em outro endereço, o caminho é **Guardar cópia** e **Restaurar cópia**.
+- Ao criar a conta, quem já jogava só com o nome continua daquele progresso, sem precisar fazer nada. Com vários nomes no navegador, vai o jogado por último; o seguinte fica para a próxima conta criada ali. O do navegador não é apagado. Funciona se o endereço do site for o mesmo; em outro endereço, o caminho é **Guardar cópia** e **Restaurar cópia**.
 - O jogo vale em um aparelho por vez. Ao abrir em outro, o primeiro para e avisa.
-- Se a internet cair, o jogo continua, e o que falta é enviado quando ela volta. Se nesse meio tempo a pessoa jogou em outro aparelho, ela escolhe com qual progresso ficar.
+- O progresso é salvo sozinho, e também há **Salvar agora** nos Ajustes.
+- Ao abrir, vale sempre o que está no banco. Sem servidor, o jogo não abre, para nunca mostrar um progresso velho daquele aparelho.
+- Se a internet cair com o jogo aberto, ele continua, e o que falta é enviado quando ela volta. Se nesse meio tempo a pessoa jogou em outro aparelho, vale o que chegou ao andar mais alto, e o servidor guarda uma cópia do outro.
+- O login fica salvo no aparelho. Quem decide se ele ainda vale é o servidor: vence depois de 30 dias sem jogar.
 - Nos Ajustes: sair, baixar os próprios dados e apagar a conta, com tudo o que é dela.
 
 ## Por que ainda existe uma cópia no navegador
@@ -17,9 +20,9 @@ O banco é o lugar oficial. A cópia no navegador é temporária: guarda os segu
 
 ## Como funciona
 
-- **Servidor** em `apps/servidor`: Node e TypeScript, com Hono, Better Auth e PostgreSQL. Entrega o jogo e responde em `/api`. Tudo o que muda de uma hospedagem para outra está no `.env.exemplo`. O plano falava em MySQL; ficou o PostgreSQL porque o mesmo banco roda dentro dos testes, sem instalar nada.
+- **Servidor** em `apps/servidor`: NestJS e TypeScript, com Better Auth e PostgreSQL. Cada assunto é um módulo, e painel, Feira, PvP e chat entram como módulos novos. Entrega o jogo e responde em `/api`. Tudo o que muda de uma hospedagem para outra está no `.env.exemplo`. O plano falava em MySQL; ficou o PostgreSQL porque o mesmo banco roda dentro dos testes, sem instalar nada.
 - **Tabelas:** `usuarios`, `sessoes`, `acessos`, `verificacoes` e `limites`, da biblioteca de login; `partidas`, `alunos`, `itens` e `copias`, do jogo. Cada aluno e cada item é uma linha, para o painel e a Feira.
-- **Envio:** no máximo um a cada 15 segundos, e ao sair da página. É tudo ou nada, e só as linhas que mudaram são gravadas.
+- **Envio:** a cada 15 segundos, ao sair da página e na hora quando vence um andar novo ou forma um Mestre. É tudo ou nada, e só as linhas que mudaram são gravadas.
 - **Revisão:** cada envio diz sobre qual versão foi feito. O servidor recusa se houver uma mais nova, e abrir o jogo sobe a versão. É assim que um aparelho não grava por cima do outro.
 - **Cópias:** as 10 últimas, uma por hora e sempre antes de trocar ou apagar a partida.
 - **Modo Soneca:** o tempo fora é contado pelo relógio do servidor.

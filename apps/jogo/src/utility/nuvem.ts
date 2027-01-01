@@ -5,24 +5,27 @@ import { chaveDoJogo, jogadores, SEM_NOME } from './jogador'
 import { abrir, guardarAoLado, type Salvo } from './salvamento'
 
 interface DaConta { revisao: number; envio: string; versao: number; ha: number; salvaHa: number; estado: Salvo | null }
-export interface Opcao { chave: string; titulo: string; quando: number; salvo: Salvo; usar: () => void }
-export type Preparo = { tipo: 'pronto' | 'sem-conexao' | 'sessao' | 'sem-espaco' } | { tipo: 'escolher'; opcoes: Opcao[]; /** Nenhuma delas: começa do zero. */ doZero: (() => void) | null }
+export interface Preparo { tipo: 'pronto' | 'sem-conexao' | 'sessao' | 'sem-espaco' }
 
-/** Abaixo disto, o que não chegou a ser enviado não vale uma pergunta: fica o que foi jogado depois, em outro aparelho. */
-const POUCO = 2 * 60_000
 /** Progressos só com nome que já foram para alguma conta. */
 const LEVADOS = 'academia-boitata-levados'
 
 const levados = (): string[] => { try { const l: unknown = JSON.parse(localStorage.getItem(LEVADOS) ?? '[]'); return Array.isArray(l) ? l.filter((c) => typeof c === 'string') : [] } catch { return [] } }
 
-/** Progressos de antes das contas que estão neste navegador. */
-export function semConta(): { chave: string; nome: string; texto: string; salvo: StorageValue<Salvo> }[] {
+/** O progresso de antes das contas jogado por último neste navegador. */
+function semConta(): { chave: string; texto: string; salvo: StorageValue<Salvo> } | undefined {
   const ja = levados()
-  return [...jogadores().map((nome) => ({ nome, chave: chaveDoJogo(nome) })), { nome: 'sem nome', chave: SEM_NOME }].flatMap(({ nome, chave }) => {
+  return [...jogadores().map(chaveDoJogo), SEM_NOME].flatMap((chave) => {
     const texto = ja.includes(chave) ? null : localStorage.getItem(chave)
     const salvo = texto === null ? null : abrir(texto)
-    return texto !== null && salvo ? [{ chave, nome, texto, salvo }] : []
-  })
+    return texto !== null && salvo ? [{ chave, texto, salvo }] : []
+  }).sort((a, b) => b.salvo.state.jogo.ultimaVez - a.salvo.state.jogo.ultimaVez)[0]
+}
+
+function maisLonge({ jogo }: Salvo, { revisao, estado, salvaHa }: DaConta) {
+  if (revisao === 0) return true
+  const daConta = estado?.jogo.maiorAndar ?? -1
+  return jogo.maiorAndar !== daConta ? jogo.maiorAndar > daConta && estado !== null : jogo.ultimaVez > Date.now() - salvaHa
 }
 
 export async function preparar(): Promise<Preparo> {
@@ -35,7 +38,7 @@ export async function preparar(): Promise<Preparo> {
     if (resposta.status === 401) return { tipo: 'sessao' }
     if (!resposta.ok) throw new Error(String(resposta.status))
     r = await resposta.json() as DaConta
-  } catch { return { tipo: local ? 'pronto' : 'sem-conexao' } }
+  } catch { return { tipo: 'sem-conexao' } }
 
   const m = marcaAtual()
   const daqui = r.envio === m.envio || m.pendentes.includes(r.envio)
@@ -52,39 +55,22 @@ export async function preparar(): Promise<Preparo> {
 
   try {
     if (texto !== null && !local) guardarAoLado(chave, texto)
-    const nova = semConta().filter((s) => !m.vistos.includes(s.chave))
-    // A revisão sempre sobe ao abrir. Se não subiu, o banco voltou no tempo, e o que está aqui pode ser o mais novo.
+    // A revisão sempre sobe ao abrir. Se não subiu, o banco voltou no tempo.
     const voltou = m.revisao > 0 && r.revisao <= m.revisao
-    const disputa = local !== null && (voltou || (falta && !daqui && (m.troca || local.state.jogo.ultimaVez - m.desde! >= POUCO)))
-    const continua = !voltou && falta && daqui && (local !== null || m.apagar)
-    if (!nova.length && !disputa) {
-      if (continua) manter(false)
-      else baixar()
-      return { tipo: 'pronto' }
+    if (!voltou && falta && daqui && (local || m.apagar)) manter(false)
+    // Jogado aqui sem chegar à conta, e a conta mudou: só vale se foi mais longe, para ninguém voltar de andar. O servidor guarda uma cópia do outro.
+    else if (local && (voltou || falta) && maisLonge(local.state, r)) manter(true)
+    else {
+      // Conta que nunca teve partida: continua o que a pessoa já jogava aqui só com o nome.
+      const antigo = r.revisao === 0 && !voltou ? semConta() : undefined
+      baixar()
+      if (antigo) {
+        // Com a versão que já tinha: é o jogo que sabe completar o que falta nas antigas.
+        localStorage.setItem(chave, antigo.texto)
+        localStorage.setItem(LEVADOS, JSON.stringify([...levados(), antigo.chave]))
+        marcar({ troca: true, desde: Date.now() })
+      }
     }
-
-    const opcoes: Opcao[] = []
-    if (!continua && r.estado) opcoes.push({ chave: 'conta', titulo: 'Da sua conta', quando: Date.now() - r.salvaHa, salvo: r.estado, usar: baixar })
-    if (local && (continua || disputa)) opcoes.push({ chave: 'aqui', titulo: disputa ? 'Guardado neste aparelho' : 'Da sua conta', quando: local.state.jogo.ultimaVez, salvo: local.state, usar: () => manter(disputa) })
-    const vazia = opcoes.length === 0
-    for (const s of nova) opcoes.push({ chave: s.chave, titulo: `Neste navegador: ${s.nome}`, quando: s.salvo.state.jogo.ultimaVez, salvo: s.salvo.state, usar: () => {
-      // Com a versão que já tinha: é o jogo que sabe completar o que falta nas antigas.
-      localStorage.setItem(chave, s.texto)
-      localStorage.setItem(LEVADOS, JSON.stringify([...levados(), s.chave]))
-      marcar({ ...base, troca: true, apagar: false, desde: Date.now() })
-    } })
-    const vistos = () => marcar({ vistos: [...new Set([...marcaAtual().vistos, ...nova.map((s) => s.chave)])] })
-    return {
-      tipo: 'escolher',
-      opcoes: opcoes.map((o) => ({ ...o, usar: () => { o.usar(); vistos() } })),
-      doZero: vazia ? () => { baixar(); vistos() } : null,
-    }
+    return { tipo: 'pronto' }
   } catch { return { tipo: 'sem-espaco' } }
 }
-
-/** Mostra de novo a escolha com os progressos que estão só neste navegador. */
-export function trazerDeNovo() {
-  marcar({ vistos: [] })
-  location.reload()
-}
-export const podeTrazer = () => contaDaAba() !== null && semConta().length > 0
