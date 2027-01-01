@@ -6,8 +6,7 @@ Levantadas em 30/12/2026, vendo cada tela do jogo no celular e no computador. S�
 
 Registrado em 01/01/2027, para quando o trabalho voltar.
 
-1. **Inimigos comuns no estilo novo,** uma Ruína por vez. Só os chefes já mudaram.
-2. **Feira:** mercado entre jogadores, com ouro. As regras aprovadas estão em [planejamento.md](planejamento.md); ainda não começou.
+1. **Feira:** mercado entre jogadores, com ouro. As regras aprovadas estão em [planejamento.md](planejamento.md); ainda não começou.
 
 Só se fizer falta, depois de ver gente jogando:
 - **Tempo para voltar:** o aluno que cai espera um pouco antes de lutar de novo. Adiado em 01/01/2027, porque prende quem já está com dificuldade. Se voltar, começar por um cansaço curto, só contra chefes.

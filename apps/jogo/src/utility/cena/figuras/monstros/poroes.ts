@@ -1,198 +1,287 @@
-import { Container, Graphics } from 'pixi.js'
-import { desenharBoitata } from '../chefe/boitata'
-import { chama, grad, membro, montar, olho, perna, pernadas, sombra, TINTA, traco, type Figura } from '../tracos'
+import { ACO, COURO, OURO, RUBI } from '../aluno/cores'
+import { bola, chapa, forma, risco, tubo, type Forma, type Rampa } from '../aluno/pincel'
+import { liso } from '../chefe/formas'
+import { Chama, folhaDe, LINGUAS, Malha, Soltas } from '../chefe/montagem'
+import { TINTA, type Figura } from '../tracos'
+import { cenho, erguer, LATAO, MADEIRA, olhao, OSSO, perninha, pisar, presa, rebite, solta } from './base'
 
-function desenharRato(): Figura {
-  const pernaT = perna(6, -20, 20, 8, '#3f3750', '#d98f95', -1)
-  const pernaF = perna(-7, -20, 20, 8, '#5a5070', '#f0a9ad', -1)
-  const cauda = new Graphics({ position: { x: 13, y: -18 } })
-  cauda.moveTo(0, 0).bezierCurveTo(22, 10, 36, -2, 30, -26).bezierCurveTo(28, -34, 20, -30, 22, -24)
-  cauda.stroke({ width: 8.5, color: TINTA, cap: 'round' }).moveTo(0, 0).bezierCurveTo(22, 10, 36, -2, 30, -26).bezierCurveTo(28, -34, 20, -30, 22, -24).stroke({ width: 4.4, color: '#e39aa0', cap: 'round' })
-  const corpo = new Graphics()
-  corpo.moveTo(-12, -48).quadraticCurveTo(-24, -26, -16, -14).quadraticCurveTo(0, -6, 17, -14).quadraticCurveTo(24, -30, 11, -50).closePath().fill(grad('#7d7196', '#443a58')).stroke(traco())
-  corpo.ellipse(-7, -24, 9, 12).fill('#b3a6c4')
-  corpo.moveTo(-15, -40).quadraticCurveTo(-3, -34, -4, -14).lineTo(15, -14).quadraticCurveTo(22, -30, 12, -48).lineTo(-9, -48).closePath().fill(grad('#8f5f3c', '#54341f')).stroke(traco(2))
-  corpo.moveTo(2, -40).lineTo(9, -34).moveTo(9, -40).lineTo(2, -34).stroke({ width: 2, color: '#d9b48a', cap: 'round' })
-  const cab = new Container({ position: { x: -4, y: -46 } })
-  const c = new Graphics()
-  for (const [x, y, k] of [[13, -28, 13], [-11, -30, 12]] as const) c.circle(x, y, k).fill(grad('#7d7196', '#51466a')).stroke(traco()).circle(x - 1, y + 1, k * 0.6).fill('#f0a9ad')
-  c.moveTo(16, -14).quadraticCurveTo(14, -34, -6, -31).quadraticCurveTo(-18, -28, -36, -8).quadraticCurveTo(-40, -2, -33, 0).quadraticCurveTo(-12, 8, 9, 2).quadraticCurveTo(17, -2, 16, -14).fill(grad('#8a7da5', '#51466a')).stroke(traco())
-  for (const x of [-1, 5, 11]) c.moveTo(x - 4, -29).lineTo(x + 3, -39).lineTo(x + 5, -27).closePath().fill('#51466a').stroke(traco(1.8))
-  c.circle(-36, -5, 4.6).fill('#ff8f9a').stroke(traco(2)).circle(-37.500, -6.500, 1.300).fill('#ffffff')
-  olho(c, -13, -14, 5.600, '#ffe14f')
-  c.moveTo(-22, -21).lineTo(-6, -19).stroke({ width: 3.4, color: TINTA, cap: 'round' })
-  c.moveTo(-30, 0).lineTo(-29, 8).lineTo(-24, 8).lineTo(-23, 1).closePath().fill('#fff6df').stroke(traco(1.6)).moveTo(-26.500, 1).lineTo(-26.500, 7.500).stroke({ width: 1, color: TINTA })
-  c.moveTo(-28, -5).lineTo(-46, -13).moveTo(-28, -2).lineTo(-47, 0).moveTo(-26, 1).lineTo(-43, 9).stroke({ width: 1.4, color: '#d8cee6', cap: 'round' })
-  cab.addChild(c)
-  const lenco = new Graphics().moveTo(-17, -46).quadraticCurveTo(-2, -38, 15, -47).lineTo(17, -39).quadraticCurveTo(-2, -29, -18, -38).closePath().fill(grad('#ef5a4a', '#a3261f')).stroke(traco(2))
-  lenco.moveTo(14, -42).lineTo(30, -36).lineTo(24, -31).lineTo(29, -25).lineTo(13, -36).closePath().fill('#c93a30').stroke(traco(2))
-  const braco = new Container({ position: { x: -8, y: -36 } })
-  const b = new Graphics()
-  membro(b, [0, 0, -14, 8], 7, '#7d7196')
-  b.moveTo(-17, 3).lineTo(-34, -14).quadraticCurveTo(-34, -21, -28, -20).lineTo(-12, -3).closePath().fill(grad('#f4f8fa', '#9fb0bc')).stroke(traco(2)).moveTo(-20, 5).lineTo(-9, -5).stroke({ width: 6.5, color: TINTA, cap: 'round' }).moveTo(-20, 5).lineTo(-9, -5).stroke({ width: 3.4, color: '#d9a94c', cap: 'round' })
-  b.circle(-13, 8, 4.8).fill('#f0a9ad').stroke(traco(2))
-  braco.addChild(b)
-  return montar([sombra(28), cauda, pernaT, pernaF, corpo, cab, lenco, braco], 1.02, 88, 28, { x: -36, y: -50 }, {
-    braco,
-    passo: pernadas(pernaT, pernaF, (k, f) => { corpo.y = lenco.y = -Math.abs(Math.cos(k)) * 2.5 * f }),
-    quadro: (t) => { cauda.rotation = Math.sin(t * 3.4) * 0.2; cab.rotation = Math.sin(t * 2.6) * 0.05; cab.y = -46 + Math.sin(t * 5) * 1 + corpo.y },
+const FULIGEM: Rampa = ['#1b1228', '#33264a', '#54446f', '#7d6c9a', '#b3a3cc']
+const FULIGEM_ESCURA: Rampa = ['#1b1228', '#281d3b', '#41335a', '#5e4f7a', '#7d6c9a']
+const ROSA: Rampa = ['#4a1c30', '#a04a5c', '#d4808a', '#f4aeb0', '#ffdcd6']
+
+/** Rato de Fuligem: ladrão de cozinha, de lenço vermelho e faca roubada. */
+export function desenharRato(): Figura {
+  const f = folhaDe('rato', () => ({
+    cauda: [forma(tubo([0, 0, 2], [7, 3.5, 1.9], [15, 2, 1.7], [19, -5, 1.4], [17, -12, 1.1], [13, -13, 0.8], [12.5, -10.5, 0.5]), ROSA, 2), risco('M5 1.5L4.5 4.5M9 1.8L9 4.8M13 1L14 3.8M16.5 -1.5L18.5 .2M17.5 -5.5L20 -5M17.2 -9L19.4 -9.8', ROSA[1], 0.6)],
+    pernaT: perninha(FULIGEM_ESCURA, ROSA, 9, 2.5), pernaF: perninha(FULIGEM, ROSA, 9, 2.7),
+    corpo: [
+      forma(liso([-6, -26], [-10.5, -18], [-9.5, -9.5], [-3, -6], [5, -6], [10.5, -9.5], [11.5, -17], [7, -26]), FULIGEM, 6),
+      chapa(liso([-7.5, -21], [-9, -14], [-6.5, -8.5], [-2, -7.5], [0, -14], [-2, -21]), '#c9bcdc', 0.8),
+      risco('M-7.5 -16.5L-6 -15.2M-5.5 -12L-4 -10.8M-4.2 -17.5L-2.9 -16.2', FULIGEM[2], 0.7),
+      // colete remendado
+      forma(liso([-5.5, -25.5, 1], [-1.5, -20], [-0.8, -12], [-2.2, -5.2, 1], [5.5, -4.6], [11.8, -8, 1], [12.8, -16.5], [8, -26, 1]), COURO, 5),
+      risco('M0 -8C4 -6.9 8 -7.6 11 -9.3', COURO[1], 0.7), forma('M4.2 -15.5L9.8 -16.3L10.3 -10.8L4.9 -10.2Z', MADEIRA, 2), risco('M5.6 -16.6L5.8 -14.6M8 -17L8.3 -14.9M5.7 -11.2L6 -9.2M8.3 -11.6L8.6 -9.6', OSSO[2], 0.7),
+      chapa(bola(-0.1, -17.5, 0.8), OURO[3]), chapa(bola(0.1, -12.5, 0.8), OURO[3]),
+    ],
+    cabeca: [
+      forma(bola(-8.2, -16, 6, 6.4), FULIGEM_ESCURA, 4), chapa(bola(-8.4, -15.4, 3.8, 4.2), ROSA[2]),
+      forma(liso([8.6, -2], [9, -10.5], [3, -16.5], [-5, -15], [-11, -9], [-18.5, -4], [-22.3, -1.2], [-20.8, 1.3], [-12, 3.2], [-2, 4.6], [5.5, 3.4]), FULIGEM, 6),
+      // focinho claro e bochecha
+      chapa(liso([-21, -1.5], [-15, -3.2], [-8, -1], [-3, 2.6], [-10, 3], [-19, 1.2]), '#c9bcdc', 0.75), risco('M-20 .8C-16 2.4 -12 1.6 -9 -.5', FULIGEM[0], 0.9),
+      // tufo sujo de fuligem
+      forma(liso([-3, -13.5, 1], [-5, -20, 1], [-0.5, -17.5], [0.5, -22.5, 1], [4, -17.5], [7.5, -20, 1], [7, -12, 1]), FULIGEM_ESCURA, 2),
+      forma(bola(9.5, -14.5, 7.6, 7.9), FULIGEM, 5), chapa(bola(9, -13.8, 5, 5.3), ROSA[2]), chapa(bola(9.8, -12.8, 3.6, 3.9), ROSA[3]),
+      ...olhao(-5.4, -6.2, 3.2, 3.5, '#fff3a8', '#f2b21c'), cenho(-10.5, -9.2, -1.6, -10.4, FULIGEM_ESCURA, 1.5),
+      chapa(bola(1.5, -2.5, 2.4, 1.5), '#1b1228', 0.28), chapa(bola(-12, -4.5, 1.6, 1), '#1b1228', 0.25),
+      forma(bola(-22, -1.8, 2.1, 1.9), ROSA, 2), chapa(bola(-22.6, -2.6, 0.6), '#ffffff'),
+      forma('M-17.4 1.2L-17 5.2L-14.9 5.2L-14.4 1.4Z', OSSO, 1.5), risco('M-16 2L-16 5', OSSO[1], 0.5),
+      risco('M-17 -1.5L-25 -5M-17 -.3L-26 1M-16 .8L-23.500 5', '#e6ddf2', 0.55, 0.9),
+    ],
+    lenco: [forma(liso([-8, -26.5, 1], [-1, -23], [8.5, -26.5, 1], [9.5, -22.5], [0, -18.8], [-9, -22, 1]), RUBI, 3), ...[[-5, -23.3], [0, -21.2], [5, -22.8]].map(([x, y]) => chapa(bola(x!, y!, 0.7), OSSO[3]))],
+    ponta: [forma(liso([-1, -1.5, 1], [5, -1], [10, 2, 1], [7, 3], [8, 6.5, 1], [3, 4.5], [-1, 1.5, 1]), RUBI, 2.5)],
+    braco: [
+      // a faca sai do punho, apontada para cima
+      forma(liso([-10.5, 0.5, 1], [-15, -7], [-18.5, -14.5, 1], [-13, -11], [-8, -5], [-6.8, -2, 1]), ACO, 3), risco('M-14.8 -9.4L-9.8 -2.600', ACO[1], 0.6),
+      forma('M-12 1.2L-6.6 -3.2L-5.6 -1.9L-11 2.5Z', OURO, 1.5), forma(tubo([-8, 0.5, 1.5], [-4.8, 4.8, 1.7]), MADEIRA, 2),
+      forma(tubo([0, 0, 2.7], [-3.5, 4.5, 2.4], [-6.8, 2.4, 2.1]), FULIGEM, 3), forma(bola(-7.4, 1.7, 2.3), ROSA, 2.5), risco('M-9 .9L-7.3 .6M-9.100 2.2L-7.3 2', ROSA[1], 0.55),
+    ],
+  }))
+  const [cauda, pT, pF, corpo, cab, lenco, ponta, braco] = [solta(f, 'cauda', 8, -9), solta(f, 'pernaT', 4, -9), solta(f, 'pernaF', -4.5, -9), solta(f, 'corpo', 0, 0), solta(f, 'cabeca', 0, -25), solta(f, 'lenco', 0, 0), solta(f, 'ponta', 8, -23.5), solta(f, 'braco', -5, -16.5)]
+  corpo.levar(lenco).levar(ponta)
+  return erguer([cauda, pT, pF, corpo, cab, braco], { altura: 92, raio: 29, ponta: { x: -37, y: -51 }, sombra: 30 }, (e, tudo) => {
+    const { t } = e
+    const y = pisar(e, pT, pF) + Math.sin(t * 5) * 0.25
+    corpo.cor.y = y
+    cab.cor.position.set(-e.ataca * 2 + e.recua, -25 + y + Math.sin(t * 5 + 0.6) * 0.5)
+    cab.cor.rotation = Math.sin(t * 2.6) * 0.04 + e.recua * 0.1 - e.ataca * 0.1 + e.feitico * 0.14
+    braco.cor.position.set(-5, -16.5 + y)
+    braco.cor.rotation = Math.sin(t * 2.6 + 1) * 0.06 + e.recua * 0.95 - e.ataca * 1.1 + e.feitico * 0.7
+    cauda.cor.rotation = Math.sin(t * 3.4) * 0.16 - e.recua * 0.25 - e.andando * 0.2 + e.queda * 0.3
+    ponta.cor.rotation = Math.sin(t * 4.1) * 0.14 - e.andando * 0.35
+    tudo.rotation = -e.andando * 0.07
   })
 }
 
-function desenharMorcego(): Figura {
-  const voo = new Container()
-  const asa = (s: number) => {
-    const a = new Graphics({ position: { x: s * 11, y: -6 } })
-    a.moveTo(0, 2).quadraticCurveTo(s * 14, -36, s * 34, -40).quadraticCurveTo(s * 58, -30, s * 64, -2).quadraticCurveTo(s * 52, -6, s * 48, 10).quadraticCurveTo(s * 38, -2, s * 30, 15).quadraticCurveTo(s * 20, 2, s * 4, 16).closePath().fill(grad(s < 0 ? '#b06ad0' : '#8a4bab', '#43205e')).stroke(traco(2.8))
-    a.moveTo(0, 2).quadraticCurveTo(s * 14, -36, s * 34, -40).lineTo(s * 48, 10).moveTo(s * 34, -40).lineTo(s * 30, 15).stroke({ width: 2.6, color: '#2f1445', cap: 'round', join: 'round' })
-    a.moveTo(s * 34, -40).lineTo(s * 36, -50).stroke({ width: 5, color: TINTA, cap: 'round' }).moveTo(s * 34, -40).lineTo(s * 36, -49).stroke({ width: 2.4, color: '#fff3d6', cap: 'round' })
-    return a
-  }
-  const [e, d] = [asa(-1), asa(1)]
-  const c = new Graphics()
-  for (const s of [-1, 1]) c.moveTo(s * 15, -14).quadraticCurveTo(s * 24, -34, s * 18, -48).quadraticCurveTo(s * 6, -38, s * 3, -20).closePath().fill(grad('#b06ad0', '#6b3a88')).stroke(traco()).moveTo(s * 14, -18).quadraticCurveTo(s * 18, -30, s * 16, -39).quadraticCurveTo(s * 9, -32, s * 8, -20).closePath().fill('#f2a6c8')
-  for (const x of [-6, 6]) c.moveTo(x - 4, 19).lineTo(x - 5, 28).lineTo(x - 1, 23).lineTo(x + 1, 29).lineTo(x + 3, 19).closePath().fill('#e2b45c').stroke(traco(1.6))
-  c.ellipse(0, 0, 21, 22).fill(grad('#b775d6', '#6b3a88')).stroke(traco(2.8))
-  c.moveTo(-14, 6).lineTo(-9, 13).lineTo(-5, 8).lineTo(0, 15).lineTo(5, 8).lineTo(9, 13).lineTo(14, 6).quadraticCurveTo(12, 19, 0, 20).quadraticCurveTo(-12, 19, -14, 6).fill('#ead0f5')
-  olho(c, -9, -5, 7, '#ffe14f')
-  olho(c, 7, -5, 7, '#ffe14f')
-  c.moveTo(-18, -14).lineTo(-4, -9).moveTo(16, -14).lineTo(2, -9).stroke({ width: 3.4, color: TINTA, cap: 'round' })
-  c.moveTo(-9, 4).quadraticCurveTo(-1, 9, 8, 4).quadraticCurveTo(-1, 14, -9, 4).fill('#4a0c24').stroke(traco(1.6)).moveTo(-7, 5).lineTo(-5, 13).lineTo(-2, 7).closePath().moveTo(1, 7).lineTo(4, 13).lineTo(6, 5).closePath().fill('#ffffff').stroke(traco(1.2))
-  voo.addChild(e, d, c)
-  return montar([sombra(22), voo], 1, 118, 34, { x: -14, y: -66 }, {
-    quadro: (t) => { const f = Math.sin(t * 12); e.rotation = f * 0.5; d.rotation = -f * 0.5; e.scale.y = d.scale.y = 0.88 + f * 0.14; voo.y = -64 - f * 4 + Math.sin(t * 2) * 5; voo.rotation = Math.sin(t * 1.5) * 0.05 },
+const ROXO: Rampa = ['#26103a', '#4a2269', '#73399a', '#a25fcb', '#dba6f2']
+const ROXO_ESCURO: Rampa = ['#26103a', '#3a1a55', '#582a7a', '#7b429f', '#a25fcb']
+
+/** Morcego de Porão: quase só asa, orelha e sorriso. */
+export function desenharMorcego(): Figura {
+  const asa = (r: Rampa, fundo: string): Forma[] => [
+    forma(liso([1, -3], [-6, -13], [-16, -20.5, 1], [-26, -15], [-33, -2, 1], [-27.5, -2.5], [-24, 6, 1], [-19, 0.5], [-14, 8.5, 1], [-9, 2.5], [-2, 7.5, 1], [1.5, 3]), r, 5),
+    chapa(liso([-3, -3], [-15, -16], [-19, -1.5], [-14, 5, 1], [-9, 0], [-3, 4, 1]), fundo, 0.5),
+    risco('M-16 -19.500C-22 -14 -24 -5 -24 4.5M-16 -19.500C-17 -11 -15 0 -14 7', r[0], 1.1), risco('M-2 -5C-7 -12 -11 -16.500 -15.500 -19', r[4], 0.9, 0.7),
+    forma(liso([-17.6, -19.5, 1], [-18.5, -23], [-15.5, -26.5, 1], [-15, -23], [-14.2, -19.8, 1]), OSSO, 2),
+  ]
+  const f = folhaDe('morcego', () => ({
+    asaF: asa(ROXO, '#e07fd0'), asaT: asa(ROXO_ESCURO, '#a25fcb'),
+    pes: [-3.4, 3.4].flatMap((x) => [forma(liso([x - 2, 9, 1], [x - 2.6, 13.6, 1], [x - 1, 12.2], [x, 14.8, 1], [x + 1, 12.2], [x + 2.4, 13.4, 1], [x + 2, 9, 1]), LATAO, 1.5)]),
+    corpo: [
+      // orelhas
+      forma(liso([1.5, -9, 1], [3, -18], [10.5, -27, 1], [13, -17], [9.5, -6, 1]), ROXO_ESCURO, 4), chapa(liso([4.5, -10, 1], [6, -17], [10, -22.5, 1], [10.5, -15], [8.5, -8, 1]), '#e58ab8'),
+      forma(liso([-10, -6, 1], [-14, -17], [-12.5, -27, 1], [-5, -19], [-2, -9, 1]), ROXO, 4), chapa(liso([-9, -9, 1], [-11.5, -17], [-11.3, -22.5, 1], [-6.5, -16], [-4.5, -9.5, 1]), '#f6a6cc'),
+      // pelo arrepiado em volta
+      forma(liso([-11, -5], [-13.5, 0, 1], [-11.5, 1.5], [-13, 6, 1], [-9, 7], [-8.5, 11, 1], [-4, 9.8], [-1, 13, 1], [3, 10], [7.5, 11.5, 1], [8.5, 7.5], [12.5, 6.5, 1], [11.3, 2], [13.3, -1, 1], [10.5, -6], [5, -11], [2, -14.5, 1], [0, -11.8], [-3, -14, 1], [-5, -10.5]), ROXO, 6),
+      chapa(liso([-9, 4], [-6, 7], [-5.5, 9.5, 1], [-3, 8], [-0.5, 11, 1], [2, 8.5], [5.5, 9.5, 1], [7, 6], [8, 3, 1], [0, 3.5]), '#efd6fa', 0.85),
+      ...olhao(-5.6, -2.8, 3.9, 4.2, '#fff6b8', '#f5b81e', -0.25), ...olhao(4, -2.8, 3.5, 4, '#fff6b8', '#f5b81e', -0.3),
+      cenho(-11, -7.8, -2, -5.2, ROXO_ESCURO, 1.5), cenho(8.8, -7.6, 1, -5.2, ROXO_ESCURO, 1.5),
+      chapa(liso([-1.9, 0.6, 1], [-0.9, -0.5], [0.2, 0.6, 1], [-0.9, 2]), ROXO[0]),
+      // sorriso largo
+      chapa(liso([-7.8, 2.8, 1], [-1, 4.6], [6.5, 2.6, 1], [3.5, 7.4], [-1, 8.6], [-5.3, 7.2]), '#3d0a24'), chapa(liso([-4, 7], [-1, 5.8], [2.4, 7], [-1, 8.3]), '#ff7a90'),
+      presa(-5, 3.6, 3.6, 1.1), presa(3.4, 3.6, 3.6, 1.1), risco('M-7.800 2.8C-3 4.9 2 4.8 6.5 2.6', ROXO[0], 0.9),
+    ],
+  }))
+  const [asaF, asaT, pes, corpo] = [solta(f, 'asaF', -7, -2), solta(f, 'asaT', 7, -2), solta(f, 'pes', 0, 0), solta(f, 'corpo', 0, 0)]
+  return erguer([asaT, asaF, pes, corpo], { altura: 124, raio: 34, ponta: { x: -14, y: -66 }, sombra: 24 }, (e, tudo) => {
+    const ritmo = e.t * 12
+    const bate = Math.sin(ritmo)
+    // Encolhe as asas antes do bote e as abre no golpe.
+    const fecha = e.recua * 0.55 + e.queda * 0.9
+    asaF.cor.rotation = bate * 0.42 + e.feitico * 0.3 - e.recua * 0.5 + e.ataca * 0.35 - e.queda
+    asaF.cor.scale.set(1 - fecha * 0.5, 0.9 + bate * 0.14)
+    asaT.cor.rotation = -asaF.cor.rotation
+    asaT.cor.scale.set(-(1 - fecha * 0.5) * 0.94, 0.9 + bate * 0.14)
+    corpo.cor.scale.set(1 + e.ataca * 0.08 + e.feitico * 0.1, 1 + e.feitico * 0.1 + Math.sin(ritmo + 1) * 0.02)
+    pes.cor.rotation = Math.sin(ritmo - 0.8) * 0.08 + e.andando * 0.3
+    tudo.position.set(0, -35 - bate * 1.8 + Math.sin(e.t * 2) * 2.4 - e.recua * 4 + e.ataca * 6 + e.queda * 20)
+    tudo.rotation = Math.sin(e.t * 1.5) * 0.05 - e.andando * 0.14 + e.recua * 0.18 - e.ataca * 0.22
   })
 }
 
-function desenharVela(): Figura {
-  const pernaT = perna(7, -17, 17, 6, '#a97a35', '#7d5626', -1)
-  const pernaF = perna(-7, -17, 17, 6, '#d6a24a', '#a97a35', -1)
-  const g = new Graphics()
-  g.moveTo(26, -20).quadraticCurveTo(44, -24, 37, -38).quadraticCurveTo(30, -42, 28, -30).stroke({ width: 9, color: TINTA, cap: 'round' }).moveTo(26, -20).quadraticCurveTo(44, -24, 37, -38).quadraticCurveTo(30, -42, 28, -30).stroke({ width: 4.6, color: '#e2b45c', cap: 'round' })
-  g.moveTo(-32, -26).quadraticCurveTo(-28, -13, 0, -12).quadraticCurveTo(28, -13, 32, -26).closePath().fill(grad('#ffd98a', '#a8742c')).stroke(traco()).ellipse(0, -26, 32, 8).fill('#f3c469').stroke(traco(2.2))
-  g.moveTo(-18, -27).lineTo(-18, -74).quadraticCurveTo(-18, -83, 0, -83).quadraticCurveTo(18, -83, 18, -74).lineTo(18, -27).quadraticCurveTo(0, -20, -18, -27).fill(grad('#fffaf0', '#dcbf8f')).stroke(traco())
-  g.moveTo(9, -81).quadraticCurveTo(17, -80, 17, -73).lineTo(17, -27).quadraticCurveTo(12, -25, 7, -24).closePath().fill({ color: '#a87b46', alpha: 0.35 })
-  g.moveTo(-18, -72).quadraticCurveTo(-26, -56, -19, -46).quadraticCurveTo(-13, -42, -12, -54).quadraticCurveTo(-10, -64, -5, -63).quadraticCurveTo(0, -62, 1, -66).quadraticCurveTo(6, -72, 9, -58).quadraticCurveTo(11, -46, 16, -52).quadraticCurveTo(21, -60, 18, -74).quadraticCurveTo(0, -90, -18, -72).fill('#ffffff').stroke(traco(2))
-  olho(g, -9, -50, 5.600, '#ffcf4a')
-  olho(g, 6, -50, 5.600, '#ffcf4a')
-  g.moveTo(-16, -58).lineTo(-4, -54).moveTo(13, -58).lineTo(1, -54).stroke({ width: 3, color: TINTA, cap: 'round' })
-  g.moveTo(-8, -39).quadraticCurveTo(-1, -43, 6, -39).quadraticCurveTo(5, -30, -1, -30).quadraticCurveTo(-7, -30, -8, -39).fill('#6b1414').stroke(traco(1.8)).moveTo(-6, -39).lineTo(-4, -35).lineTo(-2, -40).moveTo(1, -40).lineTo(3, -35).lineTo(5, -39).fill('#ffffff')
-  const braco = new Container({ position: { x: -17, y: -42 } })
-  const b = new Graphics()
-  membro(b, [0, 0, -13, 9], 6, '#f3e2c0')
-  membro(b, [-14, 34, -14, -30], 4, '#8a5a38')
-  b.moveTo(-24, -28).lineTo(-4, -28).lineTo(-10, -48).lineTo(-18, -48).closePath().fill(grad('#ffe9a8', '#c08a35')).stroke(traco(2.2)).circle(-14, -51, 3.5).fill('#ffd98a').stroke(traco(1.8)).circle(-14, 9, 4.8).fill('#fff3dc').stroke(traco(2))
-  braco.addChild(b)
-  const fogo = new Graphics()
-  return montar([sombra(28), pernaT, pernaF, fogo, g, braco], 0.96, 124, 30, { x: 0, y: -98 }, {
-    braco,
-    passo: pernadas(pernaT, pernaF, (k, f) => { g.y = -Math.abs(Math.cos(k)) * 2.5 * f; g.rotation = Math.sin(k) * 0.05 * f }),
-    quadro: (t) => {
-      fogo.clear()
-      fogo.y = g.y
-      const v = Math.sin(t * 6) * 5
-      chama(fogo, 0, -80, 50 + Math.sin(t * 10) * 5, v, TINTA)
-      chama(fogo, 0, -81, 43 + Math.sin(t * 10) * 5, v, '#ff6a24')
-      chama(fogo, 0, -81, 30 + Math.sin(t * 12) * 4, v * 0.7, '#ffb347')
-      chama(fogo, 0, -81, 17 + Math.sin(t * 14) * 2, v * 0.4, '#fff6cf')
-    },
+const CERA: Rampa = ['#4d2c3a', '#b3835e', '#e6c490', '#fff3d4', '#ffffff']
+
+/** Vela Perdida: o castiçal ganhou pés, e ela luta com o próprio apagador. */
+export function desenharVela(): Figura {
+  const f = folhaDe('vela', () => ({
+    pernaT: perninha(LATAO, LATAO, 8, 1.9), pernaF: perninha(LATAO, LATAO, 8, 2.1),
+    corpo: [
+      // alça e prato do castiçal
+      forma(`${tubo([13, -11, 1.5], [20, -11.5, 1.5], [22, -17, 1.5], [18, -20.5, 1.4], [14.5, -17, 1.2])}`, LATAO, 2),
+      forma(liso([-17.5, -14.5, 1], [-15, -9.5], [-8, -7], [8, -7], [15, -9.5], [17.5, -14.5, 1], [0, -13]), LATAO, 5), forma(bola(0, -14.5, 17.5, 3.8), LATAO, 3), chapa(bola(0, -14.2, 14, 2.4), LATAO[2]),
+      // corpo de cera, com poça na base e o topo derretido
+      forma(liso([-9.3, -38.5], [-9.4, -28], [-9.6, -18], [-12.5, -14.5], [-5, -12.6], [6, -12.5], [12.5, -14.2], [9.8, -18], [9.5, -28], [9.3, -39], [5, -42], [-5, -42]), CERA, 6),
+      forma(liso([-10.2, -38], [-10.8, -31], [-9.2, -28.6], [-7.6, -31], [-7, -35.5], [-4.6, -36.5], [-3, -34.2], [-0.6, -36.8], [2.6, -37], [4, -32], [3.8, -28.4], [5.6, -26.6], [7.2, -29], [7.4, -34], [9.4, -33], [10.6, -36], [10, -41], [5, -44.2], [-4, -44], [-9, -41.6]), [CERA[0], CERA[1], '#f3dcb4', '#fffaf0', '#ffffff'], 3),
+      chapa(bola(0, -42, 6, 1.5), '#ffcf70'), risco('M0 -41.5L.4 -46', TINTA, 1.5),
+      chapa(liso([6.6, -25], [8, -20], [8.5, -14.6], [5, -13.8], [6, -19]), CERA[1], 0.3),
+      // rosto
+      ...olhao(-4.9, -25.8, 2.9, 3.4, '#fff6c8', '#ff9a2e', -0.28), ...olhao(3, -25.8, 2.6, 3.2, '#fff6c8', '#ff9a2e', -0.3),
+      risco('M-9 -30.800L-2.600 -28.700M6.4 -30.600L1 -28.700', TINTA, 1.4),
+      chapa(bola(-7.4, -21, 1.4, 0.9), '#ff7a4a', 0.4), chapa(bola(5.6, -21, 1.4, 0.9), '#ff7a4a', 0.4),
+      chapa(liso([-4.8, -20.2, 1], [-1, -21.2], [3, -20.2, 1], [1.8, -16.8], [-1, -15.8], [-3.8, -17]), '#571222'), chapa(liso([-2.9, -16.9], [-0.9, -18.2], [1.2, -16.9], [-0.9, -16.2]), '#ff8a5c'), presa(-2.9, -20.5, 1.9, 0.8), presa(1.2, -20.4, 1.9, 0.8),
+    ],
+    braco: [
+      forma(tubo([-6.2, 15, 1], [-6.2, -14, 1]), MADEIRA, 1.5), forma(bola(-6.2, 15.5, 1.5), LATAO, 1.5),
+      forma(liso([-11.2, -12.5, 1], [-8.8, -18], [-7.6, -22.5, 1], [-4.8, -22.5, 1], [-3.6, -18], [-1.2, -12.5, 1], [-6.2, -11.2]), LATAO, 4), risco('M-10 -15C-7.5 -14 -5 -14 -2.400 -15', LATAO[1], 0.8), forma(bola(-6.2, -23.8, 1.6), LATAO, 1.5),
+      forma(tubo([0, 0, 2], [-3, 2.8, 1.9], [-5.4, 2, 1.8]), CERA, 2.5), forma(bola(-6.2, 1.7, 2.3), CERA, 2.5), risco('M-7.700 1L-6 .7M-7.800 2.4L-6.1 2.2', CERA[1], 0.55),
+    ],
+    ...LINGUAS,
+  }))
+  const [pT, pF, corpo, braco] = [solta(f, 'pernaT', 4.5, -8), solta(f, 'pernaF', -4.5, -8), solta(f, 'corpo', 0, 0), solta(f, 'braco', -9, -23)]
+  const chamas = [new Chama(f, -2.4, -43.5, 11, -0.28, 1), new Chama(f, 2.8, -43.5, 10, 0.3, 2), new Chama(f, 0.2, -43, 23, 0, 4)]
+  const brasas = new Soltas(f.brasa, [[-4, -50, 1], [4, -52, 0.8], [0, -56, 0.9]], 16)
+  return erguer([pT, pF, ...chamas, corpo, braco], { altura: 120, raio: 30, ponta: { x: 0, y: -98 }, sombra: 30 }, (e, tudo) => {
+    const { t } = e
+    const y = pisar(e, pT, pF)
+    corpo.cor.y = y
+    // A cera amolece um pouco: ela estica e encolhe ao respirar.
+    corpo.cor.scale.y = 1 + Math.sin(t * 2.4) * 0.012 - e.recua * 0.05 + e.feitico * 0.05
+    const forca = (1 + e.feitico * 0.55 + e.ataca * 0.3 - e.recua * 0.25) * (1 - e.queda * 0.95)
+    for (const c of chamas) { c.cor.y = c.y * corpo.cor.scale.y + y; c.arder(t, forca, e.andando * 0.35 - e.ataca * 0.3) }
+    brasas.andar(t, forca)
+    braco.cor.y = -23 + y
+    braco.cor.rotation = Math.sin(t * 2.1) * 0.05 + e.recua * 0.7 - e.ataca * 0.95 + e.feitico * 0.3
+    tudo.rotation = Math.sin(e.fase) * 0.05 * e.andando + Math.sin(t * 1.7) * 0.012
+  }, [brasas.cor])
+}
+
+const LINGUA: Rampa = ['#4a1030', '#a02a50', '#d84f74', '#ff88a0', '#ffc8cc']
+const POLVO: Rampa = ['#2c1030', '#5e2550', '#8f3f6e', '#c4668f', '#f0a3ba']
+
+/** Caixote Assombrado: abriu a tampa, mostrou os dentes. */
+export function desenharCaixote(): Figura {
+  const pata = (r: Rampa): Forma[] => [
+    forma(tubo([0, -2, 3.6], [0, 3, 3.6]), r, 3), forma(liso([-6.4, 8.5, 1], [-6.2, 5], [-2, 2.6], [3, 3], [5.4, 5.6], [5.4, 8.5, 1]), r, 3.5),
+    ...[-4.9, -1.2, 2.6].map((x) => forma(`M${x - 1.5} 8.7L${x - 0.9} 5.8L${x + 1.6} 8.7Z`, OSSO, 1.2)),
+  ]
+  const f = folhaDe('caixote', () => ({
+    pataT: pata(['#2c1030', '#43193b', '#6b2f54', '#96497a', '#c4668f']), pataF: pata(POLVO),
+    fundo: [
+      forma(liso([-20.5, -30, 1], [-20, -48, 1], [20, -44, 1], [20.5, -30, 1]), ['#1a0814', '#1a0814', '#2c0c1e', '#3d1128', '#5a1a34'], 5), chapa(bola(1, -32, 17, 5), '#ffb43a', 0.55), chapa(bola(1, -31, 11, 3), '#ffe9a0', 0.7),
+    ],
+    olhos: [
+      forma(tubo([-5, 12, 1.6], [-7, 5, 1.5], [-6.5, 1, 1.6]), POLVO, 2), forma(tubo([5, 12, 1.5], [6.8, 5, 1.4], [6, 0, 1.5]), POLVO, 2),
+      ...olhao(-6.5, -1.5, 4.3, 4.5, '#f4ffb8', '#9be03a', -0.25, true), ...olhao(5.8, -2.2, 3.9, 4.1, '#f4ffb8', '#9be03a', -0.28, true),
+    ],
+    caixa: [
+      ...[-16.4, -9.8, -3.2, 3.4, 10, 16.6].map((x, i) => presa(x, -32.5, i % 2 ? -6.8 : -5, 2.5)),
+      forma(liso([-21.5, -33.5, 1], [-10, -33], [10, -33], [21.5, -33.5, 1], [21, -20], [20.3, -7, 1], [0, -6.6], [-20.3, -7, 1], [-21, -20]), MADEIRA, 7),
+      // tábuas, veios e nós
+      risco('M-21 -24.500C-8 -23.800 8 -25 21 -24.300M-20.600 -15.500C-8 -14.800 8 -16 20.6 -15.300', MADEIRA[1], 1.1), risco('M-20.500 -23.300C-8 -22.600 8 -23.800 20.5 -23.100M-20.200 -14.300C-8 -13.600 8 -14.800 20.2 -14.100', MADEIRA[4], 0.5, 0.55),
+      risco('M-14 -29C-11 -30.500 -9 -28 -6 -29M8 -19.500C11 -21 13 -18.500 16 -19.800M-13 -10.500C-10 -11.800 -8 -9.500 -5 -10.600', MADEIRA[1], 0.7), risco(bola(9.5, -28.9, 2.1, 1), MADEIRA[1], 0.7),
+      // cantoneiras de ferro
+      ...([[-21.9, -16.4], [16.4, 21.9]] as const).flatMap(([a, b]) => [forma(liso([a, -34.2, 1], [b, -34.2, 1], [b, -20], [b - 0.4, -6.3, 1], [a + 0.9, -6.3, 1], [a, -20]), ACO, 3), rebite((a + b) / 2, -30.5), rebite((a + b) / 2, -10)]),
+      risco('M-20 -27L-18 -24.500L-19 -22', ACO[1], 0.7),
+      // fechadura arrombada
+      forma(liso([-5, -28.5, 1], [5, -28.5, 1], [5, -19.5], [0, -16.5, 1], [-5, -19.5]), OURO, 3), chapa(bola(0, -24, 1.7), TINTA), chapa('M-.8 -23.500L.8 -23.500L1.5 -19.300L-1.5 -19.300Z', TINTA), risco('M3 -28L1.800 -26L3.600 -24.400', OURO[1], 0.7),
+    ],
+    lingua: [
+      forma(liso([7, -2], [-2, -4.5], [-10, -2], [-16, 5], [-17.8, 14], [-15, 19.5], [-11, 17], [-9.4, 9], [-5, 4], [4, 3.5]), LINGUA, 5), risco('M2 -.500C-5 -1 -11 3 -13.5 14', LINGUA[1], 0.9), chapa(bola(-14, 8.5, 0.9, 1.6), '#ffffff', 0.5), chapa(bola(-15.4, 20.8, 1, 1.5), '#c8f0f0', 0.9),
+    ],
+    tampa: [
+      ...[-38.4, -31.6, -24.8, -18, -11.2, -4.4].map((x, i) => presa(x, 0, i % 2 ? 6 : 4.4, 2.5)),
+      forma(liso([-43.5, 1, 1], [-43, -6], [-33, -11.5], [-21, -13], [-9, -11.5], [1, -6], [1.8, 1, 1], [-21, 0.4]), MADEIRA, 6),
+      risco('M-42 -3.500C-30 -7.500 -12 -7.500 .4 -3.500', MADEIRA[1], 1.1), risco('M-41 -2.400C-30 -6.300 -12 -6.300 -.400 -2.400', MADEIRA[4], 0.5, 0.55), risco('M-28 -9.800C-25 -11 -22 -9.300 -18 -10.300', MADEIRA[1], 0.7),
+      ...([[-39.8, -34], [-7.6, -1.800]] as const).map(([a, b], i) => forma(liso([a, 1.3, 1], [a + (i ? 0 : 1.4), -5], [a + (i ? 0 : 1.8), -9.2 - (i ? 2.2 : 0), 1], [b + (i ? -1 : 0), -11.4 + (i ? 3.2 : 0), 1], [b, -5], [b, 1.3, 1]), ACO, 3)), rebite(-36.5, -2), rebite(-4.6, -2),
+    ],
+  }))
+  const [pT, pF, fundo, olhos, caixa, lingua, tampa] = [solta(f, 'pataT', 11, -8.5), solta(f, 'pataF', -11, -8.5), solta(f, 'fundo', 0, 0), solta(f, 'olhos', 0, -40), solta(f, 'caixa', 0, 0), solta(f, 'lingua', -5, -33), solta(f, 'tampa', 21, -46)]
+  return erguer([pT, pF, fundo, olhos, caixa, lingua, tampa], { altura: 126, raio: 43, ponta: { x: -32, y: -70 }, sombra: 50 }, (e, tudo) => {
+    const { t } = e
+    tudo.y = pisar(e, pT, pF, 0.5) * 1.5
+    // Respira pela tampa; no golpe ela escancara e fecha de uma vez.
+    const abre = Math.abs(Math.sin(t * 1.6)) * 0.05 + e.recua * 0.26 + e.feitico * 0.2 - e.ataca * 0.16 - e.queda * 0.2
+    tampa.cor.rotation = 0.05 + abre
+    tampa.cor.y = -45.5 - abre * 6 + e.ataca * 4
+    olhos.cor.y = -39.5 + Math.sin(t * 2.4) * 0.9 - e.recua * 2 + e.ataca * 3
+    olhos.cor.x = Math.sin(t * 0.9) * 1.2 - e.ataca
+    lingua.cor.rotation = Math.sin(t * 2.8) * 0.1 + e.andando * Math.sin(e.fase) * 0.15 + e.ataca * 0.5
+    lingua.cor.scale.set(1 + e.ataca * 0.35, 1 + Math.sin(t * 2.8 + 1) * 0.03)
+    tudo.rotation = Math.sin(e.fase) * 0.05 * e.andando + e.recua * 0.05 - e.ataca * 0.05
   })
 }
 
-function desenharCaixote(): Figura {
-  const pata = (x: number, cor: string) => {
-    const p = new Graphics({ position: { x, y: -16 } })
-    membro(p, [0, 0, 0, 9], 10, cor)
-    p.moveTo(-14, 16).quadraticCurveTo(-12, 5, 0, 5).quadraticCurveTo(9, 6, 9, 16).closePath().fill(cor).stroke(traco(2.2))
-    for (const d of [-11, -4, 3]) p.moveTo(d - 3, 16).lineTo(d - 1, 10).lineTo(d + 3, 16).closePath().fill('#fff3d6').stroke(traco(1.3))
-    return p
-  }
-  const pernaT = pata(20, '#7a3a5a')
-  const pernaF = pata(-20, '#a8527c')
-  const g = new Graphics()
-  g.roundRect(-41, -64, 82, 52, 5).fill(grad('#b07848', '#66401f')).stroke(traco(3)).rect(16, -62, 23, 48).fill({ color: '#2a1408', alpha: 0.28 })
-  for (const y of [-47, -30]) g.moveTo(-39, y).lineTo(39, y).stroke({ width: 2.6, color: '#4b2c18' }).moveTo(-39, y + 2.5).lineTo(39, y + 2.5).stroke({ width: 1.2, color: '#d9a36a', alpha: 0.6 })
-  for (const [x, y] of [[-20, -40], [8, -23], [22, -55]] as const) g.ellipse(x, y, 5, 2).stroke({ width: 1.4, color: '#4b2c18' })
-  for (const x of [-37, 28]) g.rect(x, -64, 9, 52).fill(grad('#dfe8ea', '#7d8d93')).stroke(traco(2)).circle(x + 4.500, -56, 1.8).circle(x + 4.500, -19, 1.8).fill(TINTA)
-  g.roundRect(-9, -52, 18, 20, 4).fill(grad('#ffe08a', '#b87f22')).stroke(traco(2.2)).circle(0, -44, 3.2).fill(TINTA).rect(-1.500, -44, 3, 8).fill(TINTA)
-  const boca = new Graphics().moveTo(-40, -64).lineTo(40, -64).lineTo(37, -94).lineTo(-36, -100).closePath().fill('#2a0714')
-  boca.ellipse(4, -66, 28, 7).fill('#ffb43a').ellipse(4, -66, 18, 4).fill('#ffe9a0')
-  const olhos = new Graphics()
-  for (const [x, y] of [[-16, -86], [9, -87]] as const) { membro(olhos, [x + 4, -66, x, y], 4, '#a8527c'); olho(olhos, x, y, 8, '#c8ff6a') }
-  const lingua = new Graphics({ position: { x: -12, y: -64 } }).moveTo(-9, -2).quadraticCurveTo(-34, -2, -38, 24).quadraticCurveTo(-34, 40, -24, 30).quadraticCurveTo(-18, 14, 7, 6).closePath().fill(grad('#ff8aa8', '#c93a62')).stroke(traco(2.4))
-  lingua.moveTo(-6, 2).quadraticCurveTo(-26, 4, -30, 24).stroke({ width: 2, color: '#8a1c3c', cap: 'round' })
-  const dentes = new Graphics()
-  for (let i = 0; i < 6; i++) dentes.moveTo(-37 + i * 13, -63).lineTo(-31 + i * 13, -76 - (i % 2) * 3).lineTo(-25 + i * 13, -63).closePath().fill(grad('#ffffff', '#e0c998')).stroke(traco(1.6))
-  const tampa = new Graphics({ position: { x: 41, y: -76 } })
-  for (let i = 0; i < 6; i++) tampa.moveTo(-78 + i * 13, -3).lineTo(-72 + i * 13, 9 + (i % 2) * 3).lineTo(-66 + i * 13, -3).closePath().fill('#fff3d6').stroke(traco(1.6))
-  tampa.moveTo(-86, -2).lineTo(-84, -16).quadraticCurveTo(-42, -32, 2, -16).lineTo(4, -2).closePath().fill(grad('#c98c57', '#7a4c28')).stroke(traco(3)).moveTo(-82, -9).quadraticCurveTo(-42, -23, 0, -9).stroke({ width: 2, color: '#4b2c18' })
-  for (const x of [-76, -13]) tampa.moveTo(x, -2).lineTo(x + 1, -20).lineTo(x + 10, -22).lineTo(x + 9, -2).closePath().fill(grad('#dfe8ea', '#7d8d93')).stroke(traco(2))
-  const corpo = new Container()
-  corpo.addChild(g, boca, olhos, lingua, dentes, tampa)
-  return montar([sombra(48), pernaT, pernaF, corpo], 0.94, 134, 44, { x: -32, y: -70 }, {
-    braco: tampa,
-    passo: pernadas(pernaT, pernaF, (k, f) => { corpo.y = -Math.abs(Math.cos(k)) * 4 * f; corpo.rotation = Math.sin(k) * 0.05 * f }),
-    quadro: (t) => { lingua.rotation = Math.sin(t * 3) * 0.12; olhos.y = Math.sin(t * 2.4) * 2; dentes.y = Math.sin(t * 2.3) * 0.6; tampa.y = -92 - Math.abs(Math.sin(t * 2.3)) * 6; tampa.rotation = 0.1 },
+const ALMA: Rampa = ['#173440', '#3c7480', '#78b0b2', '#bfe6dc', '#f4fff8']
+const LENCOL: Rampa = ['#173440', '#2f5d6b', '#4f8490', '#7fb4b8', '#bfe6dc']
+const FARDA: Rampa = ['#101628', '#1d2c48', '#2d4668', '#446a92', '#86b0cc']
+
+/** Zelador Esquecido: fantasma de cartola que ainda guarda as chaves do casarão. */
+export function desenharZelador(): Figura {
+  const f = folhaDe('zelador', () => ({
+    manto: [
+      forma(liso([-14, -52, 1], [-20, -38], [-23, -20], [-24, -4], [-21, 0, 1], [-17, -4.5], [-12, 1.5, 1], [-7.5, -4], [-2.5, 1.5, 1], [2.5, -4], [8, 1.5, 1], [13, -4], [18, 1, 1], [22, -4], [25.5, -2, 1], [26, -16], [23.5, -36], [17, -52, 1]), LENCOL, 7),
+      risco('M-13 -38C-16 -26 -16.500 -16 -15.500 -7M-3 -30C-4 -20 -4 -14 -2.800 -6M8 -32C9.500 -22 10 -14 9 -6M18 -38C20.500 -26 21 -18 20 -8', LENCOL[1], 1), risco('M-19 -28C-20.500 -18 -21 -12 -20.500 -6', LENCOL[4], 1.1, 0.7),
+    ],
+    corpo: [
+      // casaca, camisa e gola alta
+      forma(liso([-14.5, -56], [-15.5, -44], [-13, -30, 1], [-3, -26.5], [3, -28.5, 1], [9, -26.5], [17, -30, 1], [18.5, -44], [17, -57]), FARDA, 6), forma(liso([-4, -57, 1], [1.5, -39, 1], [7.5, -57, 1]), [ALMA[0], ALMA[1], '#cfd9dc', '#f6faf6', '#ffffff'], 3),
+      risco('M1.5 -39L2 -28.500', FARDA[0], 1), ...[-37, -32.5].map((y) => forma(bola(5.4, y, 1.2), OURO, 1)), risco('M-10.500 -41C-8.500 -40 -6.500 -40 -4.800 -40.600', FARDA[4], 0.8),
+      forma(liso([-2.6, -53.5, 1], [1.6, -51.6], [6, -53.5, 1], [5, -48.5, 1], [1.6, -50.3], [-1.8, -48.5, 1]), RUBI, 2),
+      forma(liso([-15, -57, 1], [-9, -60, 1], [-1, -49, 1], [-7, -45, 1]), FARDA, 2.5), forma(liso([19, -57, 1], [12.5, -60, 1], [5, -49, 1], [11, -45, 1]), FARDA, 2.5),
+    ],
+    cabeca: [
+      forma(bola(15.2, -14, 2.8, 3.8), ALMA, 2.5), risco('M15.200 -16C16.600 -15 16.600 -13 15.400 -12', ALMA[1], 0.6),
+      forma(liso([-14, -24], [-14.8, -14], [-13, -5], [-7, 1.8], [2, 3.6], [10, 0.5], [14.6, -7], [15.2, -17], [13.5, -26], [0, -29]), ALMA, 7),
+      // rugas e olheiras
+      chapa(bola(-6.8, -14, 5.2, 5.4), '#3c7480', 0.55), chapa(bola(5.6, -14, 4.9, 5.2), '#3c7480', 0.55),
+      ...olhao(-6.8, -14, 3.6, 3.8, '#ffd9a8', '#ff4a2e', -0.22), ...olhao(5.4, -14, 3.3, 3.6, '#ffd9a8', '#ff4a2e', -0.25),
+      forma(liso([-13.8, -22, 1], [-8, -21.5], [-1.5, -17.2, 1], [-7, -18], [-13.5, -18.4, 1]), OSSO_FRIO, 2), forma(liso([12.8, -22, 1], [7, -21.5], [0.8, -17.2, 1], [6.3, -18], [12.5, -18.4, 1]), OSSO_FRIO, 2),
+      forma(liso([-2, -14, 1], [-5.4, -8.6], [-3.6, -6.4], [0.6, -6.8], [1.6, -10]), ALMA, 2.5),
+      // bigode de respeito
+      forma(liso([-0.8, -6.6], [-6, -7.4], [-12, -3.8], [-17, -4.8, 1], [-13.5, 1], [-6, 1], [-0.8, -2.2, 1], [4.4, 1], [12, 1], [16.4, -5, 1], [11, -3.8], [4.8, -7.4]), OSSO_FRIO, 3.5), risco('M-4 -4.800C-7 -4 -9.500 -2 -12 -1.500M3 -4.800C6 -4 8.500 -2 11 -1.500', OSSO_FRIO[1], 0.7),
+      // cartola amassada
+      forma(liso([-22, -23.5], [-12, -29], [1, -30.5], [14, -29], [24, -23], [20, -20.2], [10, -23.6], [0, -24.6], [-10, -23.6], [-18, -20.4]), FARDA, 3),
+      forma(liso([-12.5, -27, 1], [-14, -36], [-15.5, -47, 1], [-6, -49], [2, -47.4], [12, -49.6], [17, -47.5, 1], [15.4, -36], [14.5, -26.5, 1], [0, -29.4]), FARDA, 6),
+      forma(liso([-12.8, -28.5, 1], [0, -31.4], [14.7, -28.3, 1], [15, -33, 1], [0, -36.2], [-13.4, -33.4, 1]), OURO, 2.5), risco('M9.500 -49L12.500 -44.500L9.800 -41L12 -38', FARDA[0], 1), risco('M-11.500 -45C-11 -42 -10.700 -40 -10.300 -37.500', FARDA[4], 1.2, 0.7),
+    ],
+    braco: [
+      forma(tubo([0, 0, 4.6], [-7, 8, 4.4], [-15, 8, 3.9], [-19.5, 5, 3.9]), FARDA, 4.5), forma(tubo([-18.8, 2.4, 1.8], [-20.6, 8, 1.8]), OURO, 2),
+      forma(bola(-23.8, 4, 4, 4.2), ALMA, 3.5), risco('M-27 2.500L-24 2.200M-27.300 4.700L-24.200 4.500M-26.500 6.900L-24 6.600', ALMA[1], 0.65),
+    ],
+    chaves: [
+      forma(`${tubo([0, 0, 1.3], [-7, 3, 1.3], [-9, 9.5, 1.3], [-6, 15.5, 1.3], [0, 17.5, 1.3], [6, 15.5, 1.3], [9, 9.5, 1.3], [7, 3, 1.3], [0, 0, 1.3])}`, OURO, 2),
+      ...([[-6.2, 15, 0.35, LATAO], [5.8, 15, -0.35, LATAO], [0, 17.2, 0, OURO]] as const).flatMap(([x, y, g, r]) => {
+        const em = (a: number, b: number) => `${(x + a * Math.cos(g) - b * Math.sin(g)).toFixed(2)} ${(y + a * Math.sin(g) + b * Math.cos(g)).toFixed(2)}`
+        return [forma(`M${em(-1.1, 2)}L${em(1.1, 2)}L${em(1.1, 11.5)}L${em(4.8, 11.5)}L${em(4.8, 14)}L${em(3, 14)}L${em(3, 15.5)}L${em(4.8, 15.5)}L${em(4.8, 18)}L${em(-1.1, 18)}Z`, r, 2), forma(bola(...(em(0, 0).split(' ').map(Number) as [number, number]), 2.7), r, 2), chapa(bola(...(em(0, 0).split(' ').map(Number) as [number, number]), 1.1), TINTA)]
+      }),
+    ],
+    outro: [forma(tubo([0, 0, 4.2], [6.5, 7, 4], [8, 13, 3.6]), FARDA, 4), forma(tubo([5.5, 13.5, 1.5], [10.5, 13.3, 1.5]), OURO, 1.5), forma(bola(8.3, 17, 3.4), ALMA, 3)],
+    lampiao: [
+      risco('M0 0C-5 2 -5 5 -4 6M0 0C5 2 5 5 4 6', ACO[1], 1.1), forma('M-5.5 8.5L-3 4.6L3 4.6L5.5 8.5Z', ACO, 2), forma(liso([-4.6, 8.5, 1], [4.6, 8.5, 1], [5.4, 15], [4.4, 21, 1], [-4.4, 21, 1], [-5.4, 15]), ['#7a3414', '#d9781e', '#ffb83d', '#ffe07a', '#fffbd8'], 3),
+      chapa(liso([-2.4, 20], [-2.8, 15.5], [0.3, 10, 1], [2.8, 15.5], [2.4, 20]), '#ff8a2e'), chapa(liso([-1.2, 20], [-1.4, 17], [0.2, 14, 1], [1.4, 17], [1.2, 20]), '#fffbe0'), risco('M-2.700 8.500L-3 21M2.700 8.500L3 21', ACO[0], 0.8), forma('M-5.8 21L5.8 21L5 24.4L-5 24.4Z', ACO, 2),
+    ],
+  }))
+  const onda = { t: 0, andando: 0, queda: 0 }
+  // O lençol ondula da cintura para baixo, mais solto na barra.
+  const manto = new Malha(f.manto, (x, y) => {
+    const solto = Math.min(1, Math.max(0, (y + 50) / 50))
+    return [Math.sin(onda.t * 2.2 + y * 0.09) * 2 * solto + onda.andando * 7 * solto * solto, Math.sin(onda.t * 3.6 + x * 0.22) * 2 * solto * solto - onda.queda * 8 * solto]
+  })
+  const [corpo, cab, braco, chaves, outro, lampiao] = [solta(f, 'corpo', 0, 0), solta(f, 'cabeca', 1, -58), solta(f, 'braco', -9, -51), solta(f, 'chaves', -25, 6), solta(f, 'outro', 16.5, -52), solta(f, 'lampiao', 8.5, 19)]
+  braco.levar(chaves, true)
+  outro.levar(lampiao, true)
+  return erguer([manto, outro, corpo, cab, braco], { altura: 214, raio: 46, ponta: { x: 42, y: -40 }, sombra: 46 }, (e, tudo) => {
+    const { t } = e
+    Object.assign(onda, { t, andando: e.andando, queda: e.queda })
+    tudo.y = -4 + Math.sin(t * 1.8) * 2.2 - e.feitico * 2
+    tudo.rotation = Math.sin(t * 1.2) * 0.014 - e.andando * 0.06 + e.recua * 0.05 - e.ataca * 0.09
+    cab.cor.rotation = Math.sin(t * 1.5) * 0.03 - e.ataca * 0.08 + e.feitico * 0.06 + e.queda * 0.25
+    cab.cor.y = -58 + Math.sin(t * 1.8 - 0.6) * 0.6
+    // A cena pede menos giro de quem é alto; aqui ele levanta mesmo as chaves.
+    braco.cor.rotation = Math.sin(t * 1.9) * 0.05 + e.recua * 1.5 - e.ataca * 1.1 + e.feitico * 0.9
+    chaves.cor.rotation = Math.sin(t * 2.6) * 0.18 - braco.cor.rotation * 0.6 - e.ataca * 0.5
+    outro.cor.rotation = Math.sin(t * 1.9 + 1) * 0.06 - e.feitico * 0.7
+    lampiao.cor.rotation = Math.sin(t * 2.3) * 0.12 - outro.cor.rotation
   })
 }
+const OSSO_FRIO: Rampa = ['#173440', '#6f9aa2', '#bcd6d4', '#f2fbf6', '#ffffff']
 
-function desenharZelador(): Figura {
-  const corpo = new Container()
-  const manto = new Graphics()
-  const c = new Graphics()
-  // gola, colete e lampião no peito
-  c.moveTo(-26, -100).lineTo(32, -100).lineTo(26, -58).quadraticCurveTo(4, -48, -20, -58).closePath().fill(grad('#3a5a78', '#1d3148')).stroke(traco(2.6))
-  c.moveTo(3, -98).lineTo(3, -54).stroke({ width: 2, color: TINTA })
-  for (const y of [-86, -74, -63]) c.circle(9, y, 2.8).fill('#ffd35c').stroke(traco(1.4))
-  c.moveTo(-30, -106).lineTo(4, -84).lineTo(37, -106).lineTo(34, -92).lineTo(5, -74).lineTo(-26, -92).closePath().fill(grad('#8fb7bd', '#4d7681')).stroke(traco(2.4))
-  // cabeça
-  c.moveTo(-26, -132).quadraticCurveTo(-28, -164, 4, -164).quadraticCurveTo(36, -164, 34, -130).quadraticCurveTo(33, -104, 4, -98).quadraticCurveTo(-24, -104, -26, -132).fill(grad('#d9f2ec', '#8dbcba')).stroke(traco(3))
-  c.moveTo(14, -162).quadraticCurveTo(35, -158, 33, -130).quadraticCurveTo(31, -108, 12, -101).quadraticCurveTo(28, -130, 14, -162).fill({ color: '#3f7a86', alpha: 0.35 })
-  c.ellipse(-12, -131, 9, 10).ellipse(12, -131, 8, 10).fill('#12222b')
-  c.circle(-13, -130, 5).circle(11, -130, 5).fill('#ff4a3a').circle(-14, -131, 2.2).circle(10, -131, 2.2).fill('#ffe0b0')
-  c.moveTo(-24, -146).lineTo(-3, -139).moveTo(25, -146).lineTo(5, -139).stroke({ width: 6.5, color: TINTA, cap: 'round' }).moveTo(-24, -146).lineTo(-3, -139).moveTo(25, -146).lineTo(5, -139).stroke({ width: 3.4, color: '#f4fbf8', cap: 'round' })
-  c.moveTo(-6, -124).quadraticCurveTo(-14, -118, -7, -116).lineTo(2, -117).stroke({ width: 2.4, color: '#5a8f92', cap: 'round' })
-  c.moveTo(-24, -106).quadraticCurveTo(-20, -120, -2, -117).quadraticCurveTo(4, -121, 10, -117).quadraticCurveTo(26, -120, 32, -107).quadraticCurveTo(20, -110, 12, -108).quadraticCurveTo(4, -106, -4, -108).quadraticCurveTo(-14, -110, -24, -106).fill('#f4fbf8').stroke(traco(2))
-  // chapéu
-  c.moveTo(-40, -152).quadraticCurveTo(4, -170, 48, -150).quadraticCurveTo(48, -143, 40, -143).quadraticCurveTo(4, -158, -34, -144).quadraticCurveTo(-42, -146, -40, -152).fill('#22384f').stroke(traco(2.8))
-  c.moveTo(-22, -158).lineTo(-26, -194).quadraticCurveTo(4, -202, 34, -193).lineTo(30, -157).quadraticCurveTo(4, -166, -22, -158).fill(grad('#4a6f92', '#22384f')).stroke(traco(2.8)).moveTo(-22, -162).quadraticCurveTo(4, -170, 30, -161).stroke({ width: 6, color: '#ffd35c' })
-  c.moveTo(18, -193).lineTo(25, -184).lineTo(20, -178).stroke({ width: 2.4, color: TINTA, cap: 'round' })
-  const braco = new Container({ position: { x: -24, y: -84 } })
-  const b = new Graphics()
-  membro(b, [0, 0, -20, 20, -40, 12], 16, '#5f8d97')
-  b.circle(-46, 10, 10).fill(grad('#d9f2ec', '#8dbcba')).stroke(traco(2.4))
-  const chaves = new Graphics({ position: { x: -48, y: 14 } })
-  chaves.circle(0, 16, 16).stroke({ width: 9, color: TINTA }).circle(0, 16, 16).stroke({ width: 4.6, color: '#ffd35c' })
-  for (const r of [-0.5, 0, 0.5]) {
-    const [x, y] = [Math.sin(r) * 28, 18 + Math.cos(r) * 15]
-    membro(chaves, [x, y, x * 1.7, y + 32], 4.6, r ? '#e2b45c' : '#ffd35c')
-    membro(chaves, [x * 1.7, y + 31, x * 1.7 + 8, y + 30], 3.4, '#ffd35c')
-    membro(chaves, [x * 1.55, y + 23, x * 1.55 + 7, y + 22], 3.4, '#ffd35c')
-  }
-  braco.addChild(chaves, b)
-  const outro = new Container({ position: { x: 32, y: -84 } })
-  const l = new Graphics()
-  membro(l, [0, 0, 12, 18], 14, '#446a75')
-  l.circle(14, 22, 8).fill('#a9d3cf').stroke(traco(2.2)).moveTo(14, 26).lineTo(14, 34).stroke({ width: 3, color: TINTA })
-  l.roundRect(3, 34, 22, 6, 2).fill('#7d8d93').stroke(traco(2)).roundRect(5, 40, 18, 24, 3).fill(grad('#fff0b0', '#ff9a3c')).stroke(traco(2.2)).roundRect(3, 63, 22, 6, 2).fill('#7d8d93').stroke(traco(2)).moveTo(14, 40).lineTo(14, 63).stroke({ width: 2, color: TINTA })
-  outro.addChild(l)
-  corpo.addChild(manto, c, outro, braco)
-  return montar([sombra(52), corpo], 0.92, 206, 46, { x: 46, y: -36 }, {
-    braco,
-    quadro: (t) => {
-      corpo.y = -8 + Math.sin(t * 1.8) * 5
-      corpo.rotation = Math.sin(t * 1.2) * 0.015
-      chaves.rotation = Math.sin(t * 2.6) * 0.2
-      outro.rotation = Math.sin(t * 1.9) * 0.08
-      manto.clear().moveTo(-42, -4)
-      for (let i = 0; i < 6; i++) manto.quadraticCurveTo(-35 + i * 15.500, 11 + Math.sin(t * 4 + i) * 6, -26 + i * 15.500, -8 + Math.sin(t * 4 + i * 1.4) * 5)
-      manto.quadraticCurveTo(54, -60, 34, -100).lineTo(-26, -100).quadraticCurveTo(-48, -60, -42, -4).fill('#6d99a2').stroke(traco(3))
-      manto.moveTo(18, -98).lineTo(33, -98).quadraticCurveTo(50, -60, 48, -10).lineTo(32, -8).quadraticCurveTo(36, -54, 18, -98).fill('#4d7681')
-      manto.moveTo(-20, -62).quadraticCurveTo(-28, -36, -26, -14).moveTo(-2, -52).lineTo(-3, -12).moveTo(18, -56).quadraticCurveTo(24, -34, 22, -12).stroke({ width: 2.6, color: '#3f646e', cap: 'round' })
-    },
-  })
-}
-
-export const MONSTROS_DOS_POROES = {
-  rato: desenharRato, morcego: desenharMorcego, vela: desenharVela, caixote: desenharCaixote, zelador: desenharZelador, boitata: desenharBoitata,
-}
