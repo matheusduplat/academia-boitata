@@ -5,7 +5,7 @@ Onde o trabalho parou em 01/01/2027, à noite, e por onde continuar em 02/01/202
 ## Como está
 
 - **No ar:** Beta 0.1.1, com contas, PostgreSQL e e-mail ligado. A última publicação não derrubou o site.
-- **A confirmar:** se chegaram ao Gmail as duas mensagens de teste, de confirmar o e-mail e de trocar a senha. Depois, apagar a conta de teste usada nelas.
+- **E-mail conferido:** a mensagem de confirmar o e-mail chegou a um Hotmail em 01/01/2027. Falta conferir a de trocar a senha.
 - **Suspenso:** login com Google.
 - **Ainda sem:** domínio próprio. O endereço atual é temporário.
 
@@ -26,6 +26,19 @@ A decidir ao começar:
 - como nasce o primeiro administrador. Proposta: um comando no servidor, nunca uma tela aberta;
 - em que endereço o painel abre;
 - se os reportes vão para o GitHub, já que o repositório é público.
+
+## Junto com o painel: e-mails com cara profissional
+
+Pedido de 01/01/2027. Hoje a mensagem é só texto, com um endereço enorme no meio, e parece golpe. Vale para as duas: confirmar o e-mail e trocar a senha.
+
+Proposta:
+- logo e cores da Academia, um título curto e uma frase dizendo por que a pessoa recebeu;
+- um botão ("Confirmar meu e-mail", "Escolher nova senha") no lugar do endereço comprido, com um endereço curto embaixo para quem não consegue usar o botão;
+- por quanto tempo vale, e o que fazer se não foi a pessoa que pediu;
+- rodapé com o nome do jogo, a página de privacidade e o contato;
+- versão só em texto junto, e teste em Gmail, Outlook e celular, no claro e no escuro.
+
+O desenho resolve só uma parte. O remetente é um Gmail pessoal, e o endereço do site é temporário: com domínio próprio, a mensagem viria de algo como `jogo@` no domínio do jogo, o que mais passa confiança e ajuda a não cair no spam.
 
 ## Pedidos novos de 01/01/2027
 
