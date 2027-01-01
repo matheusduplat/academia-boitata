@@ -29,7 +29,7 @@ A decidir ao começar:
 
 ## Junto com o painel
 
-Pedido do dono do projeto: estes dois entram na mesma leva do painel, sem esperar o fim dele.
+Pedido do dono do projeto: estes três entram na mesma leva do painel, sem esperar o fim dele.
 
 ### E-mails com cara profissional
 
@@ -55,6 +55,16 @@ Pedido de 01/01/2027, à noite: professor novo só vem de graça ao vencer o che
 - Quem já tem os professores fica com eles.
 - Medir de novo o começo: o segundo professor passa do andar 4 para o 10, e a meta "Encontre um professor nas Ruínas" e os textos mudam junto.
 
+### Mapa dos andares
+
+Pedidos de 01/01/2027, à noite. São pequenos.
+
+1. **Clicar duas vezes em um andar leva o grupo para lá na hora.** Hoje um toque só deixa marcado, e o grupo vai quando a luta acaba. O toque simples continua assim. Proposta: a luta interrompida não dá prêmio nem conta como derrota. No celular, valem dois toques; no teclado e no leitor de tela, um botão "Ir agora" no aviso do andar marcado.
+2. **Caixa "Avançar sozinho".** Marcada, como hoje, o grupo segue para o próximo andar ao vencer. Desmarcada, repete o andar escolhido até a pessoa mudar. Proposta: começa marcada, fica salva na conta e vale também com o jogo em segundo plano e na Soneca.
+3. **Os nomes "Ruínas" e "Andares" em cima.** "Ruínas" em cima dos botões (Porões do Casarão e as outras) e "Andares" em cima das portas, no computador e no celular. O pedido inicial era à esquerda; em cima também serve e fica igual nas duas telas.
+
+Conferir no item 2 se repetir um andar com chefe ou de descanso não rende ouro e experiência demais.
+
 ## Pedidos novos de 01/01/2027
 
 - **Novas fases com 10 a 12 andares.** Hoje são 3 Ruínas com 10 andares cada. O código supõe 10 em todas (`ANDARES_POR_RUINA`), e isso precisa mudar antes.
@@ -67,16 +77,6 @@ Propostas para demorar mais, sem aprovação. Medir com simulações antes de es
 - mais andares, com as Ruínas novas.
 
 Cuidados: não prender quem está começando, não transformar a espera em sequência de derrotas e não deixar quem já passou voltar de andar. Antes, decidir quanto tempo uma Ruína deve durar.
-
-### Mapa dos andares
-
-Pedidos de 01/01/2027, à noite. São pequenos e não dependem do painel.
-
-1. **Clicar duas vezes em um andar leva o grupo para lá na hora.** Hoje um toque só deixa marcado, e o grupo vai quando a luta acaba. O toque simples continua assim. Proposta: a luta interrompida não dá prêmio nem conta como derrota. No celular, valem dois toques; no teclado e no leitor de tela, um botão "Ir agora" no aviso do andar marcado.
-2. **Caixa "Avançar sozinho".** Marcada, como hoje, o grupo segue para o próximo andar ao vencer. Desmarcada, repete o andar escolhido até a pessoa mudar. Proposta: começa marcada, fica salva na conta e vale também com o jogo em segundo plano e na Soneca.
-3. **Os nomes "Ruínas" e "Andares" em cima.** "Ruínas" em cima dos botões (Porões do Casarão e as outras) e "Andares" em cima das portas, no computador e no celular. O pedido inicial era à esquerda; em cima também serve e fica igual nas duas telas.
-
-Conferir no item 2 se repetir um andar com chefe ou de descanso não rende ouro e experiência demais.
 
 ## Lista guardada, para depois do painel
 
