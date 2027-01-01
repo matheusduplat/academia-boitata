@@ -27,7 +27,11 @@ A decidir ao começar:
 - em que endereço o painel abre;
 - se os reportes vão para o GitHub, já que o repositório é público.
 
-## Junto com o painel: e-mails com cara profissional
+## Junto com o painel
+
+Pedido do dono do projeto: estes dois entram na mesma leva do painel, sem esperar o fim dele.
+
+### E-mails com cara profissional
 
 Pedido de 01/01/2027. Hoje a mensagem é só texto, com um endereço enorme no meio, e parece golpe. Vale para as duas: confirmar o e-mail e trocar a senha.
 
@@ -39,6 +43,17 @@ Proposta:
 - versão só em texto junto, e teste em Gmail, Outlook e celular, no claro e no escuro.
 
 O desenho resolve só uma parte. O remetente é um Gmail pessoal, e o endereço do site é temporário: com domínio próprio, a mensagem viria de algo como `jogo@` no domínio do jogo, o que mais passa confiança e ajuda a não cair no spam.
+
+### Professores só com o chefão da Ruína
+
+Pedido de 01/01/2027, à noite: professor novo só vem de graça ao vencer o chefe final de uma Ruína. Hoje os quatro que faltam chegam nos andares 4, 10, 16 e 22, ou antes, pagando 100 de ouro por andar.
+
+- São 4 professores e só 3 Ruínas. Com uma por chefe, a Selma (a última em todos os começos) fica para a quarta Ruína, a fazer. Assim ninguém ganha dois de uma vez.
+- Proposta: vem com certeza na primeira vitória, sem sorte.
+- **Decidido:** a compra com ouro continua, para quem quer trazer o professor antes. Com ela, dá para ter a Selma mesmo sem a quarta Ruína.
+- Preço a conferir: a conta de hoje (100 de ouro por andar) daria 1.000, 2.000, 3.000 e 4.000. Medir quanto ouro a pessoa tem em cada ponto, para a compra não virar o caminho normal nem ficar impossível.
+- Quem já tem os professores fica com eles.
+- Medir de novo o começo: o segundo professor passa do andar 4 para o 10, e a meta "Encontre um professor nas Ruínas" e os textos mudam junto.
 
 ## Pedidos novos de 01/01/2027
 
@@ -62,17 +77,6 @@ Pedidos de 01/01/2027, à noite. São pequenos e não dependem do painel.
 3. **Os nomes "Ruínas" e "Andares" em cima.** "Ruínas" em cima dos botões (Porões do Casarão e as outras) e "Andares" em cima das portas, no computador e no celular. O pedido inicial era à esquerda; em cima também serve e fica igual nas duas telas.
 
 Conferir no item 2 se repetir um andar com chefe ou de descanso não rende ouro e experiência demais.
-
-### Professores só com o chefão da Ruína
-
-Pedido de 01/01/2027, à noite: professor novo só vem de graça ao vencer o chefe final de uma Ruína. Hoje os quatro que faltam chegam nos andares 4, 10, 16 e 22, ou antes, pagando 100 de ouro por andar.
-
-- São 4 professores e só 3 Ruínas. Com uma por chefe, a Selma (a última em todos os começos) fica para a quarta Ruína, a fazer. Assim ninguém ganha dois de uma vez.
-- Proposta: vem com certeza na primeira vitória, sem sorte.
-- **Decidido:** a compra com ouro continua, para quem quer trazer o professor antes. Com ela, dá para ter a Selma mesmo sem a quarta Ruína.
-- Preço a conferir: a conta de hoje (100 de ouro por andar) daria 1.000, 2.000, 3.000 e 4.000. Medir quanto ouro a pessoa tem em cada ponto, para a compra não virar o caminho normal nem ficar impossível.
-- Quem já tem os professores fica com eles.
-- Medir de novo o começo: o segundo professor passa do andar 4 para o 10, e a meta "Encontre um professor nas Ruínas" e os textos mudam junto.
 
 ## Lista guardada, para depois do painel
 
