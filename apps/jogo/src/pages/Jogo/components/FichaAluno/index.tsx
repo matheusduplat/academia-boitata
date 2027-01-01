@@ -13,7 +13,7 @@ import { soar } from '@/utility/som'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Abas } from '../Abas'
 import { Ajuda, AjudaDoBotao } from '../Ajuda'
-import { IconeRuna } from '../Runa'
+import { PedraRuna } from '../Runa/Pedra'
 import { Atributos } from './Atributos'
 import { Capa } from './Capa'
 import { Equipamentos } from './Equipamentos'
@@ -72,7 +72,7 @@ export function FichaAluno({ aluno, acoes }: { aluno: Aluno; acoes?: ReactNode }
           <AjudaDoBotao key={i} titulo={r ? `Runa de ${NOME_RUNA[r]}` : 'Espaço livre'} cor={r ? COR_ELEMENTO[r] : undefined} botao={<button type="button" aria-pressed={espaco === i} aria-label={`Espaço ${i + 1}: ${r ? NOME_RUNA[r] : 'vazio'}`}
             onClick={() => setEspaco(espaco === i ? null : (i as 0 | 1 | 2))}
             className={cn('grid size-12 shrink-0 place-items-center rounded-lg bg-muted outline-none ring-ring focus-visible:ring-3', espaco === i && 'ring-2')}>
-            {r ? <IconeRuna runa={r} className="size-6" /> : <Plus className="size-4 text-muted-foreground" />}
+            {r ? <PedraRuna runa={r} className="size-10" /> : <Plus className="size-4 text-muted-foreground" />}
           </button>}>{r ? SOBRE_RUNA[r] : 'Encaixe uma runa aqui para mudar ou reforçar o feitiço.'}</AjudaDoBotao>
         ))}
         <p className="min-w-0 self-center text-sm leading-snug">
@@ -90,7 +90,7 @@ export function FichaAluno({ aluno, acoes }: { aluno: Aluno; acoes?: ReactNode }
             const tem = jogo.runas[r] > 0
             return (
               <Button key={r} variant="secondary" className="h-auto min-h-11 w-full justify-start gap-3 px-3 py-1.5 text-left whitespace-normal" disabled={!tem} onClick={() => encaixar(r)}>
-                <IconeRuna runa={r} className="size-5" />
+                <PedraRuna runa={r} className="size-8" enfeite />
                 <span className="w-20 shrink-0">{NOME_RUNA[r]} <span className="tabular-nums">{jogo.runas[r]}</span></span>
                 <span className="min-w-0 flex-1 text-sm font-medium">{tem ? previsao(r) : 'Você não tem. Dá para comprar na Escola.'}</span>
               </Button>

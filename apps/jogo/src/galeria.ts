@@ -1,7 +1,8 @@
-/** Página só de desenvolvimento: as figuras ampliadas, ao lado de um aluno. ?quem=rato,vela escolhe; ?pose=andar, golpe, recuo, feitico ou queda; ?t= para no tempo. */
-import type { EspecieInimigo } from '@boitata/combate'
+/** Página só de desenvolvimento: as figuras ampliadas, ao lado de um aluno. ?quem=rato,vela,raposinha-fogo escolhe; ?pose=andar, golpe, recuo, feitico ou queda; ?t= para no tempo. */
+import type { Elemento, EspecieInimigo } from '@boitata/combate'
 import { Application, Graphics } from 'pixi.js'
 import { desenharAluno } from './utility/cena/figuras/alunos'
+import { desenharCriatura } from './utility/cena/figuras/criaturas'
 import { desenharInimigo } from './utility/cena/figuras/monstros'
 
 const busca = new URLSearchParams(location.search)
@@ -10,7 +11,7 @@ const [pose, parado] = [busca.get('pose'), busca.get('t')]
 const K = Number(busca.get('k') ?? 2)
 const app = new Application()
 const ALTO = 230 * K
-const figuras = [desenharAluno('elementos', 'aluno-1', 'Tomé', false), ...quem.map(desenharInimigo)]
+const figuras = [desenharAluno('elementos', 'aluno-1', 'Tomé', false), ...quem.map((q) => (q.startsWith('raposinha-') ? desenharCriatura(q.slice(10) as Elemento) : desenharInimigo(q)))]
 const larguras = figuras.map((f) => Math.max(75, f.raio * 2 + 50) * K)
 await app.init({ width: larguras.reduce((a, b) => a + b, 0), height: ALTO, background: '#2b4d50', antialias: true, preference: 'webgl' })
 document.body.appendChild(app.canvas)

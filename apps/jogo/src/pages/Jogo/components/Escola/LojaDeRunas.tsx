@@ -3,24 +3,17 @@ import { Lock } from 'lucide-react'
 import { COR_ELEMENTO } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Ajuda } from '../Ajuda'
-import { IconeRuna } from '../Runa'
+import { PedraRuna } from '../Runa/Pedra'
 import { Preco } from './Preco'
 
 const USO: Record<Runa, string> = { fogo: 'Dano e queimadura', agua: 'Escudo e grupo todo', vento: 'Lentidão e corte', vida: 'Cura', sombra: 'Dano máximo, com risco' }
 
-/** Pedra talhada com o símbolo aceso. */
-function Pedra({ runa, aberta }: { runa: Runa; aberta: boolean }) {
-  const cor = COR_ELEMENTO[runa]
+/** A pedra na prateleira, com a luz do elemento em volta. */
+function NaPrateleira({ runa, aberta }: { runa: Runa; aberta: boolean }) {
   return (
-    <div className={`relative mx-auto grid h-22 w-20 place-items-center ${aberta ? '' : 'opacity-45 grayscale'}`} aria-hidden>
-      <span className="absolute inset-0 rounded-full blur-xl" style={{ background: cor, opacity: 0.38 }} />
-      <svg viewBox="0 0 80 88" className="absolute inset-0 size-full">
-        <path d="M22 6 55 4l18 20 3 34-16 24-36 2L6 64 4 28z" fill="#5d6b78" stroke="#150f1c" strokeWidth="3" strokeLinejoin="round" />
-        <path d="M22 6 55 4l18 20-15 6-34 1L4 28z" fill="#8fa3b5" /><path d="M58 30l15-6 3 34-16 24-3-14z" fill="#3d4957" />
-        <path d="M24 31l34-1-1 38-33 1z" fill="#26323d" stroke={cor} strokeWidth="2" strokeLinejoin="round" />
-        <path d="M14 40l5 9-4 8M34 10l8 6" stroke="#2f3a44" strokeWidth="2" strokeLinecap="round" fill="none" />
-      </svg>
-      <span className="relative -mt-0.5 mr-0.5" style={{ filter: `drop-shadow(0 0 6px ${cor})` }}><IconeRuna runa={runa} className="size-7" /></span>
+    <div className={`relative mx-auto grid h-26 w-24 place-items-center ${aberta ? '' : 'opacity-45 grayscale'}`}>
+      <span className="absolute inset-0 rounded-full blur-xl" style={{ background: COR_ELEMENTO[runa], opacity: 0.38 }} aria-hidden />
+      <PedraRuna runa={runa} className="relative size-full" enfeite />
     </div>
   )
 }
@@ -39,7 +32,7 @@ export function LojaDeRunas() {
             const aberta = runaDisponivel(jogo, r)
             return (
               <li key={r} className="flex flex-col text-center max-sm:last:col-span-2">
-                <Pedra runa={r} aberta={aberta} />
+                <NaPrateleira runa={r} aberta={aberta} />
                 <div className="-mt-1.5 h-3.5 rounded-sm border-2 border-[#2a170f] bg-[linear-gradient(#b57b48,#7a4a30)] shadow-[0_4px_0_#0a1a1e]" aria-hidden />
                 <div className="mx-1.5 flex flex-1 flex-col rounded-b-xl bg-muted p-2.5 pb-1.5">
                   <strong className="text-lg leading-tight" style={{ color: COR_ELEMENTO[r] }}><Ajuda alvo={NOME_RUNA[r]} titulo={`Runa de ${NOME_RUNA[r]}`} cor={COR_ELEMENTO[r]}>{SOBRE_RUNA[r]}</Ajuda></strong>
