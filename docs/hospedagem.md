@@ -36,7 +36,7 @@ Variáveis de ambiente:
 | `ENDERECO` | o endereço novo, com `https://` e sem barra no fim |
 | `BANCO` | o endereço copiado da Neon |
 | `SEGREDO` | 32 letras ou mais, ao acaso |
-| `INTERMEDIARIOS` | `1`, a conferir depois de ligado |
+| `INTERMEDIARIOS` | `1`, conferido em 01/01/2027 |
 | `CONTATO` | o e-mail que aparece na página de privacidade |
 
 Não coloque `NODE_ENV`. Para criar o `SEGREDO`, rode no PC e copie o resultado direto para a Hostinger:
@@ -52,11 +52,14 @@ As tabelas são criadas sozinhas na primeira vez que o servidor liga. Google e e
 Serve enquanto não há domínio próprio. Limites: cerca de 500 mensagens por dia, e os jogadores veem o endereço do Gmail.
 
 1. Ligue a verificação em duas etapas da conta Google e crie uma [senha de app](https://myaccount.google.com/apppasswords). A senha normal não funciona.
-2. Cadastre na Hostinger, trocando `@` do usuário por `%40` e tirando os espaços da senha de app:
+2. Cadastre na Hostinger:
 
 | Chave | Valor |
 | --- | --- |
-| `SMTP` | `smtps://SEU_USUARIO%40gmail.com:SENHA_DE_APP@smtp.gmail.com:465` |
+| `EMAIL_SERVIDOR` | `smtp.gmail.com` |
+| `EMAIL_PORTA` | `465` |
+| `EMAIL_USUARIO` | `SEU_USUARIO@gmail.com` |
+| `EMAIL_SENHA` | a senha de app |
 | `EMAIL_DE` | `Academia Boitatá <SEU_USUARIO@gmail.com>` |
 
 ## 3. Conferir antes de usar

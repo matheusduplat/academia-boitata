@@ -142,5 +142,5 @@ test('o menu cabe em 375x812, com alvos de 44 px', async ({ page }, info) => {
 test('os Ajustes mostram a versão no fim', async ({ page }) => {
   await abrirCom(page, partida())
   await abrirAjustes(page)
-  await expect(page.getByText(/^Temporada \d+ - v\d+\.\d+$/)).toBeVisible()
+  await expect(page.getByText(/^(Beta |Temporada \d+ - )\d+\.\d+\.\d+$/)).toBeVisible()
 })

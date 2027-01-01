@@ -10,7 +10,7 @@ export interface Config {
   pastaDoBanco?: string
   segredo: string
   google?: { id: string; segredo: string }
-  email?: { smtp: string; de: string }
+  email?: { servidor: string; porta: number; usuario: string; senha: string; de: string }
   /** Quantos intermediários confiáveis há na frente. São eles que dizem o IP de quem acessa. */
   intermediarios: number
   producao: boolean
@@ -37,7 +37,8 @@ export function lerConfig(env: NodeJS.ProcessEnv): Config {
     banco: env.BANCO || undefined,
     segredo: env.SEGREDO || 'so-para-desenvolver-neste-computador',
     google: env.GOOGLE_ID && env.GOOGLE_SEGREDO ? { id: env.GOOGLE_ID, segredo: env.GOOGLE_SEGREDO } : undefined,
-    email: env.SMTP && env.EMAIL_DE ? { smtp: env.SMTP, de: env.EMAIL_DE } : undefined,
+    email: env.EMAIL_SERVIDOR && env.EMAIL_USUARIO && env.EMAIL_SENHA
+      ? { servidor: env.EMAIL_SERVIDOR, porta: Number(env.EMAIL_PORTA) || 465, usuario: env.EMAIL_USUARIO, senha: env.EMAIL_SENHA, de: env.EMAIL_DE || `Academia Boitatá <${env.EMAIL_USUARIO}>` } : undefined,
     contato: env.CONTATO || undefined,
     intermediarios: Math.max(0, Math.floor(Number(env.INTERMEDIARIOS) || 0)),
   }

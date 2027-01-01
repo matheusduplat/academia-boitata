@@ -56,6 +56,21 @@ Levar o jogo até um ponto pronto para jogar, com telas amigáveis, bons desenho
 - A chave do GitHub fica só no servidor, com permissão apenas para issues.
 - **Atenção:** o repositório é público, e as issues também. Nenhum dado pessoal do jogador vai para a issue, só um código interno que o painel reconhece. O texto escrito pelo jogador também ficaria público.
 
+### Etapas do painel
+
+Ordem aprovada em 01/01/2027. Ainda não começar: esperar o pedido.
+
+1. **Entrada e equipe:** login próprio com segundo fator, usuários do painel, permissões por pessoa e registro de tudo o que cada um fez.
+2. **Reportes e erros:** lista com situação e link do GitHub. No jogo, o botão de reportar.
+3. **Jogadores:** buscar por nome ou e-mail; ver último login, última vez que jogou, andar, ouro, alunos, itens e sinais de trapaça; bloquear, zerar ou apagar uma conta, sempre com motivo.
+4. **Prêmios e códigos:** premiar um jogador e criar códigos com itens, validade e limite de usos. No jogo, a tela de resgate.
+5. **Visão geral:** contas novas, quem jogou hoje, em que andar as pessoas param e a versão no ar.
+6. **Avisos:** mensagem para todos dentro do jogo, como manutenção ou novidade.
+
+Depois, junto com cada parte do jogo: Feira, ranking, temporadas, passe, chat, loja e pagamentos.
+
+Permissões propostas, marcadas uma a uma por pessoa: ver jogadores, mexer em contas, premiar, criar códigos, cuidar de reportes, publicar avisos e cuidar da equipe.
+
 ### Segurança do painel
 
 - Acesso separado do login dos jogadores, com segundo fator.
@@ -124,7 +139,7 @@ Pontos a decidir antes de construir:
 ## Ordem sugerida
 
 1. **Jogo redondo, ainda sem servidor:** telas, celular, início do jogo, conteúdo e testes no navegador.
-2. **Contas e progresso online** ([plano](contas.md)): construído em 01/01/2027; falta colocar no ar. O login com Google está suspenso por enquanto.
+2. **Contas e progresso online** ([plano](contas.md)): no ar desde 01/01/2027. Falta o envio de e-mail. O login com Google está suspenso por enquanto.
 3. **Reportes e monitoramento de erros:** com gente de fora jogando, é como se descobre o que quebrou.
 4. **Painel e códigos de recompensa:** jogadores, prêmios, códigos, reportes e erros.
 5. **Lutas conferidas no servidor:** sem isso, ranking, Feira e batalhas entre jogadores premiam quem altera o jogo.

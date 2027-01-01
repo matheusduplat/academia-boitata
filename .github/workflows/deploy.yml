@@ -33,6 +33,14 @@ jobs:
         env:
           BANCO_DE_TESTE: postgres://postgres:teste@localhost:5432/boitata
       - run: npm run typecheck
+      # O que muda para quem joga precisa de versão nova. Documentos e testes não contam.
+      - if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        run: |
+          git fetch -q --depth=1 origin main
+          mudou() { ! git diff --quiet origin/main HEAD -- "$@"; }
+          if mudou apps/jogo/src apps/jogo/public apps/servidor/src packages/combate/src && ! mudou apps/jogo/src/utility/versao.ts; then
+            echo "::error::Suba a versão em apps/jogo/src/utility/versao.ts"; exit 1
+          fi
 
   gerar:
     name: Gerar o jogo
