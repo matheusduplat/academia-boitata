@@ -32,7 +32,7 @@ export async function abrir(page: Page, jogo: EstadoJogo) {
   await page.clock.install({ time: jogo.ultimaVez })
   await page.clock.pauseAt(jogo.ultimaVez + 50)
   await abrirCom(page, jogo)
-  await expect.poll(async () => { await page.clock.runFor(20); return page.locator('canvas').count() }).toBeGreaterThan(0)
+  await expect.poll(async () => { await page.clock.runFor(20); return page.locator('canvas').count() }, { intervals: [30] }).toBeGreaterThan(0)
 }
 /** O que a primeira luta entrega. */
 export const achadoDe = (e: EstadoJogo) => concluirBatalha(e).ultima!.itens[0]!.nome
