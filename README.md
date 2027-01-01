@@ -2,6 +2,8 @@
 
 Protótipo de um RPG idle de escola de magia. Roda só no navegador, sem servidor: três Ruínas, Porões do Casarão, Ladeiras Assombradas e Forte Esquecido, com 10 andares cada.
 
+Quem começa escolhe um professor, e os dois primeiros alunos vêm com ele. O grupo tem até quatro pessoas, sempre com pelo menos um professor e um aluno; o resto é livre. Os outros professores são encontrados nas Ruínas.
+
 ## Rodar
 
 ```
@@ -59,12 +61,19 @@ O deploy não apaga arquivos antigos do servidor.
 
 O TypeScript acusa se faltar o desenho de algum monstro.
 
+### Para oferecer mais um professor no começo
+
+1. Some uma entrada em `INICIOS`, em `packages/combate/src/herois.ts`: o que ele faz de melhor, runas, os dois alunos e a ordem em que os outros professores chegam. A matéria dele precisa já nascer aberta.
+2. Rode `npm run balancear` e compare o ritmo com o dos outros.
+
+A regra do grupo está em um lugar só, `faltaNoGrupo`, em `estado.ts`. Partidas antigas que não a cumprem são acertadas ao abrir, por `acertarGrupo`, em `formacao.ts`.
+
 ## Comandos
 
 - `npm test`: testes das regras.
 - `npm run testar-telas`: gera o jogo e testa os caminhos principais no Chrome instalado, em tela de computador e de celular.
 - `npm run typecheck`: verificação de tipos.
-- `npm run balancear`: joga dezenas de partidas simuladas e mostra o ritmo do jogo.
+- `npm run balancear`: joga partidas simuladas com cada professor do começo e mostra o ritmo do jogo. `npm run balancear -- 1000` joga mais partidas, e `npm run balancear -- 200 sozinho` mostra o jogo sem nenhum comando.
 - `node packages/combate/scripts/feiticos.ts`: compara os feitiços em cada matéria.
 - `node packages/combate/scripts/analisar.ts 10 20`: dano, cura e vitórias de vários grupos em cada andar.
 - `node packages/combate/scripts/recomendar.ts 21 30`: poder sugerido por andar.

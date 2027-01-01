@@ -1,22 +1,32 @@
 /** Quem luta: matrícula, reserva e trocas. */
-import { ANDAR_DA_MATERIA, criarAluno, poderDeCombate } from './alunos.ts'
-import { grupoAtual, sortear, TAMANHO_GRUPO, type EstadoJogo } from './estado.ts'
+import { ANDAR_DA_MATERIA, criarAluno } from './alunos.ts'
+import { faltaNoGrupo, grupoAtual, sortear, TAMANHO_GRUPO, type EstadoJogo } from './estado.ts'
+import { feiticoDasRunas } from './feiticos.ts'
+import { criarHeroi } from './herois.ts'
 import { TIPOS_ITEM } from './itens.ts'
 import { ganhoAoEquipar } from './mochila.ts'
-import type { Aluno } from './tipos.ts'
+import type { Aluno, HeroiId } from './tipos.ts'
 
 export const MAXIMO_ALUNOS = 8
 
+/** O que faltaria no grupo sem esta pessoa; null se ela pode sair. */
+export const faltaSemEle = (e: EstadoJogo, id: string) => faltaNoGrupo(grupoAtual(e).filter((a) => a.id !== id))
+/** O que faltaria no grupo depois da troca; null se ela pode ser feita. */
+export const faltaNaTroca = (e: EstadoJogo, idA: string, idB: string) => faltaNoGrupo(grupoAtual(trocarLugares(e, idA, idB)))
+
 export function alternarNoGrupo(e: EstadoJogo, alunoId: string): EstadoJogo {
-  if (e.grupo.includes(alunoId)) return e.grupo.length > 1 ? { ...e, grupo: e.grupo.filter((i) => i !== alunoId) } : e
+  if (e.grupo.includes(alunoId)) return faltaSemEle(e, alunoId) ? e : { ...e, grupo: e.grupo.filter((i) => i !== alunoId) }
   return e.grupo.length < TAMANHO_GRUPO ? { ...e, grupo: [...e.grupo, alunoId] } : e
 }
 
 /**
- * Troca dois alunos de lugar. Entre o grupo e a reserva, quem entra também fica com os
+ * Troca duas pessoas de lugar, se o grupo continuar com professor e aluno. Entre o grupo e a reserva, quem entra também fica com os
  * equipamentos de quem sai que forem melhores que os seus. Dentro do grupo, só muda a ordem.
  */
-export function trocarNoGrupo(e: EstadoJogo, idA: string, idB: string): EstadoJogo {
+export const trocarNoGrupo = (e: EstadoJogo, idA: string, idB: string): EstadoJogo => (faltaNaTroca(e, idA, idB) ? e : trocarLugares(e, idA, idB))
+
+/** A troca sem conferir a regra, para quem confere só no fim. Fora das regras, use trocarNoGrupo. */
+export function trocarLugares(e: EstadoJogo, idA: string, idB: string): EstadoJogo {
   const [i, j] = [e.grupo.indexOf(idA), e.grupo.indexOf(idB)]
   if (idA === idB || (i < 0 && j < 0)) return e
   if (i >= 0 && j >= 0) return { ...e, grupo: e.grupo.map((id) => (id === idA ? idB : id === idB ? idA : id)) }
@@ -40,30 +50,13 @@ export function trocarNoGrupo(e: EstadoJogo, idA: string, idB: string): EstadoJo
   }
 }
 
-/** Força própria, sem contar equipamentos, que passam de mão na troca. Aura de Mestre e feitiço de herói pesam um pouco mais. */
-const forcaPropria = (a: Aluno) => poderDeCombate({ ...a, equipamentos: {} }) * (a.mestre ? 1.1 : 1) * (a.heroi ? 1.1 : 1)
-
-/** Monta o grupo com alguém de Runas na frente, alguém de Alquimia na cura e os mais fortes que sobrarem. */
-export function montarMelhorGrupo(e: EstadoJogo): EstadoJogo {
-  const fila = [...e.alunos].sort((a, b) => forcaPropria(b) - forcaPropria(a))
-  const base = (['runas', 'alquimia'] as const).map((m) => fila.find((a) => a.materia === m)).filter((a) => !!a)
-  const ideal = [...base, ...fila.filter((a) => !base.includes(a))].slice(0, TAMANHO_GRUPO)
-  let s = e
-  for (const entra of ideal) {
-    if (s.grupo.includes(entra.id)) continue
-    if (s.grupo.length < TAMANHO_GRUPO) { s = alternarNoGrupo(s, entra.id); continue }
-    const saem = grupoAtual(s).filter((a) => !ideal.some((b) => b.id === a.id))
-    s = trocarNoGrupo(s, (saem.find((a) => a.materia === entra.materia) ?? saem[0]!).id, entra.id)
-  }
-  return s
-}
-
 export const materiaLiberada = (e: EstadoJogo, m: Aluno['materia']) => e.maiorAndar >= (ANDAR_DA_MATERIA[m] ?? 0)
 
-/** Heróis não ocupam vaga nem encarecem a matrícula. */
+/** Professores não ocupam vaga nem encarecem a matrícula. */
 export const matriculados = (e: EstadoJogo) => e.alunos.filter((a) => !a.heroi).length
 
-export const custoRecrutar = (e: EstadoJogo) => 150 * (matriculados(e) - 2)
+/** O jogo começa com dois alunos; antes começava com três, e o preço para quem tem três ou mais continua o mesmo. */
+export const custoRecrutar = (e: EstadoJogo) => 150 * Math.max(1, matriculados(e) - 2)
 
 export function recrutar(e: EstadoJogo, materia: Aluno['materia']): EstadoJogo {
   if (!materiaLiberada(e, materia) || matriculados(e) >= MAXIMO_ALUNOS || e.ouro < custoRecrutar(e)) return e
@@ -73,6 +66,17 @@ export function recrutar(e: EstadoJogo, materia: Aluno['materia']): EstadoJogo {
   return {
     ...e, semente, ouro: e.ouro - custoRecrutar(e), alunos: [...e.alunos, novo],
     grupo: e.grupo.length < TAMANHO_GRUPO ? [...e.grupo, novo.id] : e.grupo,
+  }
+}
+
+/** Um professor entra para a academia, no nível do grupo, e já luta se houver vaga. */
+export function admitirProfessor(e: EstadoJogo, id: HeroiId): EstadoJogo {
+  const professor = criarHeroi(id, Math.max(1, Math.min(...grupoAtual(e).map((a) => a.nivel))))
+  const feitico = feiticoDasRunas(professor.runas)!.feitico.id
+  return {
+    ...e, alunos: [...e.alunos, professor],
+    grupo: e.grupo.length < TAMANHO_GRUPO ? [...e.grupo, professor.id] : e.grupo,
+    descobertos: e.descobertos.includes(feitico) ? e.descobertos : [...e.descobertos, feitico],
   }
 }
 

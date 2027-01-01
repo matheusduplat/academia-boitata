@@ -1,6 +1,5 @@
 import { Settings } from 'lucide-react'
-import { useRef, useState, type ChangeEvent } from 'react'
-import { toast } from 'sonner'
+import { useState } from 'react'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
@@ -9,9 +8,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useAnimacao, useMenosAnimacao } from '@/utility/animacao'
 import { baixarCopia } from '@/utility/copia'
 import { jogadorDaAba, sair } from '@/utility/jogador'
-import { lerCopia, restaurar, trocaIlegivel } from '@/utility/salvamento'
 import { soar, useVolumes } from '@/utility/som'
 import { textoDaPartida, useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { useRestaurarCopia } from '../RestaurarCopia'
 
 /** O que não é do jogo em si: quem está jogando, som, dicas, animação e o progresso em arquivo ou apagado. */
 export function Ajustes() {
@@ -21,17 +20,7 @@ export function Ajustes() {
   const escolherAnimacao = useAnimacao((a) => a.escolher)
   const [aberto, setAberto] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
-  const [copia, setCopia] = useState<Awaited<ReturnType<typeof lerCopia>>>(null)
-  const arquivo = useRef<HTMLInputElement>(null)
-  const escolheu = async (e: ChangeEvent<HTMLInputElement>) => {
-    const escolhido = e.target.files?.[0]
-    // Limpa a escolha, para o mesmo arquivo poder ser aberto de novo.
-    e.target.value = ''
-    if (!escolhido) return
-    const lida = await lerCopia(escolhido)
-    if (lida) setCopia(lida)
-    else toast.error('Este arquivo não é uma cópia do jogo')
-  }
+  const { pedir, janela } = useRestaurarCopia()
   return (
     <>
       <Popover open={aberto} onOpenChange={setAberto}>
@@ -65,31 +54,19 @@ export function Ajustes() {
             <p className="text-sm text-muted-foreground">Leve seu progresso para outro navegador ou aparelho em um arquivo.</p>
             <div className="mt-1.5 grid grid-cols-2 gap-2">
               <Button variant="secondary" className="h-11 px-1" onClick={() => baixarCopia(textoDaPartida())}>Guardar cópia</Button>
-              <Button variant="secondary" className="h-11 px-1" onClick={() => { setAberto(false); arquivo.current?.click() }}>Restaurar cópia</Button>
+              <Button variant="secondary" className="h-11 px-1" onClick={() => { setAberto(false); pedir() }}>Restaurar cópia</Button>
             </div>
           </div>
           <Button variant="ghost" className="h-11 shrink-0 text-destructive" onClick={() => { setAberto(false); setConfirmando(true) }}>Apagar progresso</Button>
         </PopoverContent>
       </Popover>
       {/* Fora do menu, que fecha enquanto a pessoa escolhe o arquivo. */}
-      <input ref={arquivo} type="file" accept=".json,application/json" hidden onChange={escolheu} />
-      <AlertDialog open={!!copia} onOpenChange={(abre) => !abre && setCopia(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Restaurar esta cópia?</AlertDialogTitle>
-            <AlertDialogDescription>O progresso atual de {jogadorDaAba()} neste navegador será trocado pelo do arquivo.{trocaIlegivel() && ' O progresso antigo que não abriu também será trocado, e não há cópia dele.'} Não dá para desfazer.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { if (copia) restaurar(copia); setCopia(null) }}>Restaurar</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {janela}
       <AlertDialog open={confirmando} onOpenChange={setConfirmando}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Apagar todo o progresso?</AlertDialogTitle>
-            <AlertDialogDescription>Alunos, itens, runas e feitiços descobertos somem deste navegador. Não dá para desfazer.</AlertDialogDescription>
+            <AlertDialogDescription>Professores, alunos, itens, runas e feitiços descobertos somem deste navegador. Não dá para desfazer.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Manter</AlertDialogCancel>

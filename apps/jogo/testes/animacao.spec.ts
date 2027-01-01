@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { abrirCom, expect, irPara, partida, partidaComProva, test } from './apoio'
+import { abrirCom, comecar, expect, irPara, partida, partidaComProva, test } from './apoio'
 
 const caixa = (page: Page) => page.getByRole('checkbox', { name: 'Menos animação' })
 const abrirAjustes = (page: Page) => page.getByRole('button', { name: 'Ajustes' }).click()
@@ -105,6 +105,7 @@ test('apagar o progresso ou trocar de jogador não perde a escolha', async ({ pa
   await caixa(page).uncheck()
   await page.getByRole('button', { name: 'Apagar progresso' }).click()
   await page.getByRole('button', { name: 'Apagar e recomeçar' }).click()
+  await comecar(page)
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
   await valendo(page, false)
   await abrirAjustes(page)
@@ -112,6 +113,7 @@ test('apagar o progresso ou trocar de jogador não perde a escolha', async ({ pa
   await page.getByLabel('Como quer ser chamado?').fill('Iara')
   await valendo(page, false)
   await page.getByRole('button', { name: 'Jogar' }).click()
+  await comecar(page)
   await abrirAjustes(page)
   await expect(page.getByText('Jogando como Iara')).toBeVisible()
   await expect(caixa(page)).not.toBeChecked()

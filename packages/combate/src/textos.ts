@@ -40,10 +40,10 @@ export const SOBRE_RUNA: Record<Runa, string> = {
 }
 
 export const SOBRE_ATRIBUTO: Record<Atributo, string> = {
-  vida: 'Quanto dano o aluno aguenta antes de cair.',
+  vida: 'Quanto dano a pessoa aguenta antes de cair.',
   poder: 'Aumenta o dano, a cura e o escudo.',
-  defesa: 'Diminui o dano que ele recebe.',
-  velocidade: 'Quanto maior, mais vezes ele age.',
+  defesa: 'Diminui o dano que ela recebe.',
+  velocidade: 'Quanto maior, mais vezes ela age.',
   critico: 'Chance de um ataque sair 60% mais forte.',
   controle: 'Segura a corrupção: só o que passa deste valor faz o feitiço falhar.',
 }

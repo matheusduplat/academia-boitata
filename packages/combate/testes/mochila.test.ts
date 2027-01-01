@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { criarSorte, desfazerVenda, encaixarRuna, runasQueFaltam, travarItem, usarFeitico, equipar, equiparMelhores, gerarItem, melhorarEquipado, melhoriasNaMochila, novoJogo, poderDeCombate, precoDe, vender, type EstadoJogo } from '../src/index.ts'
-import { totalRunas } from './apoio.ts'
+import { antiga, totalRunas } from './apoio.ts'
 
 describe('mochila', () => {
   it('não cria nem perde runas ao encaixar', () => {
-    let e = novoJogo(5, 0)
+    let e: EstadoJogo = antiga(5)
     const total = totalRunas(e)
     e = encaixarRuna(e, 'aluno-1', 2, 'vida')
     e = encaixarRuna(e, 'aluno-1', 0, 'fogo')
@@ -40,7 +40,7 @@ describe('mochila', () => {
     expect(vender(travarItem(e, 'i'), ['i']).itens).toHaveLength(0)
   })
   it('usar um feitiço do grimório troca as runas sem criar, perder ou descobrir nada', () => {
-    const base = novoJogo(5, 0)
+    const base = antiga(5)
     const e: EstadoJogo = { ...base, descobertos: [...base.descobertos, 'fogo+vida'] }
     const u = usarFeitico(e, 'aluno-1', 'fogo+vida')
     expect(u.alunos[0]!.runas).toEqual(['fogo', 'vida', null])
@@ -69,7 +69,7 @@ describe('mochila', () => {
     let e: EstadoJogo = equipar({ ...novoJogo(5, 0), ouro: 1e6, itens: [item] }, 'aluno-1', 'i')
     let gasto = 0
     for (let k = 0; k < 8; k++) { const antes = e.ouro; e = melhorarEquipado(e, 'aluno-1', item.tipo); gasto += antes - e.ouro }
-    const fim = e.alunos[0]!.equipamentos[item.tipo]!
+    const fim = e.alunos.find((a) => a.id === 'aluno-1')!.equipamentos[item.tipo]!
     expect(fim.melhoria).toBe(5)
     for (const [k, v] of Object.entries(item.bonus)) expect(fim.bonus[k as 'vida']).toBeCloseTo(v * 1.6, 0)
     expect(precoDe(fim)).toBe(Math.round(precoDe(item) + gasto / 2))

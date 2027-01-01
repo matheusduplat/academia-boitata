@@ -16,12 +16,26 @@ export { expect }
 export const partida = (extra: Partial<EstadoJogo> = {}): EstadoJogo => ({ ...novoJogo(7, Date.now()), ...extra })
 export const item = (id: string, andar = 6) => gerarItem(id, andar, criarSorte(3), true)
 
-/** Partida em que o primeiro aluno já pode fazer a Prova de Mestre. */
+/** Partida em que um aluno já pode fazer a Prova de Mestre. */
 export function partidaComProva(): EstadoJogo {
   const e = partida({ maiorAndar: 10, parada: 1 })
   const forte = { ...criarAluno('aluno-1', 'elementos', 40, criarSorte(1), [], ['vento', 'vento', null]), equipamentos: { manto: item('m', 20) } }
-  return { ...e, alunos: e.alunos.map((a, i) => (i ? { ...a, nivel: 6 } : forte)) }
+  return { ...e, alunos: e.alunos.map((a) => (a.id === forte.id ? forte : { ...a, nivel: 6 })), grupo: ['aluno-1', 'heroi-quiteria', 'aluno-2'] }
 }
+
+/** Partida de antes de todo grupo precisar de professor: só três alunos. */
+export function partidaAntiga(extra: Partial<EstadoJogo> = {}): EstadoJogo {
+  const { inicial: _, ...e } = novoJogo(7, Date.now())
+  const alunos = (['runas', 'elementos', 'alquimia'] as const).map((m, i) => ({ ...criarAluno(`aluno-${i + 1}`, m, 1, criarSorte(i + 1)), nome: ['Bento', 'Dandara', 'Moema'][i]! }))
+  return { ...e, alunos, grupo: alunos.map((a) => a.id), ...extra }
+}
+
+export const entrar = async (page: Page, nome = 'Iara') => {
+  await page.getByLabel('Como quer ser chamado?').fill(nome)
+  await page.getByRole('button', { name: 'Jogar' }).click()
+}
+/** Confirma o professor que já vem marcado. */
+export const comecar = (page: Page) => page.getByRole('button', { name: /^Começar com/ }).click()
 
 /** Abre o jogo com uma partida pronta, como se a pessoa já tivesse jogado neste navegador. */
 export async function abrirCom(page: Page, jogo: EstadoJogo) {

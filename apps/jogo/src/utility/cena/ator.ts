@@ -47,6 +47,8 @@ function luzDe(dados: Lutador) {
 const CHEFES = new Set<Lutador['especie']>(['boitata', 'mula', 'ipupiara'])
 /** Os donos das Ruínas e o eco da Prova: batem e caem com mais peso. */
 export const ehChefe = (d: Lutador) => CHEFES.has(d.especie) || !!d.especie?.startsWith('eco-')
+/** A barra do dono da Ruína fica no chão, abaixo do nome: no alto, cruzaria o rosto e o chifre. */
+export const barraNoChao = (d: Lutador) => CHEFES.has(d.especie)
 /** Cor que apresenta o chefe: a mesma da luz dele. */
 export const corDoChefe = (d: Lutador) => (d.especie && LUZ_DA_ESPECIE[d.especie]?.[0]) ?? '#ffe08a'
 
@@ -73,13 +75,15 @@ export function criarAtor(dados: Lutador, i: number): Ator {
 /** Barra de vida, escudo e a bolha em volta de quem está protegido. */
 export function desenharBarra(a: Ator) {
   const chefe = a.altura > 160
-  const w = chefe ? 170 : 58
-  const y = -a.altura - 14
+  const noChao = barraNoChao(a.dados)
+  // No chão ela é mais grossa, para ser lida de longe no celular, e estreita o bastante para não entrar no nome do aluno da frente.
+  const [w, h, borda, y] = noChao ? [160, 14, 3, 30] : [chefe ? 170 : 58, 7, 2, -a.altura - 14]
   const f = Math.max(0, a.vida / a.dados.vidaMaxima)
   a.barra.clear()
   if (a.vida <= 0) return
-  a.barra.roundRect(-w / 2 - 2, y - 2, w + 4, 11, 5).fill('#0a1d22')
-  if (f > 0) a.barra.roundRect(-w / 2, y, Math.max(4, w * f), 7, 3).fill(a.dados.lado === 'grupo' ? (f < 0.35 ? '#ffd35c' : '#8fe07a') : '#ff6d6d')
+  a.barra.roundRect(-w / 2 - borda, y - borda, w + borda * 2, h + borda * 2, h / 2 + borda - 0.5).fill('#0a1d22')
+  if (f > 0) a.barra.roundRect(-w / 2, y, Math.max(4, w * f), h, noChao ? 6 : 3).fill(a.dados.lado === 'grupo' ? (f < 0.35 ? '#ffd35c' : '#8fe07a') : '#ff6d6d')
+  if (noChao && f > 0.06) a.barra.roundRect(-w / 2 + 4, y + 2.5, w * f - 8, 3, 1.5).fill({ color: '#ffffff', alpha: 0.35 })
   if (a.escudo > 0) a.barra.roundRect(-w / 2, y - 6, w * Math.min(1, (a.escudo / a.dados.vidaMaxima) * 2), 4, 2).fill('#8fd0ff')
   a.bolha.clear()
   if (a.escudo > 0) a.bolha.ellipse(2, -a.altura / 2 + 2, 42, a.altura / 2 + 8).fill({ color: '#8fd0ff', alpha: 0.1 }).stroke({ width: 2, color: '#bfe6ff', alpha: 0.42 }).moveTo(-24, -a.altura * 0.72).quadraticCurveTo(-20, -a.altura * 0.92, -2, -a.altura * 0.97).stroke({ width: 3.5, color: '#ffffff', alpha: 0.4, cap: 'round' })

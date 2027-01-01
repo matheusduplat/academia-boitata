@@ -69,12 +69,6 @@ export const pernadas = (a: Container, b: Container, resto?: (fase: number, forc
 export const chama = (g: Graphics, x: number, y: number, h: number, vento: number, cor: string) =>
   g.moveTo(x - h * 0.32, y).quadraticCurveTo(x - h * 0.36, y - h * 0.5, x + vento, y - h).quadraticCurveTo(x + h * 0.4, y - h * 0.45, x + h * 0.32, y).quadraticCurveTo(x, y + h * 0.16, x - h * 0.32, y).fill(cor)
 
-export const bezier = (p: readonly number[], t: number) => {
-  const u = 1 - t
-  const [a, b, c, d] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]
-  return { x: a * p[0]! + b * p[2]! + c * p[4]! + d * p[6]!, y: a * p[1]! + b * p[3]! + c * p[5]! + d * p[7]! }
-}
-
 /** Olho bravo que brilha, usado por quase todos os monstros. */
 export const olho = (g: Graphics, x: number, y: number, r: number, cor: string, pupila = 0.36) =>
   g.circle(x, y, r).fill(cor).stroke(traco(1.8)).ellipse(x - r * 0.25, y, r * pupila * 0.7, r * 0.72).fill(TINTA).circle(x + r * 0.2, y - r * 0.4, r * 0.24).fill('#ffffff')

@@ -35,7 +35,7 @@ describe('jogo aberto em segundo plano', () => {
   })
   it('atende o andar e a prova pedidos assim que a luta acaba', () => {
     const forte = criarAluno('aluno-1', 'elementos', 40, criarSorte(1), [], ['vento', 'vento', null])
-    const e = iniciarExpedicao({ ...base, expedicao: null, alunos: base.alunos.map((a, i) => (i ? a : forte)) })
+    const e = iniciarExpedicao({ ...base, expedicao: null, alunos: base.alunos.map((a) => (a.id === forte.id ? forte : a)) })
     const dura = batalhaDaExpedicao(e.expedicao!).duracao
     const r = jogarEmSegundoPlano(e, dura, 0, { andar: 2, prova: 'aluno-1' })
     expect(r.estado.prova!.aluno.id).toBe('aluno-1')

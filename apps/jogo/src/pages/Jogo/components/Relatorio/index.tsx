@@ -9,13 +9,13 @@ const COLUNAS: { nome: string; sobre: string; cor: string; Icone: LucideIcon; va
   { nome: 'Aguentou', sobre: 'Quanto dano cada um recebeu no lugar dos outros.', cor: '#6fb2ff', Icone: ShieldHalf, valor: (a) => a.recebido },
 ]
 
-/** O que cada aluno fez na última luta, em três barras. */
+/** O que cada um fez na última luta, em três barras. */
 export function Relatorio({ dados }: { dados: Dados }) {
   return (
     <details className="group rounded-lg bg-muted px-3 py-2 text-sm">
       <summary className="flex min-h-8 cursor-pointer items-center font-semibold">Quem mais ajudou na última luta</summary>
       <table className="mt-2 w-full table-fixed border-separate border-spacing-x-1.5 border-spacing-y-1">
-        <thead><tr><th className="w-[27%] text-left font-normal text-muted-foreground"><span className="sr-only">Aluno</span></th>
+        <thead><tr><th className="w-[27%] text-left font-normal text-muted-foreground"><span className="sr-only">Nome</span></th>
           {COLUNAS.map(({ nome, sobre, cor, Icone }) => <th key={nome} scope="col" className="text-left font-semibold" style={{ color: cor }}><Ajuda alvo={<span className="flex items-center gap-1"><Icone className="size-3.5 shrink-0 max-sm:hidden" aria-hidden />{nome}</span>} titulo={nome} cor={cor} className="no-underline">{sobre}</Ajuda></th>)}
         </tr></thead>
         <tbody>

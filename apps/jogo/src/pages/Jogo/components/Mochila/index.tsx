@@ -60,7 +60,7 @@ function Guardados() {
       <ul className="grid grid-cols-5 gap-1 rounded-xl bg-muted px-1 py-2.5" aria-label="Runas guardadas">
         {RUNAS.map((r) => (
           <li key={r} className="text-center text-sm">
-            <Ajuda alvo={<span className="flex flex-col items-center gap-0.5"><span className="flex items-center gap-1 text-base font-bold tabular-nums"><IconeRuna runa={r} /> {jogo.runas[r]}</span><span style={{ color: COR_ELEMENTO[r] }}>{NOME_RUNA[r]}</span></span>} titulo={`Runa de ${NOME_RUNA[r]}`} cor={COR_ELEMENTO[r]} className="no-underline">{[SOBRE_RUNA[r], 'Encaixe na ficha de um aluno.']}</Ajuda>
+            <Ajuda alvo={<span className="flex flex-col items-center gap-0.5"><span className="flex items-center gap-1 text-base font-bold tabular-nums"><IconeRuna runa={r} /> {jogo.runas[r]}</span><span style={{ color: COR_ELEMENTO[r] }}>{NOME_RUNA[r]}</span></span>} titulo={`Runa de ${NOME_RUNA[r]}`} cor={COR_ELEMENTO[r]} className="no-underline">{[SOBRE_RUNA[r], 'Encaixe na ficha de alguém.']}</Ajuda>
           </li>
         ))}
       </ul>

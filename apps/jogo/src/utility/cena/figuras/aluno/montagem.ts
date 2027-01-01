@@ -1,13 +1,9 @@
 import { Container, ImageSource, Rectangle, Sprite, Texture } from 'pixi.js'
-import { cabeloDeTras, enfeiteDeTras, frente, olhos, olhosFechados, rosto, tranca } from './cabeca'
-import type { Visual } from './cores'
-import { arma, bracoDaArma, capa, ombro, outroBraco, pernaDaFrente, pernaDeTras, tronco } from './corpo'
 import { medir, pintar, type Forma } from './pincel'
 
-const PECAS = {
-  capa, cabelo: (v: Visual) => [...enfeiteDeTras(v), ...cabeloDeTras(v)], tranca, outroBraco, pernaDeTras, pernaDaFrente, tronco, cabeca: (v: Visual) => [...rosto(v)], olhos, olhosFechados, frente, ombro, arma, braco: bracoDaArma,
-} satisfies Record<string, (v: Visual) => Forma[]>
-export type NomeDaPeca = keyof typeof PECAS
+const NOMES = ['capa', 'cabelo', 'tranca', 'outroBraco', 'pernaDeTras', 'pernaDaFrente', 'tronco', 'cabeca', 'olhos', 'olhosFechados', 'frente', 'ombro', 'arma', 'braco', 'voo'] as const
+export type NomeDaPeca = (typeof NOMES)[number]
+export type Pecas = Partial<Record<NomeDaPeca, Forma[]>>
 interface Peca { cor: Texture; borda: Texture | null; x: number; y: number }
 export type Folha = Partial<Record<NomeDaPeca, Peca>>
 
@@ -19,7 +15,7 @@ const folhas = new Map<string, Folha>()
 const GUARDADAS = 12
 
 /** Pinta as peças do aluno uma vez, numa imagem só, para a cena desenhar o corpo inteiro de uma vez. */
-export function folhaDe(v: Visual, chave: string): Folha {
+export function folhaDe(pecas: Pecas, chave: string): Folha {
   const pronta = folhas.get(chave)
   if (pronta) {
     folhas.delete(chave)
@@ -28,9 +24,9 @@ export function folhaDe(v: Visual, chave: string): Folha {
   }
   const itens: { nome: NomeDaPeca; formas: Forma[]; borda: boolean; caixa: ReturnType<typeof medir>; x: number; y: number }[] = []
   let [x, y, linha] = [0, 0, 0]
-  for (const nome of Object.keys(PECAS) as NomeDaPeca[]) {
-    const formas = PECAS[nome](v)
-    if (!formas.length) continue
+  for (const nome of NOMES) {
+    const formas = pecas[nome]
+    if (!formas?.length) continue
     const caixa = medir(formas)
     for (const borda of formas.some((f) => f.rampa && !f.semBorda) ? [true, false] : [false]) {
       if (x + caixa.w > LARGURA) { x = 0; y += linha; linha = 0 }

@@ -1,4 +1,4 @@
-import { ACO, AZUL, CONCHA, COURO, CREME, FOGO, OURO, RUBI, VIDRO, type Visual } from './cores'
+import { ACO, AZUL, COURO, CREME, FOGO, OURO, RUBI, VIDRO, type Visual } from './cores'
 import { bola, chapa, forma, mistura, rampaDe, risco, tubo, type Forma, type Rampa } from './pincel'
 
 const FITAS = ['#e0503f', '#3f8ff0', '#ffcf5c', '#57b545'] as const
@@ -19,7 +19,7 @@ export function pernaDaFrente(v: Visual): Forma[] {
   ]
 }
 /** O que fica do lado de lá perde luz. */
-function escuro(r: Rampa) { return r.map((c) => mistura(c, '#1c0820', 0.3)) as unknown as Rampa }
+export function escuro(r: Rampa) { return r.map((c) => mistura(c, '#1c0820', 0.3)) as unknown as Rampa }
 
 const PESCOCO = 'M27.4 33L33.2 33L33.7 41L27 41Z'
 const TUNICA = 'M22.5 39.5C21.4 43 22.4 47 23 49.5C20.6 53.5 19 57.5 18.6 61.5L22 60.3L25 63L28.5 60.5L32 63L35 60.3L38.2 61.8C37.6 57 36 53 34 49.5C35 46 35.4 42.5 34 39.5Z'
@@ -57,7 +57,7 @@ export function tronco(v: Visual): Forma[] {
 }
 
 /** Quem é de Ilusão veste duas cores. */
-const metade = (v: Visual): Rampa => rampaDe(v.heroi ? '#4fcfc6' : mistura(v.capa[3], '#ffffff', 0.12))
+const metade = (v: Visual): Rampa => rampaDe(mistura(v.capa[3], '#ffffff', 0.12))
 const haste = (x: number, topo: number): Forma => forma(tubo([x + 0.3, 70, 1.1], [x + 0.3, 46, 1.1], [x, topo, 1.1]), COURO, 2)
 const mao = (x: number, y: number, v: Visual): Forma => forma(bola(x, y, 2.5, 2.4), v.pele, 3)
 
@@ -77,11 +77,11 @@ export function arma(v: Visual): Forma[] {
   switch (v.materia) {
     case 'runas': return [
       forma(tubo([19.8, 53, 1.2], [15, 37, 1.2], [10.5, 23, 1.2]), COURO, 2),
-      forma('M0.5 17.5L12.5 12.5L17 23.5L5 28.5Z', ACO), forma('M5 15.6L8.2 14.3L12.7 25.3L9.5 26.6Z', v.heroi ? CONCHA : OURO, 2), risco('M2.5 19L5.3 26M13 15L15.6 21.5', ACO[2], 0.8),
+      forma('M0.5 17.5L12.5 12.5L17 23.5L5 28.5Z', ACO), forma('M5 15.6L8.2 14.3L12.7 25.3L9.5 26.6Z', OURO, 2), risco('M2.5 19L5.3 26M13 15L15.6 21.5', ACO[2], 0.8),
     ]
     case 'elementos': return [
       haste(45.3, 25), forma(bola(45.3, 27.4, 2.3, 1.2), OURO, 2),
-      forma('M43.5 25.5C36.5 22 36.5 14 42 10.5C39.5 15.5 40.5 20 45.2 22C50 20 51 15.5 48.5 10.5C54 14 54 22 47 25.5Z', v.heroi ? ACO : OURO, 2),
+      forma('M43.5 25.5C36.5 22 36.5 14 42 10.5C39.5 15.5 40.5 20 45.2 22C50 20 51 15.5 48.5 10.5C54 14 54 22 47 25.5Z', OURO, 2),
       forma('M45.3 6.5L48.7 13.3L45.3 20L41.9 13.3Z', FOGO, 3), risco('M45.3 8.5L45.3 18', FOGO[4], 0.7),
     ]
     case 'alquimia': return [
@@ -109,11 +109,7 @@ const RUNA = 'M46 45L46 58.5M42 49.5L46 45L50 49.5M42.2 54L49.8 54'
 export function outroBraco(v: Visual): Forma[] {
   if (v.materia !== 'runas') return [forma(tubo([23, 43, 2.7], [21.2, 47.3, 2.6], [22.4, 51, 2.5]), escuro(v.traje), 3), forma(bola(23, 53, 2.2), escuro(v.pele), 3)]
   const manguito = forma(tubo([33, 43.5, 2.9], [37.5, 47.5, 2.8]), v.traje, 3)
-  const cravos = ([[38.3, 41.8], [53.7, 41.8], [46, 63.3]] as const).map(([x, y]) => chapa(bola(x, y, 0.9), v.heroi ? OURO[4] : ACO[4]))
-  if (v.heroi) return [manguito,
-    // escudo com a onda presa dentro
-    forma('M36.5 40L55.5 40C56.3 51 53.4 60 46 65.5C38.6 60 35.7 51 36.5 40Z', OURO, 3), forma('M38.8 42.3L53.2 42.3C53.6 50.8 51.3 57.8 46 62.3C40.7 57.8 38.4 50.8 38.8 42.3Z', AZUL, 5, true),
-    forma('M39.5 52.5C42.3 53.7 43.5 50.8 43.1 48.2C44.8 44.5 50.2 45 51 49.2C49.3 48 47.7 48.8 48.1 50.9C48.5 53 51 53.4 52.2 52.2C51.3 56.2 49.2 59.7 46 62.3C42.7 59.7 40.4 56.2 39.5 52.5Z', rampaDe('#38b6c4'), 4, true), risco('M39.7 52.6C42.3 53.7 43.5 50.8 43.1 48.2C44.8 44.5 50.2 45 51 49.2', '#ffffff', 1), ...cravos]
+  const cravos = ([[38.3, 41.8], [53.7, 41.8], [46, 63.3]] as const).map(([x, y]) => chapa(bola(x, y, 0.9), ACO[4]))
   return [manguito,
     forma('M36.5 40L55.5 40C56.3 51 53.4 60 46 65.5C38.6 60 35.7 51 36.5 40Z', ACO, 3), forma('M39 42.5L53 42.5C53.4 50.7 51.2 57.5 46 62C40.8 57.5 38.6 50.7 39 42.5Z', AZUL, 6, true),
     risco(RUNA, '#d9efff', 1.7), ...cravos]

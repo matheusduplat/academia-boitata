@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { concluirBatalha, criarSorte, equipar, gerarItem, iniciarExpedicao, melhorarEquipado, novoJogo, partidaCompleta, partidaValida, type EstadoJogo } from '../src/index.ts'
+import { concluirBatalha, criarSorte, equipar, gerarItem, iniciarExpedicao, INICIOS, melhorarEquipado, novoJogo, partidaCompleta, partidaValida, type EstadoJogo } from '../src/index.ts'
+import { antiga } from './apoio.ts'
 
 describe('partida salva', () => {
   const item = gerarItem('i', 6, criarSorte(4))
@@ -27,6 +28,12 @@ describe('partida salva', () => {
     const outra = { ...lida(jogada), expedicao: { andar: 3, log: [] } }
     expect(partidaValida(outra)).toBe(true)
     expect(partidaCompleta(outra)).toBe(false)
+  })
+  it('aceita quem começou antes da escolha do professor, e recusa um professor inicial que não existe', () => {
+    expect(partidaValida(lida(antiga(3)))).toBe(true)
+    expect(partidaCompleta(lida(antiga(3)))).toBe(true)
+    for (const { id } of INICIOS) expect(partidaValida(lida(novoJogo(3, 0, id)))).toBe(true)
+    for (const inicial of ['ninguem', 'tico', 7]) expect(partidaValida({ ...lida(jogada), inicial })).toBe(false)
   })
   it('recusa o que não dá para jogar', () => {
     const j = lida(jogada)

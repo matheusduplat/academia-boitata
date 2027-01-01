@@ -1,6 +1,7 @@
 import { concluirBatalha, concluirProva, HEROIS, iniciarExpedicao, iniciarProva, seguir } from '@boitata/combate'
 import { useCallback, useEffect } from 'react'
 import { toast } from 'sonner'
+import { depoisDaSoneca } from './depoisDaSoneca'
 import { useJogo } from './useJogo'
 
 /** Liga o fim da animação às regras do jogo e emenda uma luta na outra. */
@@ -14,12 +15,15 @@ export function useExpedicao() {
       const { id, nome } = j.prova.aluno
       aplicar(concluirProva)
       const passou = useJogo.getState().jogo.alunos.find((a) => a.id === id)?.mestre
-      if (passou) toast.success(`${nome} passou na prova e agora é Mestre!`)
-      else toast(`${nome} não passou desta vez. Equipamentos melhores ajudam.`)
+      depoisDaSoneca(() => (passou ? toast.success(`${nome} passou na prova e agora é Mestre!`) : toast(`${nome} não passou desta vez. Equipamentos melhores ajudam.`)))
     } else {
       aplicar((e) => concluirBatalha(e))
-      const chegou = useJogo.getState().jogo.ultima?.heroi
-      if (chegou) toast(`${HEROIS[chegou].nome} entrou para a academia!`, { description: HEROIS[chegou].historia, duration: 8000, action: { label: 'Conhecer', onClick: () => definir({ aba: 'alunos', alunoAberto: `heroi-${chegou}` }) } })
+      const { ultima, grupo } = useJogo.getState().jogo
+      const chegou = ultima?.heroi
+      if (!chegou) return
+      const { nome, cargo, historia } = HEROIS[chegou]
+      const naReserva = grupo.includes(`heroi-${chegou}`) ? '' : `O grupo está cheio, e ${cargo === 'Professora' ? 'ela' : 'ele'} ficou na reserva. `
+      depoisDaSoneca(() => toast(`${cargo} na academia: ${nome}!`, { description: naReserva + historia, duration: 8000, action: { label: 'Conhecer', onClick: () => definir({ aba: 'alunos', alunoAberto: `heroi-${chegou}` }) } }))
     }
   }, [aplicar, definir])
 

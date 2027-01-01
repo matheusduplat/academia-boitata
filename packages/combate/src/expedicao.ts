@@ -2,9 +2,10 @@
 import { ganharXp, mestresPorPoder } from './alunos.ts'
 import { simularBatalha } from './batalha.ts'
 import { efeitoDaEscola, type Construcoes } from './escola.ts'
-import { andarLiberado, grupoAtual, sortear, TAMANHO_GRUPO, type EstadoJogo, type Expedicao } from './estado.ts'
-import { feiticoDasRunas, RUNAS } from './feiticos.ts'
-import { criarHeroi, HEROI_IDS, HEROIS } from './herois.ts'
+import { andarLiberado, grupoAtual, sortear, type EstadoJogo, type Expedicao } from './estado.ts'
+import { RUNAS } from './feiticos.ts'
+import { admitirProfessor } from './grupo.ts'
+import { chegadas } from './herois.ts'
 import { gerarItem } from './itens.ts'
 import { equiparMelhores } from './mochila.ts'
 import { relatar } from './relatorio.ts'
@@ -92,17 +93,10 @@ export function concluirBatalha(e: EstadoJogo, luta?: ResultadoBatalha): EstadoJ
   return equiparMelhores(r.vitoria ? receberHeroi(novo) : novo, itens.map((n) => n.id))
 }
 
-/** O próximo herói cujo andar já foi vencido entra para a academia, no nível do grupo. */
+/** O próximo professor cujo andar já foi vencido entra para a academia. */
 function receberHeroi(e: EstadoJogo): EstadoJogo {
-  const id = HEROI_IDS.find((h) => HEROIS[h].andar <= e.maiorAndar && !e.alunos.some((a) => a.heroi === h))
-  if (!id) return e
-  const heroi = criarHeroi(id, Math.max(1, Math.min(...grupoAtual(e).map((a) => a.nivel))))
-  const feitico = feiticoDasRunas(heroi.runas)!.feitico.id
-  return {
-    ...e, alunos: [...e.alunos, heroi], ultima: { ...e.ultima!, heroi: id },
-    grupo: e.grupo.length < TAMANHO_GRUPO ? [...e.grupo, heroi.id] : e.grupo,
-    descobertos: e.descobertos.includes(feitico) ? e.descobertos : [...e.descobertos, feitico],
-  }
+  const id = chegadas(e.inicial).find((h) => h.andar <= e.maiorAndar && !e.alunos.some((a) => a.heroi === h.id))?.id
+  return id ? { ...admitirProfessor(e, id), ultima: { ...e.ultima!, heroi: id } } : e
 }
 
 /** Depois de cada luta: desce mais um andar ou, se perdeu, recomeça o mesmo. */

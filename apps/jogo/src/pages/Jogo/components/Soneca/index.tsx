@@ -44,7 +44,7 @@ export function Soneca() {
               <div className={cartao}><Sparkles className="size-6 shrink-0 text-[#5cbcff]" aria-hidden /><div><dt className="text-sm text-muted-foreground">Experiência</dt><dd className="text-lg font-bold tabular-nums">+{numero(g.xp)}</dd></div></div>
             </dl>
             {g.niveis.length > 0 && (
-              <ul className="rounded-xl bg-muted p-3 text-sm" aria-label="Alunos que subiram de nível">
+              <ul className="rounded-xl bg-muted p-3 text-sm" aria-label="Quem subiu de nível">
                 {g.niveis.map((n) => <li key={n.nome} className="flex justify-between gap-3"><span>{n.nome}</span><strong className="text-[#a9f57e] tabular-nums">nível {n.antes} para {n.depois}</strong></li>)}
               </ul>
             )}

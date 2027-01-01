@@ -2,7 +2,7 @@ import type { Elemento, Evento, Lutador, ResultadoBatalha, TipoItem } from '@boi
 import { Application, Container, Graphics, Text } from 'pixi.js'
 import { menosAnimacao } from '@/utility/animacao'
 import { COR_ELEMENTO, COR_MATERIA, COR_RARIDADE } from '@/utility/enumsAndObject/visual'
-import { corDoChefe, criarAtor, desenharBarra, ehChefe, type Ator } from './ator'
+import { barraNoChao, corDoChefe, criarAtor, desenharBarra, ehChefe, type Ator } from './ator'
 import { Cenario } from './Cenario'
 import { ritmoDoChao } from './cenarios/piso'
 import { Efeitos, saltar, type Marcas } from './efeitos'
@@ -283,25 +283,26 @@ export class CenaBatalha {
     const cor = corDoChefe(chefe.dados)
     const inteira = modo === 'inteira'
     const L = this.largura
-    const cabe = L * 0.47
     // Na tela pequena a legenda não pode passar para baixo de 12 pontos.
     const corpo = Math.max(16, 12.5 / this.escala)
+    // Tudo numa linha só: ela cabe entre o quadro do andar e a cabeça do grupo.
+    const grande = this.topo ? 20 / this.escala : 34
     const legenda = new Text({ text: 'Chefe da Ruína', style: { fontFamily: 'Figtree Variable, sans-serif', fontSize: corpo, fontWeight: '800', fill: cor }, resolution: 2 })
-    const t = new Text({ text: nome, style: { fontFamily: 'Caprasimo, Georgia, serif', fontSize: this.topo ? 48 : 42, fill: '#fff3dc', stroke: { color: '#0a1d22', width: 7, join: 'round' } }, resolution: 2 })
-    const escala = Math.min(1, (cabe - 24) / t.width)
-    const altura = t.height * escala * 0.88
-    const alto = corpo + 12 + altura
-    const largo = Math.max(t.width * escala, legenda.width) + 40
+    const t = new Text({ text: nome, style: { fontFamily: 'Caprasimo, Georgia, serif', fontSize: grande, fill: '#fff3dc', stroke: { color: '#0a1d22', width: 5, join: 'round' } }, resolution: 2 })
+    const escala = Math.min(1, (L * 0.8 - legenda.width - 60) / t.width)
+    const alto = grande * 1.3
+    const largo = legenda.width + t.width * escala + 36
     // Começa fora do palco e termina em ponta, na direção de quem chega.
     const faixa = new Graphics().poly([-90, 0, largo + 6, 0, largo + 36, alto * 0.42, largo + 14, alto, -90, alto]).fill({ color: '#0a1d22', alpha: 0.86 })
-      .poly([-90, alto - 5, largo + 15, alto - 5, largo + 11, alto, -90, alto]).fill(cor)
-    legenda.position.set(20, 6)
+      .poly([-90, alto - 4, largo + 16, alto - 4, largo + 14, alto, -90, alto]).fill(cor)
+    legenda.anchor.set(0, 0.5)
+    legenda.position.set(16, alto / 2 - 1)
     t.anchor.set(0, 0.5)
-    t.position.set(18, corpo + 7 + altura / 2)
+    t.position.set(legenda.width + 26, alto / 2 - 2)
     t.scale.set(escala)
     const c = new Container()
     c.addChild(faixa, legenda, t)
-    c.y = (this.topo || 76 / this.escala) + 4
+    c.y = this.topo || 74 / this.escala
     c.alpha = 0
     this.textos.addChild(c)
     const dura = APRESENTA[modo]
@@ -523,6 +524,8 @@ export class CenaBatalha {
     }
     a.vida = 0
     a.escudo = 0
+    // O chefe avança para onde ele caiu, e os dois nomes se misturariam.
+    a.nome.visible = false
     this.atualizarBarra(a)
     if (a.luz) a.luz.visible = false
     if (!jaCaido) {
@@ -752,7 +755,7 @@ export class CenaBatalha {
     for (const a of this.atores.values()) {
       a.barra.position.copyFrom(a.figura.position)
       // A barra de quem é alto desce o bastante para não ficar atrás do quadro do andar.
-      if (this.topo) a.barra.y = Math.max(a.barra.y, this.topo + 26 + a.altura - a.y)
+      if (this.topo && !barraNoChao(a.dados)) a.barra.y = Math.max(a.barra.y, this.topo + 26 + a.altura - a.y)
       a.bolha.position.copyFrom(a.figura.position)
       a.raiz.position.set(a.x + a.entrada + a.tranco, a.y)
       a.nome.position.set(a.raiz.x + a.figura.x, a.y + a.figura.y + 9)

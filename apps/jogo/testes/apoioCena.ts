@@ -1,4 +1,4 @@
-import { batalhaDaExpedicao, concluirBatalha, criarAluno, criarSorte, iniciarExpedicao, type EstadoJogo, type Raridade } from '@boitata/combate'
+import { batalhaDaExpedicao, concluirBatalha, criarAluno, criarHeroi, criarSorte, iniciarExpedicao, type EstadoJogo, type Raridade } from '@boitata/combate'
 import type { Page } from '@playwright/test'
 import { abrirCom, expect, partida } from './apoio'
 
@@ -8,7 +8,7 @@ const METAS = ['andar-3', 'feiticos-5', 'andar-5', 'quarto-aluno', 'nivel-6', 'c
 export function lutaCom(andar: number, maiorAndar: number, nivel: number, serve: (e: EstadoJogo) => boolean = () => true) {
   for (let semente = 1; semente < 4000; semente++) {
     const base = partida({ maiorAndar, parada: andar, semente, metas: METAS })
-    const e = iniciarExpedicao({ ...base, alunos: base.alunos.map((a, i) => ({ ...criarAluno(a.id, a.materia, nivel, criarSorte(i + 1), [], a.runas), nome: a.nome })) })
+    const e = iniciarExpedicao({ ...base, alunos: base.alunos.map((a, i) => (a.heroi ? { ...criarHeroi(a.heroi, nivel), runas: a.runas } : { ...criarAluno(a.id, a.materia, nivel, criarSorte(i + 1), [], a.runas), nome: a.nome })) })
     if (serve(concluirBatalha(e))) return e
   }
   throw new Error('Nenhuma semente serve')

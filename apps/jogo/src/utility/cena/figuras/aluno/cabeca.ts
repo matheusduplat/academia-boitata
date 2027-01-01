@@ -1,17 +1,15 @@
-import type { HeroiId } from '@boitata/combate'
-import { ACO, AZUL, CONCHA, COURO, CREME, FOGO, OURO, RUBI, type Visual } from './cores'
+import { ACO, AZUL, COURO, CREME, FOGO, OURO, RUBI, type Visual } from './cores'
 import { bola, chapa, forma, rampaDe, risco, type Forma } from './pincel'
 import { TINTA } from '../tinta'
 
 /** Caracóis: um contorno só em volta de todos. */
-const cachos = (lista: readonly (readonly [number, number, number])[]) => lista.map((c) => bola(...c)).join('')
-const temChapeu = (v: Visual) => v.heroi === 'tico' || v.heroi === 'icaro' || v.heroi === 'quiteria' || (!v.heroi && v.materia === 'alquimia')
+export const cachos = (lista: readonly (readonly [number, number, number])[]) => lista.map((c) => bola(...c)).join('')
 
 /** Cabelo que passa por trás do pescoço e dos ombros. */
 export function cabeloDeTras(v: Visual): Forma[] {
   const c = v.cabelo
   if (v.penteado === 1) {
-    const alto = temChapeu(v) ? [] : [[21, 14.5, 6], [28, 11.4, 6.4], [35.5, 12.2, 6], [41, 17.5, 4.8]] as const
+    const alto = v.materia === 'alquimia' ? [] : [[21, 14.5, 6], [28, 11.4, 6.4], [35.5, 12.2, 6], [41, 17.5, 4.8]] as const
     return [forma(cachos([[17.5, 22, 5.8], [17.8, 29.5, 5.4], [20.5, 35, 4.4], ...alto]), c, 6), risco('M14.5 21C15 19 16.5 18.5 18 19M14.8 29C15.5 27 17 27 18.2 27.8M19 35C19.5 33.5 21 33.5 22 34.5', c[4], 0.8, 0.8)]
   }
   if (v.penteado === 2) return [forma('M21 34C16.5 30 15 23 17 18L13.8 15.6L18.8 13.8C19.8 11 23 9.4 25.6 9.6L26.4 6.2L31 9L36.2 7L37 11L41.8 13.2L40 25L28 36Z', c)]
@@ -21,11 +19,10 @@ export function cabeloDeTras(v: Visual): Forma[] {
 /** A trança balança sozinha. */
 export function tranca(v: Visual): Forma[] {
   if (v.penteado !== 3) return []
-  const laco = v.heroi === 'zuri' ? CONCHA : OURO
   return [
     forma('M13.4 52C11 55 12 58.5 14 60.5C17 57.5 17.2 54 16 52Z', v.cabelo, 3),
     ...([[14.6, 48.6, 2.6], [14.6, 44, 3.2], [15.5, 39, 3.6], [17.5, 34, 3.7]] as const).map(([x, y, r]) => forma(bola(x, y, r, r * 0.93), v.cabelo, 3)),
-    forma(bola(14.8, 51.6, 2.2, 1.4), laco, 2),
+    forma(bola(14.8, 51.6, 2.2, 1.4), OURO, 2),
   ]
 }
 
@@ -35,7 +32,7 @@ export function rosto(v: Visual): Forma[] {
     forma('M22 24C22 18 26 16 31 16C37 16 40.4 19.5 40.4 25.5C40.4 32 37 36 32.5 37.2C27 36.6 22.5 32 22 24Z', p, 6),
     forma('M22.6 27C20 25.7 18.8 27.5 19.6 29.7C20.2 31.5 21.8 32 23.2 31Z', p, 2),
     risco('M21 28.2C21.8 28.2 22 29 21.6 29.8', p[1], 0.6),
-    ...(v.materia === 'ilusao' && !v.heroi ? [
+    ...(v.materia === 'ilusao' ? [
       // meia máscara de Carnaval por baixo dos olhos, para o olhar continuar livre
       forma('M23.8 22.8C28 20.6 36.5 20.6 41 22.8C42.2 28 39.8 31.4 36.8 31C35.2 30.7 34.4 29.9 33.4 30.6C29.5 33.2 24 31 23.8 22.8Z', CREME, 3),
       risco('M25 29.2C27 31.3 30 31 32.6 29.7M35.4 30C37.5 30.4 39.7 29 40.4 26.5', OURO[2], 0.7),
@@ -43,9 +40,6 @@ export function rosto(v: Visual): Forma[] {
     risco('M34.2 30C35 30.5 35 31 34.2 31.3', p[1], 0.55),
     risco('M30.8 33.2C32.8 34.7 34.8 34.3 35.8 32.9', v.boca, 0.75),
     risco('M26.6 22.5C28.6 21.2 30.9 21.3 32 22.3M35.2 22.2C36.5 21.3 38 21.4 38.9 22.3', v.sobrancelha, 0.95),
-    // Selma cobre só um lado, com meia máscara
-    ...(v.heroi === 'selma' ? [forma('M33.6 22.8C36 20.8 39.5 20.6 41.8 21.8C42.6 27.5 40.6 31.8 37.2 31.5C34 30.6 33 26.5 33.6 22.8Z', CREME, 2)] : []),
-    ...(v.heroi === 'zuri' ? [risco('M24.4 31L26.8 31.5M24.7 32.6L26.6 33M38 31.5L39.5 31', '#7fe6dc', 0.7)] : []),
   ]
 }
 
@@ -67,15 +61,9 @@ function franja(v: Visual): Forma[] {
   return [forma('M21.5 30C18.5 22 20.5 13 30 12.6C38 12.3 41.8 16.5 41 24C39.5 22.5 38.6 20.6 38 18.8C35 21.6 30 22.6 26 21.8C24.6 24 24.4 27 23.6 30Z', c), risco('M26 15.5C29 14 33 14 36 15.5', c[4], 1.1, 0.75), risco('M29 14C27 16 25.5 18 25 20.5M34.5 14.5C34.5 16.5 34 18 33 20', c[1], 0.7)]
 }
 
-const concha = (x: number, y: number, k: number): Forma[] => [
-  forma(`M${x - 3.2 * k} ${y + 1.5 * k}C${x - 5 * k} ${y - 4 * k} ${x - 2.5 * k} ${y - 7 * k} ${x} ${y - 7 * k}C${x + 2.5 * k} ${y - 7 * k} ${x + 5 * k} ${y - 4 * k} ${x + 3.2 * k} ${y + 1.5 * k}Z`, CONCHA, 4),
-  risco(`M${x} ${y + k}L${x} ${y - 5 * k}M${x - 1.6 * k} ${y + k}L${x - 2.7 * k} ${y - 3.5 * k}M${x + 1.6 * k} ${y + k}L${x + 2.7 * k} ${y - 3.5 * k}`, CONCHA[2], 0.6),
-]
-const PALHA = rampaDe('#f2c55f')
 const RAPOSA = rampaDe('#f08a3c')
-const CARTOLA = rampaDe('#57507f')
 /** Pena com a base em (x, y), inclinada e com a nervura. */
-const pena = (x: number, y: number, px: number, py: number, cor: string): Forma[] => {
+export const pena = (x: number, y: number, px: number, py: number, cor: string): Forma[] => {
   const [dx, dy] = [px - x, py - y]
   const [nx, ny] = [-dy * 0.24, dx * 0.24]
   return [forma(`M${x} ${y}C${x + dx * 0.3 + nx} ${y + dy * 0.3 + ny} ${x + dx * 0.8 + nx} ${y + dy * 0.8 + ny} ${px} ${py}C${x + dx * 0.8 - nx} ${y + dy * 0.8 - ny} ${x + dx * 0.3 - nx} ${y + dy * 0.3 - ny} ${x} ${y}Z`, rampaDe(cor), 3), risco(`M${x} ${y}L${x + dx * 0.75} ${y + dy * 0.75}`, rampaDe(cor)[2], 0.6)]
@@ -83,8 +71,6 @@ const pena = (x: number, y: number, px: number, py: number, cor: string): Forma[
 
 /** Enfeite que vai atrás da cabeça. */
 export function enfeiteDeTras(v: Visual): Forma[] {
-  if (v.heroi === 'selma') return [...pena(29, 17, 16, 5, '#ffd05a'), ...pena(36, 17, 48, 5.5, '#ffd05a'), ...pena(30, 16, 24, -0.5, '#5fd8cf'), ...pena(35, 16, 41, 0, '#5fd8cf'), ...pena(32.5, 16, 32.5, -3, '#ff6fb5')]
-  if (v.heroi) return []
   if (v.materia === 'invocacao') return [
     // orelhas de raposa, como as da criatura que ele chama
     forma('M20.5 19C18 13 17.5 7.5 18.8 3.5C24 5 28.5 9 30.5 14.5Z', RAPOSA, 4), forma('M22.2 14.5C20.8 11.5 20.5 9 20.9 7C23.5 8.5 25.8 10.8 27 13.2Z', CREME, 2, true),
@@ -94,29 +80,7 @@ export function enfeiteDeTras(v: Visual): Forma[] {
   return []
 }
 
-const DO_HEROI: Record<HeroiId, () => Forma[]> = {
-  quiteria: () => [
-    forma('M22 22.5C15 21.5 13.5 25 14 28.5C17.5 27.5 20.5 27 23 26Z', RUBI, 3),
-    forma('M20.8 25C18.5 14 23 9.5 31.5 9.5C40 9.8 43.2 15 41.6 22.5C35 17.5 27 18.5 20.8 25Z', RUBI),
-    ...([[25, 16], [30.5, 12.6], [36.5, 14], [33, 16.8], [39.5, 18.3], [22.8, 21]] as const).map(([x, y]) => chapa(bola(x, y, 1), '#fff6df')),
-    risco(bola(29.3, 27.2, 3.7, 3.6), OURO[2], 0.9), risco(bola(37, 27.2, 3, 3.5), OURO[2], 0.9), risco('M33 27L34 27M25.6 26.6L21.5 25.8', OURO[2], 0.9),
-  ],
-  zuri: () => [...concha(23.5, 17, 0.85), ...concha(39, 17, 0.8), ...concha(31.5, 15.3, 1.2), forma('M20.6 19C27 16 36 16 41.8 18.8L41.8 21.4C36 18.8 27 18.8 20.6 22Z', OURO, 2)],
-  tico: () => [
-    forma('M22 17.5C21.5 8 25.5 6 31.5 6C37.5 6 41.5 8.5 40.8 17.5Z', PALHA), forma('M21.9 13.5C27.5 11 35.5 11 40.9 13.5L40.9 17.5C35 15.5 28 15.5 21.9 17.8Z', RUBI, 2),
-    forma('M12.5 20C20 13.5 42 13.5 50 19.5C43 23.5 21 24 12.5 20Z', PALHA, 3), risco('M16.5 19.8C24 17 38 17 45.5 19.3', PALHA[2], 0.6),
-    forma('M18.2 9.6L13 6.5L15.5 11.5Z', AZUL, 2), forma('M17.2 9.5C16 4.5 19 1.8 22.8 2C26.5 2.2 27.3 5 26 8C23.5 11 19.5 11.5 17.2 9.5Z', AZUL, 3), forma('M26.6 4.2L30 5.2L26.7 6.4Z', FOGO, 1), chapa(bola(24.2, 4.6, 0.7), TINTA),
-  ],
-  icaro: () => [
-    forma('M23 17.5L22 5C27 2.5 35.5 2.5 41 4.8L40.5 17.5Z', CARTOLA), forma('M22.7 13.2C28 10.7 35.5 10.7 40.7 13L40.6 17C35 15 28 15 22.9 17.4Z', FOGO, 2),
-    forma('M16.5 19.5C24 13.8 39.5 13.8 47.5 19C40 22.8 24 23 16.5 19.5Z', CARTOLA, 3),
-    forma('M31.5 -3C36.5 1.5 36 5.5 32.5 7C28 7 26.5 3.5 28.5 0.5C29.3 2 30.5 2 31.5 -3Z', FOGO, 3),
-  ],
-  selma: () => [forma('M20.8 19.5C27 15.8 36 15.8 41.8 19L41.8 22C36 19 27 19 20.6 22.8Z', OURO, 2), forma(bola(32, 17.6, 1.7), RUBI, 2)],
-}
-
 function enfeite(v: Visual): Forma[] {
-  if (v.heroi) return DO_HEROI[v.heroi]()
   switch (v.materia) {
     // brasa presa no cabelo
     case 'elementos': return [forma('M22 18.5C20 15.5 21.5 12 24.8 10.5C24.4 13 27.6 14 26.8 17.5C25.6 20 23.4 20 22 18.5Z', FOGO, 3)]
@@ -137,11 +101,10 @@ function enfeite(v: Visual): Forma[] {
 
 /** Onde a base da coroa fica em cada cabeça. */
 function alturaDaCoroa(v: Visual) {
-  if (v.heroi) return { quiteria: 11, zuri: 10, tico: 12.5, icaro: 13.5, selma: 17 }[v.heroi]
   return v.materia === 'alquimia' ? 8 : v.penteado === 1 ? 8.5 : v.penteado === 2 ? 11.5 : 13
 }
-function coroa(v: Visual): Forma[] {
-  const y = alturaDaCoroa(v)
+/** Coroa de Mestre com a base na altura pedida. */
+export function coroa(y: number): Forma[] {
   return [
     forma(`M24.5 ${y + 2}L22.8 ${y - 6}L27.6 ${y - 2.6}L31 ${y - 8.5}L34.6 ${y - 2.6}L39.2 ${y - 6}L37.7 ${y + 2}C33.5 ${y + 0.4} 28.5 ${y + 0.4} 24.5 ${y + 2}Z`, OURO, 3),
     ...([[22.8, -6.3], [31, -8.9], [39.2, -6.3]] as const).map(([x, dy]) => forma(bola(x, y + dy, 1.1), OURO, 1)),
@@ -149,4 +112,4 @@ function coroa(v: Visual): Forma[] {
   ]
 }
 
-export const frente = (v: Visual): Forma[] => [...franja(v), ...enfeite(v), ...(v.mestre ? coroa(v) : [])]
+export const frente = (v: Visual): Forma[] => [...franja(v), ...enfeite(v), ...(v.mestre ? coroa(alturaDaCoroa(v)) : [])]

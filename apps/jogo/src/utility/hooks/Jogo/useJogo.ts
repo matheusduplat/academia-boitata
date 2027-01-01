@@ -1,4 +1,5 @@
 import * as c from '@boitata/combate'
+import { toast } from 'sonner'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { chaveDoJogo, jogadorDaAba } from '../../jogador'
@@ -19,6 +20,8 @@ interface Loja {
   /** Aluno com a ficha aberta. */
   alunoAberto: string | null
   jogo: c.EstadoJogo
+  /** Ainda não há partida: a pessoa vai escolher o professor. `jogo` não vale, nada roda e nada é salvo. */
+  escolhendo: boolean
   /** Porta escolhida no mapa; o grupo vai para lá quando a luta acabar. */
   andarEscolhido: number | null
   /** Aluno que fará a Prova de Mestre assim que a luta acabar. */
@@ -29,6 +32,9 @@ interface Loja {
   voltar: () => void
   /** Joga sem animação pelo tempo dado e diz o que aconteceu. */
   avancar: (segundos: number, passou: number) => c.Avanco
+  /** Começa a partida com o professor escolhido; a semente é a mesma que mostrou os alunos na escolha. */
+  comecar: (professor: c.HeroiId, semente: number) => void
+  /** Apaga a partida e volta à escolha do professor. */
   recomecar: () => void
 }
 
@@ -36,27 +42,23 @@ const VERSAO = 7
 // Este arquivo só carrega depois da tela do nome.
 const CHAVE = chaveDoJogo(jogadorDaAba() ?? '')
 const paraSalvar = ({ jogo, andarEscolhido, guia }: Loja): Salvo => ({ jogo, andarEscolhido, guia })
+const DO_COMECO = { guia: true, aba: 'batalha', abaDaEscola: 'matricula', abaDaFicha: 'feitico', alunoAberto: null, andarEscolhido: null, provaPendente: null, ganhoSoneca: null } as const
 
-const novo = () => c.novoJogo(crypto.getRandomValues(new Uint32Array(1))[0]!, Date.now())
+export const novaSemente = () => crypto.getRandomValues(new Uint32Array(1))[0]!
 
 export const useJogo = create<Loja>()(
   persist(
     (set, get) => ({
-      jogo: novo(),
-      aba: 'batalha',
-      abaDaEscola: 'matricula',
-      abaDaFicha: 'feitico',
-      guia: true,
-      alunoAberto: null,
-      andarEscolhido: null,
-      provaPendente: null,
-      ganhoSoneca: null,
+      ...DO_COMECO,
+      jogo: c.novoJogo(0, 0),
+      escolhendo: true,
       aplicar: (fn) => set((s) => ({ jogo: fn(s.jogo) })),
       definir: (p) => set(p),
       voltar: () =>
         set((s) => {
           const { estado, ganho } = c.receberSoneca(s.jogo, Date.now())
-          return { jogo: estado, ganhoSoneca: ganho && s.ganhoSoneca ? c.juntarSonecas(s.ganhoSoneca, ganho) : ganho ?? s.ganhoSoneca }
+          // Só depois da soneca, para quem treinou com o jogo fechado receber o que ganhou antes de alguém trocar de lugar.
+          return { jogo: c.acertarGrupo(estado), ganhoSoneca: ganho && s.ganhoSoneca ? c.juntarSonecas(s.ganhoSoneca, ganho) : ganho ?? s.ganhoSoneca }
         }),
       avancar: (segundos, passou) => {
         const { jogo, andarEscolhido, provaPendente } = get()
@@ -64,10 +66,15 @@ export const useJogo = create<Loja>()(
         set({ jogo: { ...r.estado, ultimaVez: Date.now() }, andarEscolhido: r.pedidos.andar, provaPendente: r.pedidos.prova })
         return r
       },
+      comecar: (professor, semente) => set({ ...DO_COMECO, jogo: c.novoJogo(semente, Date.now(), professor), escolhendo: false }),
       recomecar: () => {
         liberarGravacao()
+        // Avisos da partida apagada cobririam o botão de começar.
+        toast.dismiss()
         useVidas.setState({ vidas: {} })
-        set({ guia: true, aba: 'batalha', abaDaEscola: 'matricula', abaDaFicha: 'feitico', alunoAberto: null, jogo: novo(), andarEscolhido: null, provaPendente: null, ganhoSoneca: null })
+        set({ ...DO_COMECO, escolhendo: true })
+        // Sem nada guardado, recarregar no meio da escolha volta a ela.
+        armazem.removeItem(CHAVE)
       },
     }),
     {
@@ -78,17 +85,18 @@ export const useJogo = create<Loja>()(
       migrate: (salvo) => {
         try {
           const s = salvo as Pick<Loja, 'jogo'>
-          const { alunos, grupo, ouro, runas, itens, descobertos, maiorAndar, semente, ultimaVez, metas, construcoes, runasCompradas } = s.jogo
+          const { alunos, grupo, ouro, runas, itens, descobertos, maiorAndar, semente, ultimaVez, inicial, metas, construcoes, runasCompradas } = s.jogo
           const base = c.novoJogo(semente, ultimaVez)
-          const jogo = { ...base, alunos, grupo, ouro, runas, itens, descobertos, maiorAndar, metas: metas ?? [], construcoes: construcoes ?? base.construcoes, runasCompradas: runasCompradas ?? 0 }
+          const jogo = { ...base, inicial, alunos, grupo, ouro, runas, itens, descobertos, maiorAndar, metas: metas ?? [], construcoes: construcoes ?? base.construcoes, runasCompradas: runasCompradas ?? 0 }
           return { jogo: { ...jogo, parada: maiorAndar >= 10 ? c.andarLiberado(jogo) : Math.min(s.jogo.parada ?? 1, c.andarLiberado(jogo)) }, andarEscolhido: null, guia: true }
         } catch {
-          // Sem nada para juntar, vale a partida nova que já está pronta.
+          // Sem nada para juntar, começa uma partida nova.
           preservar(CHAVE)
-          return {} as Salvo
+          return null
         }
       },
-      partialize: paraSalvar,
+      partialize: (s) => (s.escolhendo ? null : paraSalvar(s)),
+      merge: (salvo, atual) => ({ ...atual, ...(salvo as Salvo | null), escolhendo: !(salvo as Salvo | null)?.jogo }),
     },
   ),
 )

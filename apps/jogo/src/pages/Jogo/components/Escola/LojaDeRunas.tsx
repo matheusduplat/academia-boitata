@@ -33,7 +33,7 @@ export function LojaDeRunas() {
       <div className="relative z-10 h-9 bg-[repeating-linear-gradient(90deg,#e0583c_0_32px,#fff3dc_32px_64px)] shadow-[inset_0_6px_0_#0000001f] [mask:linear-gradient(#000_0_0)_top/100%_20px_no-repeat,radial-gradient(circle_at_16px_0,#000_15.5px,#0000_16px)_0_20px/32px_16px_repeat-x]" aria-hidden />
       <div className="p-4 pt-2">
         <h3 className="font-heading text-xl">Loja de runas</h3>
-        <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">Runas formam feitiços. Compre e encaixe na ficha de um aluno. <Ajuda alvo="O preço sobe a cada compra" titulo="Preço das runas">{['Cada compra soma 12% do preço inicial, até chegar ao triplo dele.', 'Você também acha runas de graça nas Ruínas e ao cumprir metas.']}</Ajuda>.</p>
+        <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">Runas formam feitiços. Compre e encaixe na ficha de alunos e professores. <Ajuda alvo="O preço sobe a cada compra" titulo="Preço das runas">{['Cada compra soma 12% do preço inicial, até chegar ao triplo dele.', 'Você também acha runas de graça nas Ruínas e ao cumprir metas.']}</Ajuda>.</p>
         <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
           {RUNAS.map((r) => {
             const aberta = runaDisponivel(jogo, r)

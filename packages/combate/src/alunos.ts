@@ -1,11 +1,10 @@
+import { HEROIS } from './herois.ts'
 import type { Sorte } from './sorte.ts'
 import type { Aluno, Atributo, Atributos, EspacosDeRuna, Materia, Traco } from './tipos.ts'
 
 export const NIVEL_MAXIMO = 40
 export const NIVEL_DA_PROVA = 20
 export const MATERIAS: readonly Materia[] = ['runas', 'elementos', 'alquimia', 'invocacao', 'ilusao']
-/** Matérias dos três primeiros alunos. */
-export const MATERIAS_INICIAIS: readonly Materia[] = ['runas', 'elementos', 'alquimia']
 /** Andar que precisa ser vencido para matricular em cada matéria nova. */
 export const ANDAR_DA_MATERIA: Partial<Record<Materia, number>> = { invocacao: 5, ilusao: 8 }
 export const ATRIBUTOS: readonly Atributo[] = ['vida', 'poder', 'defesa', 'velocidade', 'critico', 'controle']
@@ -30,12 +29,12 @@ const POR_NIVEL: Record<Materia, Atributos> = {
   ilusao: { vida: 9.5, poder: 2.4, defesa: 0.8, velocidade: 1.3, critico: 0.6, controle: 0.9 },
 }
 
-export const TRACOS: Record<Traco, { nome: string; descricao: string }> = {
-  corajoso: { nome: 'Corajoso', descricao: '+20% de dano com menos de metade da vida.' },
-  ganancioso: { nome: 'Ganancioso', descricao: '+15% de ouro para o grupo.' },
-  cauteloso: { nome: 'Cauteloso', descricao: '+15% de Defesa.' },
-  estudioso: { nome: 'Estudioso', descricao: '+15% de experiência própria.' },
-  sereno: { nome: 'Sereno', descricao: '+20% de Controle.' },
+export const TRACOS: Record<Traco, { nome: string; dela: string; descricao: string }> = {
+  corajoso: { nome: 'Corajoso', dela: 'Corajosa', descricao: '+20% de dano com menos de metade da vida.' },
+  ganancioso: { nome: 'Ganancioso', dela: 'Gananciosa', descricao: '+15% de ouro para o grupo.' },
+  cauteloso: { nome: 'Cauteloso', dela: 'Cautelosa', descricao: '+15% de Defesa.' },
+  estudioso: { nome: 'Estudioso', dela: 'Estudiosa', descricao: '+15% de experiência própria.' },
+  sereno: { nome: 'Sereno', dela: 'Serena', descricao: '+20% de Controle.' },
 }
 
 /** Quanto cada matéria rende em cada papel: todos usam qualquer runa, mas cada um brilha no seu. */
@@ -59,6 +58,12 @@ const NOMES = [
   'Dandara', 'Caetana', 'Jurema', 'Raoni', 'Tainá', 'Zeferino', 'Moema', 'Bento', 'Iracema', 'Valdir',
   'Janaína', 'Tomé', 'Anahí', 'Cosme', 'Luzia', 'Ubirajara', 'Damiana', 'Quirino', 'Marisol', 'Amaro',
 ]
+
+/** O progresso salvo só guarda o nome, e é por ele que a tela acerta a concordância. */
+const ALUNAS = new Set(['Dandara', 'Caetana', 'Jurema', 'Tainá', 'Moema', 'Iracema', 'Janaína', 'Anahí', 'Luzia', 'Damiana', 'Marisol'])
+export const cargoDe = (a: Aluno) => (a.heroi ? HEROIS[a.heroi].cargo : ALUNAS.has(a.nome) ? 'Aluna' : 'Aluno')
+export const ehEla = (a: Aluno) => cargoDe(a) === 'Aluna' || cargoDe(a) === 'Professora'
+export const nomeDoTraco = (a: Aluno) => TRACOS[a.traco][ehEla(a) ? 'dela' : 'nome']
 
 export function criarAluno(id: string, materia: Materia, nivel: number, sorte: Sorte, usados: string[] = [], runas: EspacosDeRuna = [null, null, null]): Aluno {
   const livres = NOMES.filter((n) => !usados.includes(n))

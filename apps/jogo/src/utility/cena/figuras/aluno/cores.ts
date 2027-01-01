@@ -43,6 +43,6 @@ export function visualDe({ id, nome, materia, mestre }: { id: string; nome: stri
     pele: [mistura(pele, '#240a1c', 0.76), mistura(pele, '#5a1a34', 0.5), mistura(pele, '#7a2b3c', 0.27), pele, mistura(pele, '#ffeccb', 0.38)],
     cabelo: [mistura(cabelo, '#080410', 0.6), mistura(cabelo, '#080410', 0.25), mistura(cabelo, mecha, 0.2), mistura(cabelo, mecha, 0.85), mistura(mecha, '#ffe9c8', 0.32)],
     sobrancelha: mistura(cabelo, '#080410', 0.2), boca: mistura(pele, '#5a0f28', 0.66), iris: IRIS[materia],
-    traje: rampaEntre(claro, escuro), capa: rampaDe(id === 'heroi-selma' ? '#ffbe3d' : mistura(cor, escuro, id.startsWith('heroi-') ? 0.1 : 0.3)), calca: rampaDe(calca), friso: mestre ? '#ffd76a' : cor,
+    traje: rampaEntre(claro, escuro), capa: rampaDe(mistura(cor, escuro, 0.3)), calca: rampaDe(calca), friso: mestre ? '#ffd76a' : cor,
   }
 }

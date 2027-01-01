@@ -1,37 +1,37 @@
-import { criarAluno, criarSorte, type Aluno, type HeroiId, type Materia } from '@boitata/combate'
-import { arma, bracoDaArma, capa, outroBraco, pernaDaFrente, pernaDeTras, tronco } from '@/utility/cena/figuras/aluno/corpo'
-import { cabeloDeTras, enfeiteDeTras, frente, rosto, tranca } from '@/utility/cena/figuras/aluno/cabeca'
-import { visualDe } from '@/utility/cena/figuras/aluno/cores'
+import { criarAluno, criarHeroi, criarSorte, HEROI_IDS, HEROIS, type Aluno, type Materia } from '@boitata/combate'
+import { moldeDe } from '@/utility/cena/figuras/aluno/molde'
 import { medir } from '@/utility/cena/figuras/aluno/pincel'
-import { abrirCom, expect, irPara, partida, partidaComProva, test } from './apoio'
+import { abrirCom, expect, irPara, partida, test } from './apoio'
 
 /** Medidas da ficha, onde o aluno aparece de corpo inteiro. */
 const VITRINE = { largura: 240, altura: 270 }
 const MATERIAS: Materia[] = ['runas', 'elementos', 'alquimia', 'invocacao', 'ilusao']
-const HEROIS: [HeroiId, Materia][] = [['quiteria', 'alquimia'], ['zuri', 'runas'], ['tico', 'invocacao'], ['icaro', 'elementos'], ['selma', 'ilusao']]
-const TODOS = [
-  ...MATERIAS.flatMap((materia) => Array.from({ length: 24 }, (_, i) => ({ id: `aluno-${i + 1}`, nome: `Nome ${i}`, materia, escala: 2 }))),
-  ...HEROIS.map(([h, materia]) => ({ id: `heroi-${h}`, nome: h, materia, escala: 2.04 })),
-].flatMap((a) => [{ ...a, mestre: false }, { ...a, mestre: true }])
+const ALUNOS = MATERIAS.flatMap((materia) => Array.from({ length: 24 }, (_, i) => ({ id: `aluno-${i + 1}`, nome: `Nome ${i}`, materia })))
+const PROFESSORES = HEROI_IDS.map((h) => ({ id: `heroi-${h}`, nome: HEROIS[h].nome, materia: HEROIS[h].materia }))
+const TODOS = [...ALUNOS, ...PROFESSORES].flatMap((a) => [{ ...a, mestre: false }, { ...a, mestre: true }])
 
-test('todo aluno e herói cabe na ficha, com arma, chapéu e coroa', () => {
-  const penteados = new Set<number>()
+test('todo aluno e professor cabe na ficha, com arma, chapéu e coroa', () => {
   for (const a of TODOS) {
-    const v = visualDe(a)
-    penteados.add(v.penteado)
-    const formas = [capa, cabeloDeTras, enfeiteDeTras, tranca, outroBraco, pernaDeTras, pernaDaFrente, tronco, rosto, frente, bracoDaArma, arma].flatMap((f) => f(v))
+    const { pecas, pes, escala, topo } = moldeDe(a)
+    const formas = Object.values(pecas).flat()
     expect(formas.map((f) => f.d).join(), a.id).not.toMatch(/NaN|undefined|Infinity/)
     const m = medir(formas)
-    const k = a.escala * 1.62
-    expect((70 - m.y) * k, `altura de ${a.id} em ${a.materia}`).toBeLessThanOrEqual(VITRINE.altura - 20)
-    expect((29 - m.x) * k, `esquerda de ${a.id} em ${a.materia}`).toBeLessThanOrEqual(VITRINE.largura / 2)
-    expect((m.x + m.w - 29) * k, `direita de ${a.id} em ${a.materia}`).toBeLessThanOrEqual(VITRINE.largura / 2)
+    const k = escala * 1.62
+    expect((pes[1] - m.y) * k, `altura de ${a.id} em ${a.materia}`).toBeLessThanOrEqual(VITRINE.altura - 20)
+    expect((pes[0] - m.x) * k, `esquerda de ${a.id} em ${a.materia}`).toBeLessThanOrEqual(VITRINE.largura / 2)
+    expect((m.x + m.w - pes[0]) * k, `direita de ${a.id} em ${a.materia}`).toBeLessThanOrEqual(VITRINE.largura / 2)
+    // Acima de 160 a cena o trataria como chefe.
+    expect(topo * escala, `barra de ${a.id}`).toBeLessThanOrEqual(160)
   }
-  expect(penteados.size).toBe(4)
+})
+
+test('professor é adulto: do queixo aos pés, bem mais comprido que qualquer aluno', () => {
+  const corpo = (a: (typeof ALUNOS)[number]) => { const { pes, escala } = moldeDe(a); return (pes[1] - 38) * escala }
+  expect(Math.min(...PROFESSORES.map(corpo))).toBeGreaterThan(Math.max(...ALUNOS.map(corpo)) * 1.2)
 })
 
 test('parado, nenhuma arma cobre o rosto', async ({ page }) => {
-  const caminhos = [...new Set(TODOS.flatMap((a) => arma(visualDe(a)).filter((f) => f.rampa).map((f) => f.d)))]
+  const caminhos = [...new Set(TODOS.flatMap((a) => moldeDe(a).pecas.arma!.filter((f) => f.rampa).map((f) => f.d)))]
   const cobertos = await page.evaluate((lista) => {
     const svg = document.body.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
     const p = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'))
@@ -44,9 +44,9 @@ test('parado, nenhuma arma cobre o rosto', async ({ page }) => {
 
 const turma = (): Aluno[] => MATERIAS.map((m, i) => ({ ...criarAluno(`aluno-${i + 1}`, m, 6, criarSorte(i + 1)), nome: `Aluno ${i + 1}` }))
 
-test('cada aluno tem seu retrato, e ele não muda ao reabrir o jogo', async ({ page }) => {
-  const alunos = turma()
-  await abrirCom(page, partida({ alunos, grupo: alunos.slice(0, 4).map((a) => a.id), maiorAndar: 12 }))
+test('cada aluno e professor tem seu retrato, e ele não muda ao reabrir o jogo', async ({ page }) => {
+  const alunos = [...turma(), ...HEROI_IDS.map((h) => criarHeroi(h, 6))]
+  await abrirCom(page, partida({ alunos, grupo: [...alunos.slice(0, 3).map((a) => a.id), 'heroi-zuri'], maiorAndar: 12 }))
   await irPara(page, 'Alunos')
   const vistos = async () => {
     const r: string[] = []
@@ -59,15 +59,16 @@ test('cada aluno tem seu retrato, e ele não muda ao reabrir o jogo', async ({ p
     return r
   }
   const antes = await vistos()
-  expect(new Set(antes).size).toBe(5)
+  expect(new Set(antes).size).toBe(10)
   await page.reload()
   await irPara(page, 'Alunos')
   expect(await vistos()).toEqual(antes)
 })
 
 test('a coroa de Mestre aparece no retrato', async ({ page }) => {
-  const [a, ...resto] = partidaComProva().alunos
-  await abrirCom(page, partida({ alunos: [a!, ...resto] }))
+  const alunos = [...turma(), criarHeroi('zuri', 6)]
+  const a = alunos[0]
+  await abrirCom(page, partida({ alunos, grupo: [a!.id, 'heroi-zuri'], maiorAndar: 12 }))
   await irPara(page, 'Alunos')
   const src = () => page.getByRole('img', { name: `Retrato de ${a!.nome}` }).first().getAttribute('src')
   const comum = await src()

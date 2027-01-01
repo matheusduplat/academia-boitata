@@ -39,7 +39,9 @@ export function exibir(aluno: Pick<Aluno, 'id' | 'nome' | 'materia' | 'mestre'>,
     const x = VITRINE.largura / 2
     const luz = brilho(corDaCapa(aluno.id, aluno.materia), 300, 0.4)
     luz.position.set(x, 140)
-    figura.raiz.position.set(x - 2, VITRINE.altura - 22)
+    // No meio do nicho fica o desenho todo, com panela, pássaros e plumas, e não só os pés.
+    const { minX, maxX } = figura.raiz.getLocalBounds()
+    figura.raiz.position.set(x - ((minX + maxX) / 2) * 1.62, VITRINE.altura - 22)
     figura.raiz.scale.set(1.62)
     app.stage.addChild(luz, figura.raiz)
     app.canvas.setAttribute('aria-hidden', 'true')

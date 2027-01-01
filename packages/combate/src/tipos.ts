@@ -48,7 +48,7 @@ export interface Aluno {
   runas: EspacosDeRuna
   equipamentos: Partial<Record<TipoItem, Item>>
   mestre: boolean
-  /** Preenchido só nos heróis únicos. */
+  /** Preenchido só nos professores. */
   heroi?: HeroiId
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react'
 import horizontal from '@/assets/marca/horizontal.svg'
+import { Escolha } from '@/pages/Escolha'
 import { OutraAba } from '@/pages/OutraAba'
 import { menosAnimacao } from '@/utility/animacao'
 import { numero } from '@/utility/enumsAndObject/visual'
@@ -36,10 +37,11 @@ function Batalha() {
 
 const TELAS = { batalha: Batalha, alunos: Alunos, mochila: Mochila, grimorio: Grimorio, escola: Escola }
 
-/** Com o mesmo progresso aberto em outra aba, o jogo sai da tela inteiro, e nada dele continua rodando. */
+/** Com o mesmo progresso aberto em outra aba, ou antes de escolher o professor, o jogo sai da tela inteiro, e nada dele roda por trás. */
 export default function Jogo() {
   const { aberta } = useOutraAba()
-  return aberta ? <OutraAba /> : <Partida />
+  const escolhendo = useJogo((s) => s.escolhendo)
+  return aberta ? <OutraAba /> : escolhendo ? <Escolha /> : <Partida />
 }
 
 function Partida() {

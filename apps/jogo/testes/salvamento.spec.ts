@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { criarSorte, ganhoAoEquipar, gerarItem, type EstadoJogo } from '@boitata/combate'
 import { test as semVigia, type Page } from '@playwright/test'
-import { abrirCom, expect, irPara, item, partida, partidaComProva, test } from './apoio'
+import { abrirCom, comecar, expect, irPara, item, partida, partidaAntiga, partidaComProva, test } from './apoio'
 
 const CHAVE = 'academia-boitata:teste'
 const HORA = 3600_000
@@ -153,7 +153,8 @@ test.describe('progresso que não abre', () => {
       await vigiar(page)
       await abrirComTexto(page, texto)
       await expect(page.getByText(AVISO_ABRIR)).toBeVisible()
-      await expect(page.getByText('Guardamos uma cópia neste navegador e começamos uma partida nova.')).toBeVisible()
+      await expect(page.getByText('Guardamos uma cópia neste navegador. Você vai começar uma partida nova.')).toBeVisible()
+      await comecar(page)
       await expect(grupo(page)).toBeVisible()
       expect(await guardado(page, `${CHAVE}:copia`)).toBe(texto)
       expect(await avisosCom(page, AVISO_ABRIR)).toBe(1)
@@ -178,13 +179,15 @@ test.describe('progresso que não abre', () => {
     await abrirComTexto(page, cortado, cheias)
     await expect(page.getByText(AVISO_ABRIR)).toBeVisible()
     await expect(page.getByText('esta partida nova não será salva')).toBeVisible()
+    await comecar(page)
     await irPara(page, 'Escola')
     await page.waitForTimeout(11_000) // passa do relógio de presença, de 10 s
     for (const [k, v] of Object.entries({ ...cheias, [CHAVE]: cortado })) expect(await guardado(page, k), k).toBe(v)
     await page.getByRole('button', { name: 'Ajustes' }).click()
     await page.getByRole('button', { name: 'Apagar progresso' }).click()
     await page.getByRole('button', { name: 'Apagar e recomeçar' }).click()
-    await expect.poll(async () => (await guardado(page)) !== cortado).toBe(true)
+    await expect.poll(() => guardado(page)).toBeNull()
+    await comecar(page)
     expect((await jogoGuardado(page)).alunos).toHaveLength(3)
     for (const [k, v] of Object.entries(cheias)) expect(await guardado(page, k), k).toBe(v)
   })
@@ -272,6 +275,7 @@ test.describe('duas abas', () => {
     const outra = await context.newPage()
     await outra.addInitScript(() => localStorage.setItem('academia-boitata-jogador', 'Iara'))
     await outra.goto('/')
+    await comecar(outra)
     await expect(grupo(outra)).toBeVisible()
     await page.waitForTimeout(11_000) // as duas já gravaram a presença
     for (const p of [page, outra]) {
@@ -298,6 +302,7 @@ test.describe('cópia em arquivo', () => {
     const outra = await context.newPage()
     await outra.addInitScript(() => localStorage.setItem('academia-boitata-jogador', 'Iara'))
     await outra.goto('/')
+    await comecar(outra)
     await expect.poll(() => guardado(outra, 'academia-boitata:iara')).not.toBeNull()
     const alunosDaIara = (JSON.parse((await guardado(outra, 'academia-boitata:iara'))!) as { state: { jogo: EstadoJogo } }).state.jogo.alunos.map((a) => a.nome)
 
@@ -333,6 +338,7 @@ test.describe('cópia em arquivo', () => {
     await nova.goto('/')
     await nova.getByLabel('Como quer ser chamado?').fill('Iara')
     await nova.getByRole('button', { name: 'Jogar' }).click()
+    await comecar(nova)
     await expect(grupo(nova)).toBeVisible()
     await escolher(nova, JSON.stringify(copia))
     await expect(pergunta(nova)).toBeVisible()
@@ -450,7 +456,7 @@ test('a dica de itens melhores vem antes da dica da prova', async ({ page }) => 
 })
 
 test.describe('progresso de versões antigas', () => {
-  const novo = partida({ maiorAndar: 7, ouro: 4321 })
+  const novo = partidaAntiga({ maiorAndar: 7, ouro: 4321 })
   const { metas: _m, construcoes: _c, runasCompradas: _r, parada: _p, ...antigo } = { ...novo, alunos: novo.alunos.map((a) => ({ ...a, nivel: 9 })) }
 
   test('abre com os alunos e o ouro de antes', async ({ page }) => {

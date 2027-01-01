@@ -31,7 +31,7 @@ Levantadas em 31/12/2026. São propostas, e nenhuma está em [ideias.md](ideias.
 - [ ] **Caderno de Causos (P):** uma página por monstro, com desenho, fraqueza e o causo contado em três partes. Vencer mais vezes abre a parte seguinte.
 - [ ] **Recados da Escola (M):** alunos fora do grupo saem para uma tarefa de algumas horas e voltam com pouco ouro e uma história curta. Dá uso a quem fica no banco. Se o jogador demorar, eles esperam sem perder nada.
 - [ ] **Sala das Lembranças (M):** estante com fitas, máscaras de chefe e objetos de festa. O jogador escolhe três para enfeitar o pátio. Só aparência.
-- [ ] **Cadeira de Professor (G):** um Mestre pode deixar o grupo e dar aula. Os calouros da matéria começam mais adiantados, e ele guarda retrato e nome na parede. É escolha, com volta.
+- [ ] **Monitor da Turma (G):** um Mestre pode deixar o grupo e ajudar o professor da matéria. Os calouros da matéria começam mais adiantados, e ele guarda retrato e nome na parede. É escolha, com volta.
 - [ ] **Retrato da Turma (P):** botão que gera uma imagem do grupo com nomes, feitiços e andar, para mandar aos amigos. Sai do próprio aparelho.
 
 ### Lugares novos

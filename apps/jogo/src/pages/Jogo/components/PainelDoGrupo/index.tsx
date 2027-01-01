@@ -32,7 +32,7 @@ export function PainelDoGrupo() {
                 <Retrato aluno={a} className={`w-full shrink-0 max-sm:aspect-square sm:w-24 ${vida <= 0 ? 'grayscale' : ''}`} />
                 <span className="flex min-w-0 flex-1 flex-col justify-between gap-1.5 px-1 py-1.5 sm:p-2.5">
                   <span className="flex justify-between gap-x-2 max-sm:flex-col max-sm:text-xs max-sm:leading-tight sm:items-baseline">
-                    <strong className="line-clamp-2 sm:truncate">{a.nome}</strong>
+                    <strong className="line-clamp-2 sm:leading-tight">{a.nome}</strong>
                     <span className="shrink-0 text-xs text-muted-foreground sm:text-sm">nv. {a.nivel}</span>
                   </span>
                   <span className="flex justify-between gap-2 text-sm max-sm:hidden"><span style={{ color: COR_TEXTO_MATERIA[a.materia] }}>{NOME_MATERIA[a.materia]}</span><span className="font-semibold tabular-nums">{numero(poderDeCombate(a))}</span></span>
@@ -49,7 +49,7 @@ export function PainelDoGrupo() {
           <li>
             <button type="button" onClick={() => definir({ aba: jogo.alunos.length > grupo.length ? 'alunos' : 'escola', abaDaEscola: 'matricula' })}
               className="flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 p-1 text-center sm:text-sm rounded-xl border-2 border-dashed border-border text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring">
-              <Plus className="size-6" aria-hidden /> {jogo.alunos.length > grupo.length ? 'Escolher aluno' : 'Matricular aluno'}
+              <Plus className="size-6" aria-hidden /> {jogo.alunos.length > grupo.length ? 'Escolher da reserva' : 'Matricular aluno'}
             </button>
           </li>
         )}
