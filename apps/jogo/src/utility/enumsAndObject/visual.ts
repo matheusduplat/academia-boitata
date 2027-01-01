@@ -14,7 +14,7 @@ export const TRAJE: Record<Materia, readonly [string, string, string]> = {
   invocacao: ['#d08f35', '#7a4a1c', '#4a3526'],
   ilusao: ['#9466cf', '#452a72', '#372a54'],
 }
-export const COR_RARIDADE: Record<Raridade, string> = { comum: '#c9d8d4', incomum: '#9be05f', raro: '#5cbcff', epico: '#d59bff' }
+export const COR_RARIDADE: Record<Raridade, string> = { comum: '#c9d8d4', incomum: '#9be05f', raro: '#5cbcff', epico: '#d59bff', lendario: '#ffb640' }
 
 /** O + 0 evita "-0" quando um valor negativo arredonda para zero. */
 export const numero = (n: number) => (Math.round(n) + 0).toLocaleString('pt-BR')

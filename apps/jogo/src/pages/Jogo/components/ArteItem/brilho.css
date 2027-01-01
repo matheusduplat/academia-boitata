@@ -1,4 +1,4 @@
-/* Brilho por raridade. Só o épico tem luz em movimento, e ela passa uma vez: no fim do jogo a mochila pode ter dezenas deles. */
+/* Brilho por raridade. Só o épico e o lendário têm luz em movimento, e ela passa uma vez. */
 .arte-item {
   position: relative;
   border-color: color-mix(in srgb, var(--cor) 35%, #0a1d22);
@@ -22,7 +22,15 @@
   box-shadow: 0 0 0 1px #0a1d22, 0 0 0 2px var(--cor), 0 0 13px 2px color-mix(in srgb, var(--cor) 65%, transparent);
 }
 
-/* Losangos na borda de cima: um no raro, três no épico. */
+.arte-item[data-raridade='lendario'] {
+  border-color: #fff0c2;
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--cor) 75%, transparent), transparent 82%),
+    repeating-conic-gradient(from 0deg at 50% 50%, color-mix(in srgb, #ff6a24 65%, transparent) 0 10deg, transparent 10deg 30deg) #2a1206;
+  box-shadow: 0 0 0 1px #2a1206, 0 0 0 3px var(--cor), 0 0 18px 4px color-mix(in srgb, var(--cor) 75%, transparent);
+}
+
+/* Na borda de cima: um losango no raro, três no épico e uma coroa no lendário. */
 .arte-item:is([data-raridade='raro'], [data-raridade='epico'])::after {
   content: '';
   position: absolute;
@@ -33,6 +41,17 @@
   translate: -50% 0;
   background: color-mix(in srgb, var(--cor) 60%, #fff);
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.arte-item[data-raridade='lendario']::after {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 28px;
+  height: 14px;
+  translate: -50% 0;
+  background: linear-gradient(#fff3c8, var(--cor));
+  clip-path: polygon(0 15%, 25% 55%, 50% 0, 75% 55%, 100% 15%, 90% 100%, 10% 100%);
 }
 .arte-item[data-raridade='epico']::after {
   width: 30px;

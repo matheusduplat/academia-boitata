@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { COR_RARIDADE, COR_TEXTO_MATERIA, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
-import { ArteItem } from '../ArteItem'
+import { ArteItem, PoderLendario } from '../ArteItem'
 import { Marcas, Melhoria } from '../Melhoria'
 import { Retrato } from '../Retrato'
 
@@ -32,6 +32,7 @@ function Detalhe({ aluno, tipo }: { aluno: Aluno; tipo: TipoItem }) {
           <Marcas item={item} className="mt-2.5" />
         </div>
       </div>
+      <PoderLendario item={item} className="text-sm" />
       <p className="flex items-center justify-between gap-2 rounded-lg bg-background px-3 py-2">
         <span className="flex items-center gap-1.5 text-sm"><Zap className="size-4 text-[#ffd98a]" aria-hidden /> Poder de {aluno.nome}</span>
         <strong className="flex items-center gap-1.5 tabular-nums">{numero(poder)}{!noMaximo && <><ArrowRight className="size-4 text-muted-foreground" role="img" aria-label="passa para" /><span className="text-[#a9f57e]">{numero(poderDepois)}</span></>}</strong>

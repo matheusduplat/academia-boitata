@@ -67,7 +67,7 @@ export function concluirBatalha(e: EstadoJogo, luta?: ResultadoBatalha): EstadoJ
   const xp = Math.round(xpDoAndar(x.andar) * (marco ? (chefe ? 3 : 1.8) : 1) * escola.xp * parte)
   const ouro = Math.round(ouroDoAndar(x.andar) * (marco ? (chefe ? 4 : 2) : 1) * ganancia * sorte.entre(0.85, 1.15) * parte)
   const saque = 1 + (x.grupo.some((a) => a.materia === 'ilusao' && (r.vidas[a.id] ?? 0) > 0) ? 0.25 : 0) + (aura === 'ilusao' ? 0.2 : 0)
-  const itens = marco || (r.vitoria && sorte.chance(0.3 * saque)) ? [gerarItem(`item-${semente}`, x.andar, sorte, chefe)] : []
+  const itens = marco || (r.vitoria && sorte.chance(0.3 * saque)) ? [gerarItem(`item-${semente}`, x.andar, sorte)] : []
   const runas = marco || (r.vitoria && sorte.chance(0.14 * saque)) ? [sorte.escolher(x.andar >= 4 ? RUNAS : RUNAS.slice(0, 4))] : []
 
   const ids = new Set(x.grupo.map((a) => a.id))

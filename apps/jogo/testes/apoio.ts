@@ -33,7 +33,7 @@ export const test = base.extend<{ semErros: void; semVideo: void }>({
 export { expect }
 
 export const partida = (extra: Partial<EstadoJogo> = {}): EstadoJogo => ({ ...novoJogo(7, Date.now()), ...extra })
-export const item = (id: string, andar = 6) => gerarItem(id, andar, criarSorte(3), true)
+export const item = (id: string, andar = 6) => gerarItem(id, andar, criarSorte(3))
 
 /** Partida em que um aluno já pode fazer a Prova de Mestre. */
 export function partidaComProva(): EstadoJogo {

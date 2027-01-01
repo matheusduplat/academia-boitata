@@ -72,6 +72,7 @@ A regra do grupo está em um lugar só, `faltaNoGrupo`, em `estado.ts`. Partidas
 
 - `npm test`: testes das regras.
 - `npm run testar-telas`: gera o jogo e testa os caminhos principais no Chrome instalado, em tela de computador e de celular.
+- `SEM_VIDEO=1 npm run testar-telas`: os mesmos testes sem placa de vídeo, como no GitHub.
 - `npm run typecheck`: verificação de tipos.
 - `npm run balancear`: joga partidas simuladas com cada professor do começo e mostra o ritmo do jogo. `npm run balancear -- 1000` joga mais partidas, e `npm run balancear -- 200 sozinho` mostra o jogo sem nenhum comando.
 - `node packages/combate/scripts/feiticos.ts`: compara os feitiços em cada matéria.

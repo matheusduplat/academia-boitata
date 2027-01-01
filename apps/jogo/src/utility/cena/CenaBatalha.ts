@@ -41,7 +41,7 @@ const APRESENTA = { inteira: 2, curta: 1.1 }
 const REVELA = 0.62
 
 /** Item que merece festa própria. */
-export interface Destaque { tipo: TipoItem; raridade: 'raro' | 'epico' }
+export interface Destaque { tipo: TipoItem; raridade: 'raro' | 'epico' | 'lendario' }
 
 /** Texto que sobe na cena: de onde sai, quanto sobe e o espaço que ocupa. */
 interface Flutuante { x: number; y: number; sobe: number; largura: number; altura: number; inicio: number }
@@ -366,7 +366,7 @@ export class CenaBatalha {
   }
 
   /**
-   * Mostra o que o andar rendeu, uma linha por achado; item raro ou épico ganha festa.
+   * Mostra o que o andar rendeu, uma linha por achado; item raro ou melhor ganha festa.
    * Na vitória, tudo fica do lado que os inimigos deixaram vazio: a luta seguinte já começou quando a festa acaba,
    * e a faixa de um chefe ocupa o outro lado.
    */
@@ -374,15 +374,15 @@ export class CenaBatalha {
     const x = this.largura * (this.topo ? 0.85 : 0.76)
     const alto = Math.max(this.chao - 26, this.topo + 62)
     if (destaque) {
-      const epico = destaque.raridade === 'epico'
-      this.efeitos.achado(this.camadaAchado, x, alto, this.chao + 90, destaque.tipo, COR_RARIDADE[destaque.raridade], epico)
-      if (epico) this.tremer(0.5)
+      const epico = destaque.raridade !== 'raro'
+      this.efeitos.achado(this.camadaAchado, x, alto, this.chao + 90, destaque.tipo, COR_RARIDADE[destaque.raridade], epico, destaque.raridade === 'lendario')
+      if (epico) this.tremer(destaque.raridade === 'lendario' ? 0.8 : 0.5)
     }
     const cabe = this.largura * (vitoria ? 0.43 : 0.92)
     let y = vitoria ? alto + (destaque ? 54 : 0) : Math.max(112, this.topo + 84)
     for (const { texto, cor, raridade } of linhas) {
-      const epico = raridade === 'epico'
-      const t = new Text({ text: texto, style: { fontFamily: 'Figtree Variable, sans-serif', fontSize: epico ? 30 : 24, fontWeight: '800', fill: cor, stroke: { color: '#0a1d22', width: 6 } }, resolution: 2 })
+      const epico = raridade === 'epico' || raridade === 'lendario'
+      const t = new Text({ text: texto, style: { fontFamily: 'Figtree Variable, sans-serif', fontSize: raridade === 'lendario' ? 34 : epico ? 30 : 24, fontWeight: '800', fill: cor, stroke: { color: '#0a1d22', width: 6 } }, resolution: 2 })
       t.anchor.set(0.5)
       t.scale.set(Math.min(1, cabe / t.width))
       const escala = t.scale.x

@@ -52,6 +52,7 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 - [x] Alunos e retratos redesenhados: rosto livre, roupa e arma próprias.
 - [x] Professores com roupa, arma e silhueta próprias.
 - [x] Os 3 chefes no estilo novo.
+- [x] Itens lendários, com nome e poder próprios, e a mesma chance de raridade em todos os andares.
 - [ ] Inimigos comuns no estilo novo, uma Ruína por vez.
 - [ ] Roupa de Mestre diferente por matéria, além da coroa.
 
@@ -84,7 +85,7 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 
 - **Menu demais.** 17 seções assustam quem chega. Ficar em 5 e abrir o resto aos poucos.
 - **Moedas demais.** Uma moeda por modo confunde. Ficar em ouro e runas.
-- **Nove raridades e muitos filtros.** Quatro bastam.
+- **Nove raridades e muitos filtros.** Cinco bastam, com o lendário no topo.
 - **Ofertas na tela ao entrar.**
 - **Venda por dinheiro real de itens que dão força.** Traz risco legal, fraude e desequilíbrio. Haverá venda por dinheiro real, depois da Feira; o que vender está a decidir no planejamento.
 - **Modo de luta manual.** O jogo é automático por decisão.

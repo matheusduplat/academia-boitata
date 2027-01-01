@@ -2,8 +2,9 @@ import { AFINIDADE, atributosDe, mestresPorPoder } from './alunos.ts'
 import { feiticoDasRunas } from './feiticos.ts'
 import { ACOES_DO_FEITICO_PROPRIO, HEROIS } from './herois.ts'
 import { ESPECIES, poderDoAndar, vidaDoAndar } from './ruinas.ts'
+import { lendarioDe } from './itens.ts'
 import { criarSorte } from './sorte.ts'
-import type { Aluno, Atributos, Elemento, EspecieInimigo, Evento, Feitico, HeroiId, Lutador, ResultadoBatalha } from './tipos.ts'
+import type { Aluno, Atributos, Dom, Elemento, EspecieInimigo, Evento, Feitico, HeroiId, Lutador, ResultadoBatalha } from './tipos.ts'
 
 const TICK = 0.22
 const MEDIDOR_CHEIO = 1000
@@ -40,6 +41,8 @@ interface Unidade extends Lutador {
   magia: { feitico: Feitico; reforco: number } | null
   corajoso: boolean
   heroi?: HeroiId
+  /** Poderes dos itens lendários. */
+  dons: Dom[]
   /** Contagem para a criatura voltar. */
   retorno: number
 }
@@ -70,7 +73,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
 
   const nova = (l: Lutador, at: Atributos, extra: Partial<Unidade> = {}): Unidade => ({
     ...l, at, escudo: 0, medidor: sorte.entre(0, 500), recarga: 0, acoes: 0,
-    queima: { dano: 0, turnos: 0 }, lento: 0, vulneravel: 0, magia: null, corajoso: false, retorno: 0, ...extra,
+    queima: { dano: 0, turnos: 0 }, lento: 0, vulneravel: 0, magia: null, corajoso: false, dons: [], retorno: 0, ...extra,
   })
 
   const alunos = grupo.map((al) => {
@@ -79,7 +82,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     const vidaMaxima = Math.round(at.vida)
     return nova(
       { id: al.id, nome: al.nome, lado: 'grupo', materia: al.materia, mestre: al.mestre, vida: Math.round(vidaMaxima * (vidas[al.id] ?? 1)), vidaMaxima },
-      at, { magia: feiticoDasRunas(al.runas), corajoso: al.traco === 'corajoso', heroi: al.heroi },
+      at, { magia: feiticoDasRunas(al.runas), corajoso: al.traco === 'corajoso', heroi: al.heroi, dons: Object.values(al.equipamentos).flatMap((i) => lendarioDe(i)?.dom ?? []) },
     )
   })
   const chamar = (dono: Unidade, elemento: Elemento, sufixo: string, forca = 1): Unidade => {
@@ -143,8 +146,16 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     const absorvido = Math.min(u.escudo, valor)
     u.escudo -= absorvido
     valor -= absorvido
-    u.vida = Math.max(0, u.vida - valor)
+    const salvo = u.vida <= valor && u.dons.includes('folego')
+    u.vida = Math.max(salvo ? 1 : 0, u.vida - valor)
     eventos.push({ t: t(), tipo: 'dano', autor: agindo, alvo: u.id, valor: total, critico, resistiu, fraqueza, vida: u.vida, escudo: u.escudo, elemento })
+    if (salvo) {
+      u.dons = u.dons.filter((d) => d !== 'folego')
+      const antes = agindo
+      agindo = u.id
+      curar(u, u.vidaMaxima * 0.25)
+      agindo = antes
+    }
     if (u.vida === 0) {
       eventos.push({ t: t(), tipo: 'queda', alvo: u.id })
       if (u.dono) u.retorno = VOLTA_DA_CRIATURA
@@ -173,6 +184,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     if (autor.lado === 'grupo' && total > 0 && alvo.vida > 0 && aura() === 'elementos' && sorte.chance(0.25)) {
       alvo.queima = { dano: Math.max(alvo.queima.dano, autor.at.poder * 0.2), turnos: 3, autor: agindo }
     }
+    if (autor.dons.includes('brasa') && total > 0 && alvo.vida > 0 && sorte.chance(0.35)) alvo.queima = { dano: Math.max(alvo.queima.dano, autor.at.poder * 0.25), turnos: 3, autor: agindo }
     return total
   }
 
@@ -238,7 +250,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
       return
     }
     if (u.magia && u.recarga <= 0 && valeLancar(u.magia.feitico)) {
-      u.recarga = RECARGA
+      u.recarga = u.dons.includes('trilha') && sorte.chance(0.35) ? 1 : RECARGA
       lancar(u, u.magia)
       return
     }
@@ -285,7 +297,11 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
     }
     agindo = u.dono ?? u.id
     if (u.dono) agirCriatura(u)
-    else if (u.lado === 'grupo') agirGrupo(u)
+    else if (u.lado === 'grupo') {
+      agirGrupo(u)
+      if (u.vida > 0 && u.dons.includes('canto')) curar(maisFerido(), u.at.poder * 0.3)
+      if (u.dons.includes('pressa') && sorte.chance(0.15)) u.medidor += MEDIDOR_CHEIO
+    }
     else agirInimigo(u)
     u.recarga--
     u.lento--
@@ -296,6 +312,8 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
 
   atualizarAura()
   if (aura() === 'runas') for (const u of vivos(aliados)) proteger(u, u.vidaMaxima * 0.12)
+
+  for (const u of vivos(alunos)) if (u.dons.includes('mare')) { agindo = u.id; proteger(u, u.vidaMaxima * 0.25) }
 
   while (!acabou() && tick < TICK_LIMITE) {
     tick++

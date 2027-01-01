@@ -5,7 +5,7 @@ import { aluno } from './apoio.ts'
 describe('prova', () => {
   it('a chance de passar cresce com nível e itens, e não muda sem motivo', () => {
     const fraco = aluno('a', 'elementos', { nivel: 20, runas: ['vento', 'vento', null] })
-    const forte = { ...fraco, nivel: 40, equipamentos: { [gerarItem('i', 15, criarSorte(2), true).tipo]: gerarItem('i', 15, criarSorte(2), true) } }
+    const forte = { ...fraco, nivel: 40, equipamentos: { [gerarItem('i', 15, criarSorte(2)).tipo]: gerarItem('i', 15, criarSorte(2)) } }
     expect(chanceDePassar(fraco)).toBeLessThan(0.5)
     expect(chanceDePassar(forte)).toBeGreaterThan(chanceDePassar(fraco))
     expect(chanceDePassar(fraco)).toBe(chanceDePassar(fraco))

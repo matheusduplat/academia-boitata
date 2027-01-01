@@ -246,14 +246,14 @@ export class Efeitos {
     }, undefined, FORTE)
   }
 
-  /** Item raro ou épico: a peça sobe em luz. No épico, um facho a ergue do chão. */
-  achado(onde: Container, x: number, y: number, chao: number, tipo: TipoItem, cor: string, epico: boolean) {
+  /** Item raro ou melhor: a peça sobe em luz. No épico, um facho a ergue do chão; no lendário, tudo é maior e sai uma segunda onda. */
+  achado(onde: Container, x: number, y: number, chao: number, tipo: TipoItem, cor: string, epico: boolean, lendario = false) {
     const calmo = menosAnimacao()
     const c = new Container({ position: { x, y } })
-    const luz = brilho(cor, epico ? 250 : 150, 0)
-    const dourado = epico ? brilho('#ffd98a', 120, 0) : null
+    const luz = brilho(cor, lendario ? 330 : epico ? 250 : 150, 0)
+    const dourado = epico ? brilho(lendario ? '#fff3dc' : '#ffd98a', 120, 0) : null
     const peca = silhueta(tipo, cor)
-    const raios = !calmo && epico ? riscos(12, 0.1) : null
+    const raios = !calmo && epico ? riscos(lendario ? 18 : 12, 0.1) : null
     // O facho escurece antes de clarear: assim aparece também sobre fundo claro.
     const facho = !calmo && epico ? new Graphics().poly([-46, chao - y, -20, -150, 20, -150, 46, chao - y]).fill({ color: '#2a1440', alpha: 0.35 }).poly([-34, chao - y, -13, -150, 13, -150, 34, chao - y]).fill({ color: cor, alpha: 0.42 }).poly([-13, chao - y, -5, -150, 5, -150, 13, chao - y]).fill({ color: '#fff3dc', alpha: 0.5 }) : null
     if (facho) { facho.pivot.y = facho.y = chao - y; c.addChild(facho) }
@@ -262,7 +262,7 @@ export class Efeitos {
     if (raios) { raios.tint = '#ffe9b0'; c.addChild(raios) }
     c.addChild(peca)
     onde.addChild(c)
-    const tamanho = epico ? 1.35 : 0.85
+    const tamanho = lendario ? 1.6 : epico ? 1.35 : 0.85
     this.animar(epico ? 2 : 1.3, (p) => {
       const parado = menosAnimacao()
       const chega = Math.min(1, p * (epico ? 5 : 6))
@@ -277,8 +277,9 @@ export class Efeitos {
     }, () => c.destroy({ children: true }), { real: true, fica: true })
     if (calmo) return
     this.onda(x, chao, cor, epico ? 210 : 90, epico ? 0.7 : 0.45)
-    if (epico) this.clarao(x, y, cor, 380, 0.5, 0.75, 'maior')
-    for (let i = 0; i < (epico ? 22 : 7); i++) {
+    if (lendario) this.onda(x, chao, '#fff3dc', 320, 1)
+    if (epico) this.clarao(x, y, cor, lendario ? 520 : 380, 0.5, 0.75, 'maior')
+    for (let i = 0; i < (lendario ? 34 : epico ? 22 : 7); i++) {
       const g = forma('faisca', (f) => f.star(0, 0, 4, 7, 2).fill('#ffffff'))
       g.tint = epico && i % 3 === 0 ? '#ffe08a' : cor
       const dx = (Math.random() - 0.5) * (epico ? 110 : 80)

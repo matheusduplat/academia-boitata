@@ -2,7 +2,7 @@ import type { Elemento } from '@boitata/combate'
 import { mesaPronta, type Mesa } from './motor'
 import { chiado, midi, nota } from './sintese'
 
-export type Efeito = 'golpe' | 'critico' | 'cura' | 'escudo' | 'queda' | 'esquiva' | 'falha' | 'vitoria' | 'derrota' | 'achado' | 'raro' | 'epico' | 'chefe' | 'pancada' | 'queda-chefe' | 'meta' | 'ouro' | 'melhoria' | 'descoberta' | `magia-${Elemento}`
+export type Efeito = 'golpe' | 'critico' | 'cura' | 'escudo' | 'queda' | 'esquiva' | 'falha' | 'vitoria' | 'derrota' | 'achado' | 'raro' | 'epico' | 'lendario' | 'chefe' | 'pancada' | 'queda-chefe' | 'meta' | 'ouro' | 'melhoria' | 'descoberta' | `magia-${Elemento}`
 
 type Tocador = (ctx: BaseAudioContext, s: AudioNode, t: number) => void
 const subida = (notas: number[], passo: number, onda: OscillatorType, dura: number, forca: number): Tocador => (c, s, t) => notas.forEach((n, i) => nota(c, s, t + i * passo, { f: midi(n), onda, dura, forca }))
@@ -27,6 +27,12 @@ export const SONS: Record<Efeito, Tocador> = {
     nota(c, s, t + 0.42, { f: 110, ate: 65, onda: 'triangle', dura: 0.7, forca: 0.42 })
     subida([96, 91, 100, 96, 103], 0.11, 'sine', 0.6, 0.07)(c, s, t + 0.55)
     chiado(c, s, t + 0.4, { tipo: 'highpass', de: 5500, dura: 1.2, forca: 0.08, ataque: 0.1 })
+  },
+  // O épico inteiro, com um sino grave por baixo e um último brilho mais alto.
+  lendario: (c, s, t) => {
+    SONS.epico(c, s, t)
+    for (const [f, forca] of [[131, 0.28], [196, 0.16], [392, 0.1]] as const) nota(c, s, t + 0.42, { f, onda: 'sine', dura: 2.4, forca })
+    subida([91, 96, 100, 103, 108], 0.09, 'triangle', 0.9, 0.08)(c, s, t + 1.15)
   },
   chefe: (c, s, t) => { for (const i of [0, 0.24]) nota(c, s, t + i, { f: 105, ate: 40, onda: 'triangle', dura: 0.5, forca: 0.45 }); for (const f of [98, 104, 147]) nota(c, s, t + 0.24, { f, onda: 'sawtooth', dura: 1.1, forca: 0.1, ataque: 0.2, corte: 240, corteAte: 900 }) },
   pancada: (c, s, t) => { nota(c, s, t, { f: 125, ate: 40, onda: 'triangle', dura: 0.3, forca: 0.6 }); chiado(c, s, t, { tipo: 'lowpass', de: 900, ate: 200, dura: 0.2, forca: 0.35 }) },

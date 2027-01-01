@@ -1,8 +1,8 @@
-import { criarSorte, gerarItem, type EstadoJogo, type Item, type Raridade } from '@boitata/combate'
+import { criarSorte, gerarItem, LENDARIOS, NOME_RARIDADE, type EstadoJogo, type Item, type Raridade } from '@boitata/combate'
 import type { Page } from '@playwright/test'
 import { abrirCom, expect, irPara, partida, test } from './apoio'
 
-const RARIDADES: Raridade[] = ['comum', 'incomum', 'raro', 'epico']
+const RARIDADES: Raridade[] = ['comum', 'incomum', 'raro', 'epico', 'lendario']
 const TIPOS = ['cajado', 'manto', 'amuleto'] as const
 const METAS = ['andar-3', 'feiticos-5', 'andar-5', 'quarto-aluno', 'nivel-6', 'construcao', 'melhoria-2', 'andar-9', 'boitata']
 
@@ -18,8 +18,8 @@ const sessenta = () => Array.from({ length: 60 }, (_, i) => feito(`i${i}`, i % 1
 
 function comItens(itens: Item[]): EstadoJogo {
   const e = partida({ maiorAndar: 9, parada: 1, metas: METAS, itens })
-  // Cada aluno veste raridades diferentes: as quatro aparecem em uso.
-  return { ...e, alunos: e.alunos.map((a, k) => ({ ...a, equipamentos: Object.fromEntries(TIPOS.map((t, j) => [t, feito(`${a.id}-${t}`, RARIDADES[(k + j) % 4]!, t)])) })) }
+  // Cada aluno veste raridades diferentes: as cinco aparecem em uso.
+  return { ...e, alunos: e.alunos.map((a, k) => ({ ...a, equipamentos: Object.fromEntries(TIPOS.map((t, j) => [t, feito(`${a.id}-${t}`, RARIDADES[(k * 3 + j) % 5]!, t)])) })) }
 }
 async function guardados(page: Page, itens: Item[]) {
   await abrirCom(page, comItens(itens))
@@ -34,13 +34,14 @@ const animadas = (page: Page) => page.evaluate(() => document.getAnimations().fi
 test.describe('com animação', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } })
 
-  test('só raro e épico brilham, e o nome da raridade continua escrito', async ({ page }) => {
+  test('só do raro para cima brilham, e o nome da raridade continua escrito', async ({ page }) => {
     await guardados(page, RARIDADES.map((r, i) => feito(r, r, TIPOS[i % 3]!)))
     expect(await sombra(page, 'comum')).toBe('none')
     expect(await sombra(page, 'incomum')).toBe('none')
     expect(await sombra(page, 'raro')).not.toBe('none')
     expect(await sombra(page, 'epico')).not.toBe(await sombra(page, 'raro'))
-    for (const nome of ['comum', 'incomum', 'raro', 'épico']) await expect(page.getByText(new RegExp(`^(Cajado|Manto|Amuleto) ${nome}, nv\\.`))).toBeVisible()
+    expect(await sombra(page, 'lendario')).not.toBe(await sombra(page, 'epico'))
+    for (const nome of ['comum', 'incomum', 'raro', 'épico', 'lendário']) await expect(page.getByText(new RegExp(`^(Cajado|Manto|Amuleto) ${nome}, nv\\.`))).toBeVisible()
   })
 
   test('a luz passa uma vez só nos épicos e depois a lista fica parada', async ({ page }) => {
@@ -80,7 +81,7 @@ async function abrirFicha(page: Page, aluno: string) {
   await ficha.getByRole('tab', { name: 'Itens' }).click()
   return ficha
 }
-/** Grupo forte num andar fundo: a Soneca traz itens de todas as raridades. */
+/** Grupo forte num andar fundo, para a Soneca trazer vários itens. */
 function dormindo(): EstadoJogo {
   const e = comItens([])
   const forte = (id: string) => Object.fromEntries(TIPOS.map((t) => [t, feito(`${id}-${t}`, 'epico', t, 60)]))
@@ -95,11 +96,15 @@ test('a ficha mostra o brilho e o nome da raridade', async ({ page }) => {
   await expect(ficha.getByText('Épico, nv. 6')).toBeVisible()
 })
 
-test('a Soneca mostra o brilho dos achados e cabe em 375x812', async ({ page }) => {
+test('a Soneca mostra o brilho e o nome da raridade dos achados, e cabe em 375x812', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await abrirCom(page, dormindo())
   const achados = page.getByRole('alertdialog').getByRole('list', { name: 'Itens achados' }).getByRole('listitem')
-  await expect(achados.filter({ has: page.locator('[data-raridade="epico"]') }).first()).toContainText('épico')
+  await expect(achados.first()).toBeVisible()
+  for (const li of await achados.all()) {
+    const r = await li.locator('.arte-item').getAttribute('data-raridade') as Raridade
+    await expect(li).toContainText(NOME_RARIDADE[r].toLowerCase())
+  }
   expect(await page.getByRole('alertdialog').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
 })
 
@@ -136,4 +141,19 @@ test('o texto do cartão épico tem contraste de 4,5 para 1', async ({ page }) =
   })
   expect(razoes).toHaveLength(3)
   for (const r of razoes) expect(r).toBeGreaterThanOrEqual(4.5)
+})
+
+test('o lendário mostra o poder dele, vem travado e a ajuda diz as chances', async ({ page }) => {
+  const nomes = Object.keys(LENDARIOS)
+  const todos = nomes.map((n) => ({ ...feito(n, 'lendario', LENDARIOS[n]!.tipo), id: n, nome: n }))
+  await guardados(page, todos)
+  for (const n of nomes) {
+    const cartao = page.getByRole('listitem').filter({ has: page.locator('strong', { hasText: new RegExp(`^${n}$`) }) })
+    await expect(cartao).toContainText(LENDARIOS[n]!.descricao)
+    await expect(cartao.getByRole('button', { name: new RegExp(`^Vender ${n}`) })).toBeDisabled()
+  }
+  if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/lendarios-${test.info().project.name}.png`, fullPage: true })
+  await page.getByRole('button', { name: 'Raridade dos itens' }).click()
+  await expect(page.getByText('Lendário: 0,5%')).toBeVisible()
+  if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/chances-${test.info().project.name}.png` })
 })

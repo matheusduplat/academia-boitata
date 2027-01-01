@@ -73,18 +73,19 @@ test.describe('achados', () => {
     const notas: number[] = Object.assign(window, { notas: [] as number[] }).notas
     window.OscillatorNode = class extends OscillatorNode { constructor(c: BaseAudioContext, o?: OscillatorOptions) { super(c, o); notas.push(Math.round(o?.frequency ?? 0)) } }
   })
-  /** Nota aguda que só o som do épico tem. */
+  /** Nota aguda que só os sons do épico e do lendário têm. */
   const tocouEpico = (page: Page) => page.evaluate(() => (window as unknown as { notas: number[] }).notas.includes(3136))
 
-  for (const raridade of ['epico', 'raro', 'incomum'] as const) {
+  for (const raridade of ['lendario', 'epico', 'raro', 'incomum'] as const) {
     test(`item ${raridade}`, async ({ page }) => {
       const jogo = lutaCom(17, 25, 60, rende(raridade))
       const nome = achadoDe(jogo)
       await ouvir(page)
       await abrir(page, jogo)
       await page.keyboard.press('Shift')
-      await ate(page, { epico: `Épico: ${nome}`, raro: `Raro: ${nome}`, incomum: nome }[raridade], 90)
-      expect(await tocouEpico(page)).toBe(raridade === 'epico')
+      await ate(page, { lendario: `Lendário: ${nome}`, epico: `Épico: ${nome}`, raro: `Raro: ${nome}`, incomum: nome }[raridade], 90)
+      expect(await tocouEpico(page)).toBe(raridade === 'epico' || raridade === 'lendario')
+      if (process.env.FOTOS) { await page.clock.runFor(500); await page.screenshot({ path: `${process.env.FOTOS}/festa-${raridade}-${test.info().project.name}.png` }) }
       // A festa atravessa o começo da luta seguinte sem quebrar nada.
       await page.clock.runFor(4_000)
     })

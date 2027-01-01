@@ -1,7 +1,9 @@
 export type Materia = 'runas' | 'elementos' | 'alquimia' | 'invocacao' | 'ilusao'
 export type Runa = 'fogo' | 'agua' | 'vento' | 'vida' | 'sombra'
 export type Elemento = Runa | 'neutro'
-export type Raridade = 'comum' | 'incomum' | 'raro' | 'epico'
+export type Raridade = 'comum' | 'incomum' | 'raro' | 'epico' | 'lendario'
+/** Poder de um item lendário na luta. */
+export type Dom = 'brasa' | 'pressa' | 'folego' | 'mare' | 'canto' | 'trilha'
 export type TipoItem = 'cajado' | 'manto' | 'amuleto'
 export type Traco = 'corajoso' | 'ganancioso' | 'cauteloso' | 'estudioso' | 'sereno'
 

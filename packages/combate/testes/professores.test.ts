@@ -110,7 +110,7 @@ function veterana(andar: number, semente: number): EstadoJogo {
     const alunos = (['runas', 'elementos', 'alquimia', 'ilusao'] as const).map((m, i) => aluno(`aluno-${i + 1}`, m, {
       nivel: Math.min(40, nivel), mestre: andar >= 20, runas: [...RUNAS_DE[m]],
       equipamentos: andar < 30 ? {} : Object.fromEntries((['cajado', 'manto', 'amuleto'] as const).map((tipo, k) => {
-        for (let n = 0; ; n++) { const it = gerarItem(`${i}-${tipo}`, andar, criarSorte(semente * 997 + i * 50 + k * 7 + n), true); if (it.tipo === tipo) return [tipo, it] }
+        for (let n = 0; ; n++) { const it = gerarItem(`${i}-${tipo}`, andar, criarSorte(semente * 997 + i * 50 + k * 7 + n)); if (it.tipo === tipo) return [tipo, it] }
       })),
     }))
     const ids = (['quiteria', 'zuri', 'tico', 'icaro'] as const).slice(0, 1 + (semente % 4))

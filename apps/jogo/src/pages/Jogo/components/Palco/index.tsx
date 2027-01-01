@@ -1,4 +1,4 @@
-import { ANDARES_POR_RUINA, batalhaDaExpedicao, batalhaDaProva, grupoAtual, localDo, NOME_RUNA, vidaMaximaDe, type Lutador } from '@boitata/combate'
+import { ANDARES_POR_RUINA, batalhaDaExpedicao, batalhaDaProva, grupoAtual, localDo, NOME_RARIDADE, NOME_RUNA, vidaMaximaDe, type Lutador } from '@boitata/combate'
 import { Application } from 'pixi.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
@@ -95,14 +95,14 @@ export function Palco({ aoTerminar }: { aoTerminar: () => void }) {
     // Escondida, a cena não anda e os textos se empilhariam; na volta, o último aparece só por escrito: a festa é de quem estava vendo.
     if (document.visibilityState === 'hidden') return
     const longe = volta.current !== vez
-    const melhor = ultima.itens.find((i) => i.raridade === 'epico') ?? ultima.itens.find((i) => i.raridade === 'raro')
-    const raridade = melhor?.raridade === 'epico' ? 'epico' : 'raro'
-    if (melhor) { if (!longe) soar(raridade) } else if (ultima.itens.length + ultima.runas.length) soar('achado')
+    const festa = (['lendario', 'epico', 'raro'] as const).find((r) => ultima.itens.some((i) => i.raridade === r))
+    const melhor = ultima.itens.find((i) => i.raridade === festa)
+    if (festa) { if (!longe) soar(festa) } else if (ultima.itens.length + ultima.runas.length) soar('achado')
     cena.mostrarAchados([
-      ...ultima.itens.map((i) => (i.raridade === 'epico' || i.raridade === 'raro' ? { texto: `${i.raridade === 'epico' ? 'Épico' : 'Raro'}: ${i.nome}`, cor: COR_RARIDADE[i.raridade], raridade: i.raridade } : { texto: i.nome, cor: COR_RARIDADE[i.raridade] })),
+      ...ultima.itens.map((i) => (i.raridade === 'comum' || i.raridade === 'incomum' ? { texto: i.nome, cor: COR_RARIDADE[i.raridade] } : { texto: `${NOME_RARIDADE[i.raridade]}: ${i.nome}`, cor: COR_RARIDADE[i.raridade], raridade: i.raridade })),
       ...ultima.runas.map((r) => ({ texto: `Runa de ${NOME_RUNA[r]}`, cor: COR_ELEMENTO[r] })),
       { texto: `+${numero(ultima.ouro)} de ouro`, cor: '#ffe08a' },
-    ], ultima.vitoria, melhor && !longe ? { tipo: melhor.tipo, raridade } : undefined)
+    ], ultima.vitoria, melhor && festa && !longe ? { tipo: melhor.tipo, raridade: festa } : undefined)
   }, [cena, ultima])
   useEffect(() => { volta.current = vez }, [vez])
 

@@ -48,7 +48,7 @@ describe('partida salva', () => {
       'ouro negativo': { ...j, ouro: -1 }, 'ouro nulo': { ...j, ouro: null }, 'ouro infinito': { ...j, ouro: Infinity },
       'runas negativas': { ...j, runas: { ...j.runas, fogo: -1 } }, 'falta uma runa': { ...j, runas: { fogo: 1 } },
       'andar quebrado': { ...j, maiorAndar: 2.5 }, 'parada em texto': { ...j, parada: '3' }, 'sem hora': { ...j, ultimaVez: undefined },
-      'item sem bônus': { ...j, itens: [{ ...item, bonus: undefined }] }, 'raridade desconhecida': { ...j, itens: [{ ...item, raridade: 'lendario' }] }, 'tipo desconhecido': { ...j, itens: [{ ...item, tipo: 'chapeu' }] },
+      'item sem bônus': { ...j, itens: [{ ...item, bonus: undefined }] }, 'raridade desconhecida': { ...j, itens: [{ ...item, raridade: 'mitico' }] }, 'tipo desconhecido': { ...j, itens: [{ ...item, tipo: 'chapeu' }] },
       'metas em texto': { ...j, metas: 'todas' }, 'obra faltando': { ...j, construcoes: { biblioteca: 1 } },
     }
     for (const [nome, x] of Object.entries(ruins)) expect(partidaValida(x), nome).toBe(false)

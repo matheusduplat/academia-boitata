@@ -14,7 +14,7 @@ describe('mochila', () => {
     expect(Object.values(e.runas).every((n) => n >= 0)).toBe(true)
   })
   it('equipar troca com a mochila e vender paga uma vez', () => {
-    const [a, b] = [1, 2].map((n) => ({ ...gerarItem(`i${n}`, 5, criarSorte(n)), tipo: 'cajado' as const }))
+    const [a, b] = [1, 2].map((n) => ({ ...gerarItem(`i${n}`, 5, criarSorte(n + 3)), tipo: 'cajado' as const }))
     let e: EstadoJogo = { ...novoJogo(5, 0), itens: [a!, b!] }
     e = equipar(equipar(e, 'aluno-1', 'i1'), 'aluno-1', 'i2')
     expect(e.itens.map((i) => i.id)).toEqual(['i1'])
@@ -23,7 +23,7 @@ describe('mochila', () => {
     expect(vender(v, ['i1']).ouro).toBe(v.ouro)
   })
   it('desfazer a venda devolve tudo, a menos que o ouro já tenha sido gasto', () => {
-    const itens = [1, 2].map((n) => gerarItem(`i${n}`, 5, criarSorte(n)))
+    const itens = [1, 2].map((n) => gerarItem(`i${n}`, 5, criarSorte(n + 3)))
     const e: EstadoJogo = { ...novoJogo(5, 0), ouro: 10, itens }
     const v = vender(e, ['i1', 'i2'])
     expect(desfazerVenda(v, itens)).toEqual(e)
@@ -34,7 +34,7 @@ describe('mochila', () => {
     expect(desfazerVenda(uma, itens)).toBe(uma)
   })
   it('item travado não é vendido, mas continua podendo ser usado', () => {
-    const e = travarItem({ ...novoJogo(5, 0), itens: [gerarItem('i', 9, criarSorte(1))] }, 'i')
+    const e = travarItem({ ...novoJogo(5, 0), itens: [gerarItem('i', 9, criarSorte(4))] }, 'i')
     expect(vender(e, ['i'])).toEqual(e)
     expect(equiparMelhores(e).itens).toHaveLength(0)
     expect(vender(travarItem(e, 'i'), ['i']).itens).toHaveLength(0)
