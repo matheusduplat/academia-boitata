@@ -53,6 +53,7 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 - [x] Professores com roupa, arma e silhueta próprias.
 - [x] Os 3 chefes no estilo novo.
 - [x] Itens lendários, com nome e poder próprios, e a mesma chance de raridade em todos os andares.
+- [x] Atributos diferentes em cada item, e atributos extras sorteados conforme a raridade (o lendário traz dois).
 - [ ] Inimigos comuns no estilo novo, uma Ruína por vez.
 - [ ] Roupa de Mestre diferente por matéria, além da coroa.
 

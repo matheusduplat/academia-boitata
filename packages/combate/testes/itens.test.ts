@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  atributosDe, CHANCE_RARIDADE, criarAluno, criarSorte, equiparMelhores, gerarItem, LENDARIOS, NOME_RARIDADE, novoJogo, precoDe, raridadeDe, simularBatalha, vender,
+  atributosDe, CHANCE_EXTRA, CHANCE_RARIDADE, criarAluno, criarSorte, equiparMelhores, EXTRA_PREFERIDO, gerarItem, JEITO, LENDARIOS, NOME_RARIDADE, novoJogo, pontuar, precoDe, raridadeDe, simularBatalha, vender,
   type Dom, type Item, type Raridade,
 } from '../src/index.ts'
 
@@ -23,8 +23,38 @@ describe('raridade', () => {
   })
   it('quanto maior, mais forte o item do mesmo andar', () => {
     const valor = Object.fromEntries(RARIDADES.map((r) => [r, [] as number[]]))
-    for (let s = 0; s < 20_000; s++) { const i = gerarItem('i', 12, criarSorte(s)); if (i.tipo === 'manto') valor[i.raridade]!.push(i.bonus.vida!) }
-    for (let k = 1; k < RARIDADES.length; k++) expect(Math.min(...valor[RARIDADES[k]!]!)).toBeGreaterThan(valor[RARIDADES[k - 1]!]!.reduce((a, b) => a + b) / valor[RARIDADES[k - 1]!]!.length)
+    for (let s = 0; s < 20_000; s++) { const i = gerarItem('i', 12, criarSorte(s)); if (i.tipo === 'manto') valor[i.raridade]!.push(pontuar(i.bonus)) }
+    const medias = RARIDADES.map((r) => valor[r]!.reduce((a, b) => a + b) / valor[r]!.length)
+    for (let k = 1; k < medias.length; k++) expect(medias[k]! / medias[k - 1]!, RARIDADES[k]).toBeGreaterThan(1.1)
+  })
+})
+
+describe('o jeito de cada item', () => {
+  const achados = Array.from({ length: 40_000 }, (_, s) => gerarItem('i', 1 + (s % 30), criarSorte(s))).filter((i) => i.raridade !== 'lendario')
+  const media = (nome: string, conta: (i: Item) => number) => { const l = achados.filter((i) => i.nome === nome && i.nivel > 5 && Object.keys(i.bonus).length === 2); return l.reduce((s, i) => s + conta(i), 0) / l.length }
+  it('todo item soma os dois atributos do tipo, e nenhum tira', () => {
+    const doTipo = { cajado: ['poder', 'critico'], manto: ['vida', 'defesa'], amuleto: ['velocidade', 'controle'] }
+    for (const i of achados) { expect(Object.keys(i.bonus)).toEqual(expect.arrayContaining(doTipo[i.tipo])); for (const v of Object.values(i.bonus)) expect(v).toBeGreaterThan(0) }
+  })
+  it('o terceiro atributo aparece mais nos melhores, e puxa para o preferido do item', () => {
+    for (const r of ['comum', 'incomum', 'raro', 'epico'] as const) {
+      const l = achados.filter((i) => i.raridade === r)
+      expect(Math.abs(l.filter((i) => Object.keys(i.bonus).length === 3).length / l.length * 100 - CHANCE_EXTRA[r]), r).toBeLessThan(5)
+    }
+    for (const [nome, extra] of Object.entries(EXTRA_PREFERIDO)) {
+      const l = achados.filter((i) => i.nome === nome && Object.keys(i.bonus).length === 3)
+      expect(l.filter((i) => i.bonus[extra]).length / l.length, nome).toBeGreaterThan(0.55)
+    }
+  })
+  it('os quatro do mesmo tipo valem quase o mesmo, com atributos bem diferentes', () => {
+    for (const jeitos of Object.values(JEITO)) {
+      const nomes = Object.keys(jeitos)
+      expect(Object.values(jeitos).reduce((a, b) => a + b) / 4).toBeCloseTo(1, 5)
+      const forcas = nomes.map((n) => media(n, (i) => pontuar(i.bonus)))
+      expect(Math.max(...forcas) / Math.min(...forcas)).toBeLessThan(1.06)
+    }
+    expect(media('Cajado de Jacarandá', (i) => i.bonus.poder!)).toBeGreaterThan(media('Cajado Torto', (i) => i.bonus.poder!) * 1.1)
+    expect(media('Cajado Torto', (i) => i.bonus.critico!)).toBeGreaterThan(media('Cajado de Jacarandá', (i) => i.bonus.critico!) * 2.5)
   })
 })
 
@@ -32,7 +62,7 @@ describe('lendários', () => {
   it('têm nome próprio do tipo certo e nascem travados', () => {
     const achados = Array.from({ length: 20_000 }, (_, s) => gerarItem(`i${s}`, 8, criarSorte(s))).filter((i) => i.raridade === 'lendario')
     expect(new Set(achados.map((i) => i.nome))).toEqual(new Set(Object.keys(LENDARIOS)))
-    for (const i of achados) expect(LENDARIOS[i.nome]!.tipo).toBe(i.tipo)
+    for (const i of achados) { expect(LENDARIOS[i.nome]!.tipo).toBe(i.tipo); expect(Object.keys(i.bonus), 'dois extras diferentes').toHaveLength(4) }
     const e = { ...novoJogo(5, 0), itens: achados }
     expect(vender(e, achados.map((i) => i.id)).itens).toHaveLength(achados.length)
     expect(precoDe(achados[0]!)).toBeGreaterThan(0)
