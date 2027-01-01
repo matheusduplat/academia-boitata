@@ -62,7 +62,7 @@ describe('lendários', () => {
   it('têm nome próprio do tipo certo e nascem travados', () => {
     const achados = Array.from({ length: 20_000 }, (_, s) => gerarItem(`i${s}`, 8, criarSorte(s))).filter((i) => i.raridade === 'lendario')
     expect(new Set(achados.map((i) => i.nome))).toEqual(new Set(Object.keys(LENDARIOS)))
-    for (const i of achados) { expect(LENDARIOS[i.nome]!.tipo).toBe(i.tipo); expect(Object.keys(i.bonus)).toHaveLength(3) }
+    for (const i of achados) { expect(LENDARIOS[i.nome]!.tipo).toBe(i.tipo); expect(Object.keys(i.bonus), 'dois extras diferentes').toHaveLength(4) }
     const e = { ...novoJogo(5, 0), itens: achados }
     expect(vender(e, achados.map((i) => i.id)).itens).toHaveLength(achados.length)
     expect(precoDe(achados[0]!)).toBeGreaterThan(0)

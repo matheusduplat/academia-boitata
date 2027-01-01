@@ -81,7 +81,7 @@ function Guardados() {
           )}
         </div>
       )}
-      <p className="text-sm"><Ajuda alvo="Raridade dos itens" titulo="Raridade dos itens">{['Quanto mais raro, mais forte. A chance é a mesma em todos os andares.', ...(Object.keys(NOME_RARIDADE) as (keyof typeof NOME_RARIDADE)[]).map((r) => `${NOME_RARIDADE[r]}: ${CHANCE_RARIDADE[r].toLocaleString('pt-BR')}% (atributo extra em ${CHANCE_EXTRA[r]}%)`), 'O lendário tem um poder só dele e já vem travado.', 'Cada item tem seu jeito: o Cajado de Jacarandá dá mais poder mágico, e o Torto, mais crítico. Alguns trazem um atributo a mais.']}</Ajuda></p>
+      <p className="text-sm"><Ajuda alvo="Raridade dos itens" titulo="Raridade dos itens">{['Quanto mais raro, mais forte. A chance é a mesma em todos os andares.', ...(Object.keys(NOME_RARIDADE) as (keyof typeof NOME_RARIDADE)[]).map((r) => `${NOME_RARIDADE[r]}: ${CHANCE_RARIDADE[r].toLocaleString('pt-BR')}% (${r === 'lendario' ? 'sempre com 2 atributos extras' : `atributo extra em ${CHANCE_EXTRA[r]}%`})`), 'O lendário tem um poder só dele e já vem travado.', 'Cada item tem seu jeito: o Cajado de Jacarandá dá mais poder mágico, e o Torto, mais crítico. Alguns trazem um atributo a mais.']}</Ajuda></p>
       {itens.length === 0 && <p className="rounded-xl bg-muted p-4 text-muted-foreground">{filtro ? `Nenhum item em ${PLURAL[filtro]}.` : 'Nada guardado. Cajados, mantos e amuletos aparecem conforme o grupo desce.'}</p>}
       <ul className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
         {itens.slice(0, quantos).map((item) => {

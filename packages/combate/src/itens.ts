@@ -20,7 +20,7 @@ export const JEITO: Record<TipoItem, Record<string, number>> = {
   amuleto: { 'Amuleto de Concha': 1.08, 'Amuleto de Cobre': 1.04, 'Fita Encantada': 0.92, 'Amuleto de Brasa': 0.96 },
 }
 
-/** Chance, em %, de o item trazer um terceiro atributo. */
+/** Chance, em %, de o item trazer um atributo extra. O lendário traz sempre dois. */
 export const CHANCE_EXTRA: Record<Raridade, number> = { comum: 10, incomum: 25, raro: 50, epico: 75, lendario: 100 }
 /** O extra que mais aparece em cada item. Nos outros sorteios, e nos lendários, vale qualquer atributo que o tipo não dá. */
 export const EXTRA_PREFERIDO: Record<string, Atributo> = {
@@ -66,9 +66,9 @@ export function gerarItem(id: string, andar: number, sorte: Sorte): Item {
     [um]: v(base[um] * sorte1 * (1 + (1 - jeito) * pontuar({ [dois]: base[dois] }) / pontuar({ [um]: base[um] }))),
     [dois]: v(base[dois] * sorte2 * jeito),
   }
-  if (sorte.chance(CHANCE_EXTRA[raridade] / 100)) {
+  for (let n = lendario ? 2 : 1; n > 0 && sorte.chance(CHANCE_EXTRA[raridade] / 100); n--) {
     const preferido = EXTRA_PREFERIDO[nome]
-    const extra = preferido && sorte.chance(CHANCE_PREFERIDO) ? preferido : sorte.escolher(ATRIBUTOS.filter((a) => a !== um && a !== dois))
+    const extra = preferido && sorte.chance(CHANCE_PREFERIDO) ? preferido : sorte.escolher(ATRIBUTOS.filter((a) => !(a in bonus)))
     bonus[extra] = v(base[extra] * sorte.entre(0.9, 1.1) * PARTE_DO_EXTRA)
   }
   // O lendário já vem travado, para ninguém vender sem querer.
