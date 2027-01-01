@@ -93,6 +93,21 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 - [ ] **Temporadas** com tema, começando pelo Carnaval ou pelo São João.
 - [ ] **Duelo de grupos** sem tempo real, com uma defesa salva.
 
+## Ideias de 01/01/2027 à noite
+
+Propostas, ainda sem aprovação. O jogo termina em cerca de 80 minutos, no andar 30; por isso as primeiras dão motivo para continuar. Esforço: **P**, **M** ou **G**.
+
+- [ ] **Caminho do Mestre (M):** ao virar Mestre, o aluno escolhe um de dois caminhos da matéria. Dá para trocar pagando ouro.
+- [ ] **Oficina de itens (M):** pagar ouro para trocar um atributo extra, escolhendo entre dois que aparecem na tela. O preço sobe a cada troca no mesmo item.
+- [ ] **Chefes com segunda fase (M):** com metade da vida, o chefe muda de jeito. Só na versão difícil das Ruínas.
+- [ ] **Ordens do grupo (M):** regras simples antes da luta, como "curar abaixo da metade" ou "todos no chefe". A luta continua automática.
+- [ ] **Sala de Treino (P):** lutar contra um chefe já vencido, sem prêmio, e comparar dois grupos.
+- [ ] **Rever a luta (P):** assistir de novo à última luta contra chefe. Depois serve para ver as lutas do ranking e dos duelos.
+- [ ] **Missão de cada professor (M):** três capítulos curtos por professor, com uma roupa nova no fim.
+- [ ] **Títulos (P):** ganhos por feitos, como "Domou o Boitatá", e mostrados no ranking e no chat.
+- [ ] **Colegas (M, servidor):** adicionar amigos por um código e ver o grupo deles.
+- [ ] **Aviso no celular (M, servidor):** só para quem ligar, quando a Soneca encher.
+
 ## 4. O que não vale trazer
 
 - **Menu demais.** 17 seções assustam quem chega. Ficar em 5 e abrir o resto aos poucos.
