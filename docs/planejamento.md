@@ -12,6 +12,8 @@ Levar o jogo até um ponto pronto para jogar, com telas amigáveis, bons desenho
 
 ### Painel
 
+- Projeto separado em `apps/painel`, com React e TypeScript. O servidor continua um só, com um módulo para o painel.
+- Usuários próprios do painel, criados por quem administra, cada um com as permissões escolhidas. O servidor confere a permissão em cada ação.
 - Ver os jogadores e o que cada um tem.
 - Premiar um jogador específico.
 - Criar códigos de prêmio, que o jogador resgata para ganhar itens.
@@ -122,7 +124,7 @@ Pontos a decidir antes de construir:
 ## Ordem sugerida
 
 1. **Jogo redondo, ainda sem servidor:** telas, celular, início do jogo, conteúdo e testes no navegador.
-2. **Contas e progresso online** ([plano](contas.md)): construído em 01/01/2027; falta colocar no ar.
+2. **Contas e progresso online** ([plano](contas.md)): construído em 01/01/2027; falta colocar no ar. O login com Google está suspenso por enquanto.
 3. **Reportes e monitoramento de erros:** com gente de fora jogando, é como se descobre o que quebrou.
 4. **Painel e códigos de recompensa:** jogadores, prêmios, códigos, reportes e erros.
 5. **Lutas conferidas no servidor:** sem isso, ranking, Feira e batalhas entre jogadores premiam quem altera o jogo.

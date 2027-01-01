@@ -52,12 +52,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # O mesmo comando da hospedagem. A pasta gerada precisa ligar sozinha, longe do projeto e com o PostgreSQL de verdade.
+      # O mesmo comando da hospedagem. A pasta gerada precisa ligar sozinha, longe do projeto, com o PostgreSQL de verdade e aberta com require(), como lá.
       - run: npm run build
       - run: |
           cp -r dist "$RUNNER_TEMP/pronto"
           cd "$RUNNER_TEMP/pronto"
-          PORT=4180 ENDERECO=http://localhost:4180 BANCO=postgres://postgres:teste@localhost:5432/boitata SEGREDO=so-para-esta-conferencia-do-github-0001 node main.js &
+          PORT=4180 ENDERECO=http://localhost:4180 BANCO=postgres://postgres:teste@localhost:5432/boitata SEGREDO=so-para-esta-conferencia-do-github-0001 node -e "require('./main.js')" &
           curl -sf --retry 20 --retry-delay 1 --retry-connrefused http://localhost:4180/api/saude
           curl -sf http://localhost:4180/ | grep -q 'name="contas"'
           curl -sf http://localhost:4180/api/auth/sign-up/email -H 'Origin: http://localhost:4180' -H 'Content-Type: application/json' -d '{"name":"Iara","email":"iara@exemplo.com","password":"uma-senha-boa"}' | grep -q iara@exemplo.com
