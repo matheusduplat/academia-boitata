@@ -36,7 +36,7 @@ Variáveis de ambiente:
 | `ENDERECO` | o endereço novo, com `https://` e sem barra no fim |
 | `BANCO` | o endereço copiado da Neon |
 | `SEGREDO` | 32 letras ou mais, ao acaso |
-| `INTERMEDIARIOS` | `1`, a conferir depois de ligado |
+| `INTERMEDIARIOS` | `1`, conferido em 01/01/2027 |
 | `CONTATO` | o e-mail que aparece na página de privacidade |
 
 Não coloque `NODE_ENV`. Para criar o `SEGREDO`, rode no PC e copie o resultado direto para a Hostinger:
