@@ -2,6 +2,17 @@
 
 Levantadas em 30/12/2026, vendo cada tela do jogo no celular e no computador. São propostas; o que já foi feito está marcado. Mais propostas e um calendário por mês em [novidades-2027.md](novidades-2027.md).
 
+## Próximos passos
+
+Registrado em 01/01/2027, para quando o trabalho voltar.
+
+1. **Inimigos comuns no estilo novo,** uma Ruína por vez. Só os chefes já mudaram.
+2. **Feira:** mercado entre jogadores, com ouro. As regras aprovadas estão em [planejamento.md](planejamento.md); ainda não começou.
+
+Só se fizer falta, depois de ver gente jogando:
+- Fortalecer Runas e Alquimia no fim do jogo. Como segundo aluno da matéria, ajudam menos que Ilusão e Invocação.
+- Garantia contra azar: um épico certo depois de muitos itens sem nenhum. Nas simulações, a sorte muda a partida em cerca de 10%.
+
 ## 1. Melhorar o que já existe
 
 Do que mais ajuda quem está começando para o que menos ajuda.
