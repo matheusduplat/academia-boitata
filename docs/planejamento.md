@@ -58,12 +58,12 @@ Levar o jogo até um ponto pronto para jogar, com telas amigáveis, bons desenho
 
 ### Etapas do painel
 
-Proposta de 01/01/2027, para aprovar antes de começar:
+Ordem aprovada em 01/01/2027. Ainda não começar: esperar o pedido.
 
 1. **Entrada e equipe:** login próprio com segundo fator, usuários do painel, permissões por pessoa e registro de tudo o que cada um fez.
-2. **Jogadores:** buscar por nome ou e-mail; ver último login, última vez que jogou, andar, ouro, alunos, itens e sinais de trapaça; bloquear, zerar ou apagar uma conta, sempre com motivo.
-3. **Prêmios e códigos:** premiar um jogador e criar códigos com itens, validade e limite de usos. No jogo, a tela de resgate.
-4. **Reportes e erros:** lista com situação e link do GitHub. No jogo, o botão de reportar.
+2. **Reportes e erros:** lista com situação e link do GitHub. No jogo, o botão de reportar.
+3. **Jogadores:** buscar por nome ou e-mail; ver último login, última vez que jogou, andar, ouro, alunos, itens e sinais de trapaça; bloquear, zerar ou apagar uma conta, sempre com motivo.
+4. **Prêmios e códigos:** premiar um jogador e criar códigos com itens, validade e limite de usos. No jogo, a tela de resgate.
 5. **Visão geral:** contas novas, quem jogou hoje, em que andar as pessoas param e a versão no ar.
 6. **Avisos:** mensagem para todos dentro do jogo, como manutenção ou novidade.
 
