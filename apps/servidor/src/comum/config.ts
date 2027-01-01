@@ -1,6 +1,7 @@
 /** Tudo o que muda de um servidor para outro vem daqui. Veja o .env.exemplo. */
 export interface Config {
-  porta: number
+  /** Algumas hospedagens dão um caminho no lugar do número. */
+  porta: number | string
   /** Endereço público, sem barra no fim. */
   endereco: string
   /** Endereço do PostgreSQL. Sem ele, um banco de desenvolvimento na pasta `dados`. */
@@ -27,7 +28,7 @@ export function lerConfig(env: NodeJS.ProcessEnv): Config {
     if (faltam.length) throw new Error(`Falta configurar: ${faltam.join(', ')}. Veja apps/servidor/.env.exemplo.`)
     if (env.SEGREDO!.length < 32) throw new Error('SEGREDO precisa de pelo menos 32 letras.')
   }
-  const porta = Number(env.PORT ?? 3000)
+  const porta = /\D/.test(env.PORT ?? '') ? env.PORT! : Number(env.PORT || 3000)
   return {
     porta, producao,
     endereco: (env.ENDERECO ?? `http://localhost:${porta}`).replace(/\/+$/, ''),

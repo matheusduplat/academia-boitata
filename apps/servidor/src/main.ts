@@ -9,6 +9,7 @@ const daqui = (c: string) => fileURLToPath(new URL(c, import.meta.url))
 if (existsSync(daqui('../.env'))) process.loadEnvFile(daqui('../.env'))
 // Na memória, o banco some ao desligar: é o que os testes de tela usam.
 const config = { ...lerConfig(process.env), telas: daqui('../../jogo/dist'), pastaDoBanco: process.env.BANCO_NA_MEMORIA ? undefined : daqui('../dados') }
+if (config.producao) process.env.NODE_ENV ??= 'production'
 const enviar = criarCorreio(config)
 const app = await criarServidor(config, enviar)
 await app.listen(config.porta)
