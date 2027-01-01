@@ -56,6 +56,21 @@ Levar o jogo até um ponto pronto para jogar, com telas amigáveis, bons desenho
 - A chave do GitHub fica só no servidor, com permissão apenas para issues.
 - **Atenção:** o repositório é público, e as issues também. Nenhum dado pessoal do jogador vai para a issue, só um código interno que o painel reconhece. O texto escrito pelo jogador também ficaria público.
 
+### Etapas do painel
+
+Proposta de 01/01/2027, para aprovar antes de começar:
+
+1. **Entrada e equipe:** login próprio com segundo fator, usuários do painel, permissões por pessoa e registro de tudo o que cada um fez.
+2. **Jogadores:** buscar por nome ou e-mail; ver último login, última vez que jogou, andar, ouro, alunos, itens e sinais de trapaça; bloquear, zerar ou apagar uma conta, sempre com motivo.
+3. **Prêmios e códigos:** premiar um jogador e criar códigos com itens, validade e limite de usos. No jogo, a tela de resgate.
+4. **Reportes e erros:** lista com situação e link do GitHub. No jogo, o botão de reportar.
+5. **Visão geral:** contas novas, quem jogou hoje, em que andar as pessoas param e a versão no ar.
+6. **Avisos:** mensagem para todos dentro do jogo, como manutenção ou novidade.
+
+Depois, junto com cada parte do jogo: Feira, ranking, temporadas, passe, chat, loja e pagamentos.
+
+Permissões propostas, marcadas uma a uma por pessoa: ver jogadores, mexer em contas, premiar, criar códigos, cuidar de reportes, publicar avisos e cuidar da equipe.
+
 ### Segurança do painel
 
 - Acesso separado do login dos jogadores, com segundo fator.
