@@ -1,4 +1,5 @@
 import { Container, Graphics } from 'pixi.js'
+import { desenharMula } from '../chefe/mula'
 import { chama, grad, membro, montar, olho, perna, pernadas, sombra, TINTA, traco, type Figura } from '../tracos'
 
 function pata(x: number, y: number, comprimento: number, w: number, cor: string, casco?: string) {
@@ -172,45 +173,6 @@ function desenharBonde(): Figura {
       corpo.rotation = Math.sin(t * 2) * 0.008
       faiscas.clear().moveTo(30, -122).lineTo(56, -156).stroke({ width: 7, color: TINTA, cap: 'round' }).moveTo(30, -122).lineTo(56, -156).stroke({ width: 3.4, color: '#8fa3b5', cap: 'round' })
       if (Math.sin(t * 9) > 0.2) for (let i = 0; i < 4; i++) { const a = t * 13 + i * 1.6; faiscas.moveTo(56, -156).lineTo(56 + Math.cos(a) * 9, -156 + Math.sin(a) * 9).lineTo(56 + Math.cos(a + 0.4) * 15, -156 + Math.sin(a + 0.4) * 15).stroke({ width: 2.4, color: '#9ff4ff', cap: 'round' }) }
-    },
-  })
-}
-
-function desenharMula(): Figura {
-  const claro = '#8a4a30'
-  const patas = [pata(44, -58, 58, 11, '#4a2418', '#ffb347'), pata(-34, -58, 58, 11, '#4a2418', '#ffb347'), pata(56, -56, 56, 12, claro, '#ffd35c'), pata(-22, -56, 56, 12, claro, '#ffd35c')]
-  const cauda = new Graphics()
-  const corpo = new Graphics()
-  corpo.moveTo(-48, -112).quadraticCurveTo(-42, -96, -20, -98).quadraticCurveTo(20, -108, 56, -96).quadraticCurveTo(76, -84, 68, -58).quadraticCurveTo(40, -38, 0, -44).quadraticCurveTo(-32, -40, -46, -58).quadraticCurveTo(-60, -84, -66, -112).closePath().fill(grad('#b5643e', '#54271a')).stroke(traco(3.4))
-  corpo.moveTo(-14, -94).quadraticCurveTo(20, -103, 52, -92).stroke({ width: 5, color: '#ffffff', alpha: 0.16, cap: 'round' })
-  // arreio com moedas
-  corpo.moveTo(-54, -80).quadraticCurveTo(-34, -66, -12, -97).stroke({ width: 9, color: TINTA }).moveTo(-54, -80).quadraticCurveTo(-34, -66, -12, -97).stroke({ width: 5, color: '#c93a30' })
-  for (const [x, y] of [[-49, -77], [-38, -73], [-27, -78], [-19, -88]] as const) corpo.circle(x, y + 5, 4.500).fill('#ffd35c').stroke(traco(1.6))
-  corpo.moveTo(0, -104).quadraticCurveTo(18, -110, 34, -103).lineTo(40, -74).quadraticCurveTo(18, -68, -4, -75).closePath().fill(grad('#c93a30', '#7a1f28')).stroke(traco(2.6)).moveTo(-3, -80).quadraticCurveTo(18, -73, 39, -79).stroke({ width: 3.4, color: '#ffd35c' })
-  corpo.ellipse(-57, -112, 13, 6).fill('#ffb347').stroke(traco(3))
-  const cabeca = new Container({ position: { x: -57, y: -112 } })
-  const fogo = new Graphics()
-  cabeca.addChild(fogo)
-  return montar([sombra(78, 8), cauda, patas[0]!, patas[1]!, corpo, patas[2]!, patas[3]!, cabeca], 1, 204, 76, { x: -58, y: -146 }, {
-    braco: cabeca,
-    passo: trote(patas, (k, f) => { corpo.y = -Math.abs(Math.sin(k)) * 7 * f }),
-    quadro: (t) => {
-      cabeca.y = -112 + corpo.y
-      fogo.clear()
-      const v = Math.sin(t * 6) * 7
-      // o fogo toma a forma da cabeça que ela não tem
-      const cabecaDeFogo = (k: number, cor: string) => fogo.moveTo(13 * k, 2).quadraticCurveTo(24 * k, -30 * k, 14 * k + v * 0.4, -58 * k).quadraticCurveTo(8 * k, -46 * k, 2 * k, -50 * k).quadraticCurveTo(2 * k + v * 0.3, -66 * k, -8 * k + v * 0.5, -74 * k).quadraticCurveTo(-10 * k, -58 * k, -18 * k, -52 * k).quadraticCurveTo(-34 * k, -44 * k, -46 * k, -26 * k).quadraticCurveTo(-48 * k, -14 * k, -36 * k, -14 * k).quadraticCurveTo(-22 * k, -20 * k, -16 * k, -14 * k).quadraticCurveTo(-14 * k, -4, -13 * k, 2).closePath().fill(cor)
-      cabecaDeFogo(1.1, TINTA)
-      cabecaDeFogo(1.02, '#ff5a1c')
-      cabecaDeFogo(0.8, '#ff9a2e')
-      cabecaDeFogo(0.55, '#ffe08a')
-      fogo.ellipse(-16, -36, 4, 5.500).fill('#ffffff').circle(-17, -35, 2).fill(TINTA)
-      for (const [x, y, k] of [[20, -6, 32], [32, 4, 28], [44, 12, 24]] as const) { chama(fogo, x, y, k + Math.sin(t * 8 + x) * 6, 14 + Math.sin(t * 5 + x) * 5, '#ff7a2e'); chama(fogo, x, y, (k + Math.sin(t * 9 + x) * 4) * 0.55, 8, '#ffd35c') }
-      cauda.clear()
-      cauda.y = corpo.y
-      const w = Math.sin(t * 4) * 9
-      for (const [k, c] of [[1.12, TINTA], [1, '#ff5a1c'], [0.68, '#ffb347'], [0.36, '#ffe9a0']] as const) cauda.moveTo(64, -90).bezierCurveTo(92 * k, -96, 108 * k, -72 + w, 100 * k, -36 + w).bezierCurveTo(90 * k, -48 + w, 82, -58, 66, -72).closePath().fill(c)
-      for (const p of [patas[2]!, patas[3]!]) chama(cauda, p.x - 2, 0 - corpo.y, 15 + Math.sin(t * 12 + p.x) * 4, 8, '#ff9a2e')
     },
   })
 }

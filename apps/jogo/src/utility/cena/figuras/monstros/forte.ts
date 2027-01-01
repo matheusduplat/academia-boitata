@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js'
-import { chama, grad, membro, montar, olho, perna, pernadas, ruido, sombra, TINTA, traco, type Figura } from '../tracos'
+import { desenharIpupiara } from '../chefe/ipupiara'
+import { chama, grad, membro, montar, olho, perna, pernadas, sombra, TINTA, traco, type Figura } from '../tracos'
 
 function desenharSiri(): Figura {
   const patas = [-26, -14, 14, 26].map((x, i) => {
@@ -101,12 +102,13 @@ function desenharSentinela(): Figura {
   g.moveTo(-3, -84).quadraticCurveTo(-9, -60, -4, -37).stroke({ width: 2.4, color: '#3d4d5c' }).rect(-18, -44, 34, 8).fill('#7a4a30').stroke(traco(2)).roundRect(-7, -46, 11, 11, 2).fill('#ffd35c').stroke(traco(1.8))
   g.circle(-20, -78, 9).fill(grad('#dce7ef', '#6f8496')).stroke(traco(2.4)).circle(20, -78, 9).fill(grad('#a9bccb', '#4d5f70')).stroke(traco(2.4))
   // morrião com o vazio dentro
-  const cab = new Graphics({ position: { x: -4, y: -88 } })
-  cab.ellipse(-2, -12, 15, 15).fill('#081119').stroke(traco(2.6))
-  cab.moveTo(-26, -20).quadraticCurveTo(-14, -26, 0, -25).quadraticCurveTo(14, -26, 24, -20).quadraticCurveTo(12, -48, -1, -48).quadraticCurveTo(-16, -48, -26, -20).fill(grad('#dce7ef', '#64788a')).stroke(traco(2.8))
-  cab.moveTo(-18, -34).quadraticCurveTo(-4, -64, 18, -38).quadraticCurveTo(2, -50, -18, -34).fill('#c93a30').stroke(traco(2.2))
+  const cab = new Container({ position: { x: -4, y: -88 } })
+  const casco = new Graphics()
+  casco.ellipse(-2, -12, 15, 15).fill('#081119').stroke(traco(2.6))
+  casco.moveTo(-26, -20).quadraticCurveTo(-14, -26, 0, -25).quadraticCurveTo(14, -26, 24, -20).quadraticCurveTo(12, -48, -1, -48).quadraticCurveTo(-16, -48, -26, -20).fill(grad('#dce7ef', '#64788a')).stroke(traco(2.8))
+  casco.moveTo(-18, -34).quadraticCurveTo(-4, -64, 18, -38).quadraticCurveTo(2, -50, -18, -34).fill('#c93a30').stroke(traco(2.2))
   const luz = new Graphics()
-  cab.addChild(luz)
+  cab.addChild(casco, luz)
   const braco = new Container({ position: { x: -20, y: -72 } })
   const b = new Graphics()
   b.moveTo(-12, 40).lineTo(-12, -58).stroke({ width: 8, color: TINTA, cap: 'round' }).moveTo(-12, 40).lineTo(-12, -58).stroke({ width: 3.8, color: '#8a5a34', cap: 'round' })
@@ -166,67 +168,6 @@ function desenharCapitao(): Figura {
         const [x, v] = [-16 + i * 7, Math.sin(t * 2.4 + i * 0.9) * 5]
         for (const [w, cor] of [[9, TINTA], [5, i % 2 ? '#3f8a86' : '#5fb3a8']] as const) barba.moveTo(x, -6).bezierCurveTo(x - 3, 6, x + v, 14, x + v * 1.4 - 3, 24 - Math.abs(i - 2) * 4).stroke({ width: w, color: cor, cap: 'round' })
       }
-    },
-  })
-}
-
-function desenharIpupiara(): Figura {
-  const cauda = new Graphics()
-  const corpo = new Graphics()
-  corpo.moveTo(-34, -132).quadraticCurveTo(10, -156, 44, -124).quadraticCurveTo(68, -84, 60, -34).quadraticCurveTo(54, -6, 10, -4).quadraticCurveTo(-34, -4, -40, -36).quadraticCurveTo(-50, -92, -34, -132).fill(grad('#3fae9c', '#134a5a')).stroke(traco(3.6))
-  // barriga clara e escamas
-  corpo.moveTo(-34, -112).quadraticCurveTo(-4, -118, 4, -84).quadraticCurveTo(10, -40, -4, -8).quadraticCurveTo(-34, -8, -38, -38).quadraticCurveTo(-44, -80, -34, -112).fill(grad('#e6f2c4', '#8fbf9a'))
-  for (let i = 0; i < 5; i++) corpo.moveTo(-38 + i, -96 + i * 18).quadraticCurveTo(-16, -88 + i * 18, 4, -96 + i * 18).stroke({ width: 2.4, color: '#5f9a86', cap: 'round' })
-  for (let i = 0; i < 16; i++) { const [x, y] = [16 + (i % 4) * 11 + (Math.floor(i / 4) % 2) * 5, -112 + Math.floor(i / 4) * 24 + ruido(i, 3) * 4]; corpo.moveTo(x - 5, y).arc(x, y, 5, Math.PI, 0, true).stroke({ width: 2, color: '#0f3a48', cap: 'round' }) }
-  // barbatana das costas
-  const crista = new Graphics()
-  const braco = new Container({ position: { x: -30, y: -112 } })
-  const garra = (g: Graphics, x: number, y: number) => { for (const [dx, dy] of [[-13, 4], [-9, 13], [1, 16]] as const) g.moveTo(x + dx * 0.4 - 3, y + dy * 0.3).lineTo(x + dx * 1.5, y + dy * 1.5).lineTo(x + dx * 0.4 + 5, y + dy * 0.5).closePath().fill('#fff6df').stroke(traco(1.8)) }
-  const b = membro(new Graphics(), [0, 0, -26, 22, -48, 6], 19, '#2f9488')
-  garra(b, -52, 6)
-  b.circle(-50, 6, 13).fill('#3fae9c').stroke(traco(2.8)).moveTo(-14, 16).quadraticCurveTo(-18, 44, -34, 36).quadraticCurveTo(-32, 26, -30, 22).closePath().fill({ color: '#ff9a78', alpha: 0.95 }).stroke(traco(2.4))
-  braco.addChild(b)
-  const outro = membro(new Graphics({ position: { x: 34, y: -106 } }), [0, 0, 20, 30, 6, 56], 18, '#1c6a70')
-  garra(outro, 4, 58)
-  const cabeca = new Container({ position: { x: -8, y: -140 } })
-  const h = new Graphics()
-  h.moveTo(28, -8).quadraticCurveTo(34, -44, -4, -54).quadraticCurveTo(-38, -54, -56, -26).quadraticCurveTo(-68, -8, -54, -2).lineTo(20, 12).closePath().fill(grad('#5cc9b2', '#1f7478')).stroke(traco(3.4))
-  h.moveTo(18, -40).quadraticCurveTo(-6, -52, -34, -40).stroke({ width: 5, color: '#ffffff', alpha: 0.22, cap: 'round' })
-  h.ellipse(-55, -15, 3, 2.2).fill(TINTA)
-  h.circle(-22, -26, 13).fill('#fff3b0').stroke(traco(3)).circle(-24, -25, 8).fill(grad('#ffd35c', '#ff6a3a')).ellipse(-25, -25, 2.600, 7).fill(TINTA).circle(-18, -31, 3.200).fill('#ffffff')
-  h.moveTo(-42, -38).lineTo(-8, -34).stroke({ width: 6, color: TINTA, cap: 'round' })
-  // orelha de barbatana
-  h.moveTo(14, -24).lineTo(46, -46).lineTo(40, -26).lineTo(54, -16).lineTo(38, -8).lineTo(42, 6).lineTo(14, -4).closePath().fill(grad('#ff9a78', '#c4453c')).stroke(traco(2.8)).moveTo(18, -18).lineTo(40, -36).moveTo(18, -14).lineTo(46, -15).stroke({ width: 2, color: '#8a2a2a', cap: 'round' })
-  const queixo = new Graphics({ pivot: { x: 14, y: 2 }, position: { x: 14, y: 2 } })
-  queixo.moveTo(-52, -4).quadraticCurveTo(-48, 20, -18, 22).quadraticCurveTo(14, 24, 24, 6).lineTo(18, -6).closePath().fill(grad('#2f9488', '#134a5a')).stroke(traco(3)).moveTo(-46, -3).quadraticCurveTo(-26, 12, 10, 6).lineTo(10, -6).closePath().fill('#4a0c24')
-  for (const x of [-42, -30, -18, -6]) queixo.moveTo(x - 4, 2).lineTo(x - 1, -8).lineTo(x + 4, 4).closePath().fill('#fff6df').stroke(traco(1.5))
-  const presas = new Graphics()
-  for (const [x, a] of [[-52, 15], [-38, 11], [-25, 11], [-12, 9]] as const) presas.moveTo(x - 5, -4).lineTo(x, -3 + a).lineTo(x + 5, -3).closePath().fill('#ffffff').stroke(traco(1.7))
-  // bigodes de bagre
-  const bigodes = new Graphics()
-  cabeca.addChild(bigodes, queixo, h, presas)
-  const agua = new Graphics()
-  return montar([sombra(96, 12), cauda, outro, crista, corpo, braco, cabeca, agua], 1.02, 204, 74, { x: -64, y: -150 }, {
-    braco,
-    passo: (k, f) => { corpo.rotation = Math.sin(k) * 0.03 * f; cabeca.rotation = Math.sin(k + 1) * 0.04 * f },
-    quadro: (t) => {
-      const v = Math.sin(t * 2)
-      cabeca.y = -140 + v * 3
-      queixo.rotation = 0.06 + Math.sin(t * 1.6) * 0.06
-      outro.rotation = v * 0.06
-      cauda.clear()
-      const w = Math.sin(t * 2.2) * 10
-      for (const [k, cor] of [[42, TINTA], [35, '#1f7478']] as const) cauda.moveTo(34, -28).bezierCurveTo(88, -2, 124, -20, 122 + w * 0.4, -62).stroke({ width: k, color: cor, cap: 'round' })
-      cauda.moveTo(110 + w * 0.4, -66).quadraticCurveTo(92 + w, -104, 104 + w, -126).quadraticCurveTo(118 + w * 0.6, -112, 124 + w * 0.5, -98).quadraticCurveTo(140 + w * 0.6, -116, 160 + w, -112).quadraticCurveTo(158 + w, -84, 136 + w * 0.4, -62).closePath().fill(grad('#ff9a78', '#c4453c')).stroke(traco(3))
-      crista.clear().moveTo(14, -142)
-      for (let i = 0; i < 5; i++) { const [y, x] = [-138 + i * 25, 42 + Math.sin(i * 0.8) * 20]; crista.lineTo(x + 36 + Math.sin(t * 3 + i) * 4, y - 14).lineTo(x + 12, y + 12) }
-      crista.lineTo(40, -30).closePath().fill(grad('#ff9a78', '#c4453c')).stroke(traco(2.8))
-      bigodes.clear()
-      for (const [y, s] of [[0, 1], [6, -1]] as const) for (const [k, cor] of [[6.5, TINTA], [3, '#ffd98a']] as const) bigodes.moveTo(-48, y).bezierCurveTo(-66, y + 12, -72 + v * 4 * s, y + 28, -62 + v * 7 * s, y + 42).stroke({ width: k, color: cor, cap: 'round' })
-      // espuma em volta da base
-      agua.clear()
-      for (let i = 0; i < 9; i++) agua.ellipse(-46 + i * 15, -1 + Math.sin(t * 3 + i * 1.3) * 2, 12, 5.5 + Math.sin(t * 2.6 + i) * 1.5)
-      agua.fill({ color: '#d8f6ff', alpha: 0.75 })
     },
   })
 }

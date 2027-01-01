@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js'
-import { bezier, chama, grad, membro, montar, olho, perna, pernadas, sombra, TINTA, traco, type Figura } from '../tracos'
+import { desenharBoitata } from '../chefe/boitata'
+import { chama, grad, membro, montar, olho, perna, pernadas, sombra, TINTA, traco, type Figura } from '../tracos'
 
 function desenharRato(): Figura {
   const pernaT = perna(6, -20, 20, 8, '#3f3750', '#d98f95', -1)
@@ -188,75 +189,6 @@ function desenharZelador(): Figura {
       manto.quadraticCurveTo(54, -60, 34, -100).lineTo(-26, -100).quadraticCurveTo(-48, -60, -42, -4).fill('#6d99a2').stroke(traco(3))
       manto.moveTo(18, -98).lineTo(33, -98).quadraticCurveTo(50, -60, 48, -10).lineTo(32, -8).quadraticCurveTo(36, -54, 18, -98).fill('#4d7681')
       manto.moveTo(-20, -62).quadraticCurveTo(-28, -36, -26, -14).moveTo(-2, -52).lineTo(-3, -12).moveTo(18, -56).quadraticCurveTo(24, -34, 22, -12).stroke({ width: 2.6, color: '#3f646e', cap: 'round' })
-    },
-  })
-}
-
-function desenharBoitata(): Figura {
-  const curvas = [[124, -10, 62, 24, -52, 8, -26, -42], [-26, -42, -4, -82, 108, -48, 86, -106], [86, -106, 66, -150, 2, -142, -34, -148]] as const
-  const N = 46
-  const base = Array.from({ length: N }, (_, i) => {
-    const s = (i / (N - 1)) * 2.999
-    return bezier(curvas[Math.floor(s)]!, s % 1)
-  })
-  const corpo = new Graphics()
-  const cabeca = new Container()
-  const crina = new Graphics()
-  const h = new Graphics()
-  // chifres
-  for (const [x, k, cor] of [[24, 0.86, '#c9853c'], [8, 1, '#ffd98a']] as const) h.moveTo(x - 8 * k, -34).quadraticCurveTo(x - 2, -62 * k, x + 30 * k, -72 * k).quadraticCurveTo(x + 14 * k, -52 * k, x + 12 * k, -28).closePath().fill(grad('#fff3cf', cor)).stroke(traco(2.8))
-  h.moveTo(34, -28).quadraticCurveTo(4, -50, -24, -30).quadraticCurveTo(-46, -26, -70, -6).quadraticCurveTo(-80, 6, -70, 12).quadraticCurveTo(-34, 14, 24, 32).quadraticCurveTo(48, 2, 34, -28).fill(grad('#ff8a3a', '#c9241a')).stroke(traco(3.6))
-  h.moveTo(26, -28).quadraticCurveTo(2, -43, -22, -25).quadraticCurveTo(-44, -20, -64, -4).quadraticCurveTo(-30, -14, 22, -12).closePath().fill({ color: '#ffd35c', alpha: 0.6 })
-  for (const [x, y] of [[14, 2], [24, 8], [20, -6], [30, -4], [10, 12]] as const) h.moveTo(x + Math.cos(0.3) * 5, y + Math.sin(0.3) * 5).arc(x, y, 5, 0.3, Math.PI - 0.3).stroke({ width: 2, color: '#8a1410', cap: 'round' })
-  h.ellipse(-66, -1, 3.5, 2.4).fill(TINTA).moveTo(-52, -9).quadraticCurveTo(-44, -14, -38, -10).stroke({ width: 2.4, color: '#8a1410', cap: 'round' })
-  h.circle(-14, -11, 15).fill('#fffbe0').stroke(traco(3.2)).circle(-15, -11, 9.500).fill(grad('#ffe14f', '#ff5a1c')).ellipse(-16, -11, 2.8, 8.500).fill(TINTA).circle(-9, -17, 3.600).fill('#ffffff')
-  h.moveTo(-36, -22).quadraticCurveTo(-16, -34, 6, -24).lineTo(4, -17).quadraticCurveTo(-14, -26, -34, -14).closePath().fill('#8a1410').stroke(traco(2.4))
-  const queixo = new Graphics({ pivot: { x: 18, y: 16 }, position: { x: 18, y: 16 } })
-  queixo.moveTo(-62, 12).quadraticCurveTo(-54, 36, -18, 36).quadraticCurveTo(14, 42, 26, 26).lineTo(18, 10).closePath().fill(grad('#d9381e', '#7a120f')).stroke(traco(3.2))
-  queixo.moveTo(-56, 13).quadraticCurveTo(-34, 29, 8, 24).lineTo(10, 10).closePath().fill('#4a0c14').moveTo(-40, 18).quadraticCurveTo(-24, 14, 2, 20).quadraticCurveTo(-20, 28, -40, 18).fill('#ff7a8a')
-  for (const [x, a] of [[-52, 13], [-38, 10], [-24, 9], [-10, 8]] as const) queixo.moveTo(x - 4.500, 17).lineTo(x - 1, 17 - a).lineTo(x + 4.500, 18).closePath().fill('#fff3d6').stroke(traco(1.6))
-  const presas = new Graphics()
-  for (const [x, a] of [[-62, 21], [-46, 13], [-32, 12], [-18, 11], [-4, 9]] as const) presas.moveTo(x - 5.500, 8).quadraticCurveTo(x - 3, 8 + a * 0.6, x + 1, 9 + a).quadraticCurveTo(x + 4, 8 + a * 0.6, x + 5.500, 10).closePath().fill(grad('#ffffff', '#e8cf98')).stroke(traco(1.8))
-  cabeca.addChild(crina, queixo, h, presas)
-
-  return montar([sombra(112, 32), corpo, cabeca], 0.96, 226, 84, { x: -66, y: -142 }, {
-    braco: queixo,
-    quadro: (t) => {
-      const pts = base.map((p, i) => ({ x: p.x + Math.sin(t * 2 + i * 0.3) * 4, y: p.y + (i > 9 ? Math.sin(t * 1.7 + i * 0.26) * 3.5 : 0), r: Math.min(27, 6 + i * 1.35) }))
-      corpo.clear()
-      for (let i = 8; i < N - 2; i += 2) {
-        const p = pts[i]!
-        const k = 24 + (i % 4) * 5 + Math.sin(t * 9 + i) * 7
-        chama(corpo, p.x + (i < 14 ? -7 : 7), p.y - p.r * 0.72, k + 6, Math.sin(t * 6 + i) * 6 + 6, TINTA)
-        chama(corpo, p.x + (i < 14 ? -7 : 7), p.y - p.r * 0.7, k, Math.sin(t * 6 + i) * 6 + 6, i % 4 ? '#ff8a2e' : '#ffc24a')
-      }
-      for (const p of pts) corpo.circle(p.x, p.y, p.r + 3.6)
-      corpo.fill(TINTA)
-      for (const p of pts) corpo.circle(p.x, p.y, p.r)
-      corpo.fill('#a81f16')
-      for (const p of pts) corpo.circle(p.x - 1, p.y - p.r * 0.1, p.r * 0.86)
-      corpo.fill('#e8461f')
-      for (const p of pts) corpo.circle(p.x - 1, p.y - p.r * 0.3, p.r * 0.6)
-      corpo.fill('#ff7a2c')
-      for (const p of pts) corpo.circle(p.x - 1, p.y - p.r * 0.48, p.r * 0.3)
-      corpo.fill('#ffc24a')
-      // escamas ao longo do lado de baixo
-      for (let i = 5; i < N - 3; i++) { const p = pts[i]!; const k = p.r * 0.3; corpo.moveTo(p.x + Math.cos(0.2) * k, p.y + p.r * 0.5 + Math.sin(0.2) * k).arc(p.x, p.y + p.r * 0.5, k, 0.2, Math.PI - 0.2).stroke({ width: 1.8, color: '#7a120f', alpha: 0.75, cap: 'round' }) }
-      // A lenda diz que ele brilha com a luz dos olhos que comeu.
-      for (let i = 7; i < N - 5; i += 4) {
-        const p = pts[i]!
-        const pisca = Math.sin(t * 1.3 + i * 2.1) > 0.96 ? 0.12 : 1
-        const k = p.r * 0.36
-        corpo.ellipse(p.x, p.y - 1, k, k * pisca).fill('#fffbe0').stroke(traco(2)).ellipse(p.x - 1, p.y - 1, k * 0.6, k * 0.6 * pisca).fill('#ff9a2c').circle(p.x - 1.500, p.y - 1, k * 0.3 * pisca).fill(TINTA)
-      }
-      const fim = pts[N - 1]!
-      cabeca.position.set(fim.x - 8, fim.y)
-      cabeca.rotation = Math.sin(t * 1.6) * 0.05
-      crina.clear()
-      const juba = [[22, -28, 50], [36, -16, 52], [44, 2, 46], [38, 20, 36], [2, -34, 32]] as const
-      for (const [x, y, k] of juba) chama(crina, x, y, k + 7 + Math.sin(t * 8 + x) * 8, 18 + Math.sin(t * 5 + y) * 7, TINTA)
-      for (const [x, y, k] of juba) chama(crina, x, y, k + Math.sin(t * 8 + x) * 8, 18 + Math.sin(t * 5 + y) * 7, '#ff6a24')
-      for (const [x, y, k] of juba) chama(crina, x, y, (k + Math.sin(t * 9 + x) * 6) * 0.6, 11, '#ffd35c')
     },
   })
 }

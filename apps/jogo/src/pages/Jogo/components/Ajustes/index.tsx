@@ -5,26 +5,32 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { jogadorAtual, sair } from '@/utility/jogador'
+import { useAnimacao, useMenosAnimacao } from '@/utility/animacao'
+import { baixarCopia } from '@/utility/copia'
+import { jogadorDaAba, sair } from '@/utility/jogador'
 import { soar, useVolumes } from '@/utility/som'
-import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { textoDaPartida, useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { useRestaurarCopia } from '../RestaurarCopia'
 
-/** O que não é do jogo em si: quem está jogando, som, dicas e apagar o progresso. */
+/** O que não é do jogo em si: quem está jogando, som, dicas, animação e o progresso em arquivo ou apagado. */
 export function Ajustes() {
   const { guia, definir, recomecar } = useJogo()
   const { mudo, efeitos, musica, definir: volumes } = useVolumes()
+  const menosAnimacao = useMenosAnimacao()
+  const escolherAnimacao = useAnimacao((a) => a.escolher)
   const [aberto, setAberto] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
+  const { pedir, janela } = useRestaurarCopia()
   return (
     <>
       <Popover open={aberto} onOpenChange={setAberto}>
         <PopoverTrigger aria-label="Ajustes" title="Ajustes" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg bg-card text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring">
           <Settings className="size-5" aria-hidden />
         </PopoverTrigger>
-        <PopoverContent align="end" sideOffset={8} className="flex w-72 flex-col gap-3 rounded-xl border-2 border-[#7a4a30] bg-[#0f2b31] p-4 text-base text-foreground shadow-lg">
+        <PopoverContent align="end" sideOffset={8} className="flex max-h-(--available-height) w-72 flex-col gap-3 overflow-y-auto rounded-xl border-2 border-[#7a4a30] bg-[#0f2b31] p-4 text-base text-foreground shadow-lg">
           <p className="font-heading text-lg">Ajustes</p>
           <div>
-            <p className="text-sm text-muted-foreground">Jogando como <strong className="text-foreground">{jogadorAtual()}</strong></p>
+            <p className="text-sm text-muted-foreground">Jogando como <strong className="text-foreground">{jogadorDaAba()}</strong></p>
             <Button variant="secondary" className="mt-1.5 h-11 w-full" onClick={sair}>Trocar de jogador</Button>
           </div>
           <div className="flex flex-col gap-1 border-y border-border py-2">
@@ -32,7 +38,7 @@ export function Ajustes() {
               Som <input type="checkbox" checked={!mudo} onChange={(e) => volumes({ mudo: !e.target.checked })} className="size-5 accent-[#ff8163]" />
             </label>
             {([['Efeitos', efeitos, 'efeitos'], ['Música', musica, 'musica']] as const).map(([nome, v, k]) => (
-              <label key={k} className="flex min-h-9 items-center gap-3 text-sm">
+              <label key={k} className="flex min-h-11 items-center gap-3 text-sm">
                 <span className="w-14">{nome}</span>
                 <input type="range" min={0} max={100} step={5} value={Math.round(v * 100)} disabled={mudo} onChange={(e) => volumes({ [k]: Number(e.target.value) / 100 })} onPointerUp={() => k === 'efeitos' && soar('ouro')} className="min-w-0 flex-1 accent-[#ff8163] disabled:opacity-40" />
               </label>
@@ -41,14 +47,26 @@ export function Ajustes() {
           <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">
             Mostrar dicas <input type="checkbox" checked={guia} onChange={(e) => definir({ guia: e.target.checked })} className="size-5 accent-[#ff8163]" />
           </label>
-          <Button variant="ghost" className="h-11 text-destructive" onClick={() => { setAberto(false); setConfirmando(true) }}>Apagar progresso</Button>
+          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">
+            Menos animação <input type="checkbox" checked={menosAnimacao} onChange={(e) => escolherAnimacao(e.target.checked)} className="size-5 accent-[#ff8163]" />
+          </label>
+          <div className="border-t border-border pt-2">
+            <p className="text-sm text-muted-foreground">Leve seu progresso para outro navegador ou aparelho em um arquivo.</p>
+            <div className="mt-1.5 grid grid-cols-2 gap-2">
+              <Button variant="secondary" className="h-11 px-1" onClick={() => baixarCopia(textoDaPartida())}>Guardar cópia</Button>
+              <Button variant="secondary" className="h-11 px-1" onClick={() => { setAberto(false); pedir() }}>Restaurar cópia</Button>
+            </div>
+          </div>
+          <Button variant="ghost" className="h-11 shrink-0 text-destructive" onClick={() => { setAberto(false); setConfirmando(true) }}>Apagar progresso</Button>
         </PopoverContent>
       </Popover>
+      {/* Fora do menu, que fecha enquanto a pessoa escolhe o arquivo. */}
+      {janela}
       <AlertDialog open={confirmando} onOpenChange={setConfirmando}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Apagar todo o progresso?</AlertDialogTitle>
-            <AlertDialogDescription>Alunos, itens, runas e feitiços descobertos somem deste navegador. Não dá para desfazer.</AlertDialogDescription>
+            <AlertDialogDescription>Professores, alunos, itens, runas e feitiços descobertos somem deste navegador. Não dá para desfazer.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Manter</AlertDialogCancel>

@@ -1,11 +1,12 @@
 import {
-  alternarNoGrupo, equiparMelhores, grupoAtual, melhoriasNaMochila, montarMelhorGrupo, MATERIAS, NOME_MATERIA, poderDeCombate, poderDoGrupo, prontoParaProva, SOBRE_MATERIA, TAMANHO_GRUPO, trocarNoGrupo, type Aluno, type Materia,
+  alternarNoGrupo, equiparMelhores, faltaNaTroca, faltaSemEle, grupoAtual, melhoriasNaMochila, montarMelhorGrupo, MATERIAS, NOME_MATERIA, poderDeCombate, poderDoGrupo, prontoParaProva, SOBRE_MATERIA, TAMANHO_GRUPO, trocarNoGrupo, type Aluno, type Materia,
 } from '@boitata/combate'
 import { ArrowLeftRight, Plus, X, Zap } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { menosAnimacao } from '@/utility/animacao'
 import { COR_MATERIA, numero } from '@/utility/enumsAndObject/visual'
 import { useArrastar, type Alvo } from '@/utility/hooks/Jogo/useArrastar'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
@@ -14,13 +15,20 @@ import { CartaAluno } from '../CartaAluno'
 import { FichaAluno } from '../FichaAluno'
 
 const GRADE = 'grid grid-cols-3 gap-3 sm:grid-cols-4'
-const rolarAte = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+const contar = (l: Aluno[]) => {
+  const p = l.filter((a) => a.heroi).length
+  return `${p} ${p === 1 ? 'professor' : 'professores'} e ${l.length - p} ${l.length - p === 1 ? 'aluno' : 'alunos'}`
+}
+const rolarAte = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: menosAnimacao() ? 'auto' : 'smooth', block: 'start' })
 
 export function Alunos() {
   const { jogo, alunoAberto, aplicar, definir } = useJogo()
   const [filtro, setFiltro] = useState<Materia | null>(null)
-  /** Aluno que espera a escolha de com quem trocar. */
+  /** Quem espera a escolha de com quem trocar. */
   const [trocando, setTrocando] = useState<string | null>(null)
+  /** Para onde o foco volta quando a troca termina: quem usa o teclado não pode ficar perdido. */
+  const voltarPara = useRef<string | null>(null)
+  const telaRef = useRef<HTMLDivElement>(null)
   const grupoRef = useRef<HTMLElement>(null)
   const reservaRef = useRef<HTMLElement>(null)
   const fichaRef = useRef<HTMLDivElement>(null)
@@ -33,7 +41,8 @@ export function Alunos() {
   const materias = MATERIAS.filter((m) => reserva.some((a) => a.materia === m))
   const filtroAtivo = filtro && materias.includes(filtro) ? filtro : null
   const vagas = TAMANHO_GRUPO - grupo.length
-  const melhor = montarMelhorGrupo(jogo)
+  // Luta várias vezes para comparar: só refaz quando muda algo que conta.
+  const daParaMelhorar = useMemo(() => montarMelhorGrupo(jogo) !== jogo, [jogo.alunos, jogo.grupo, jogo.maiorAndar, jogo.construcoes])
   const faltam = (['runas', 'alquimia'] as const).filter((m) => !grupo.some((a) => a.materia === m))
   const emTroca = achar(trocando)
 
@@ -44,12 +53,31 @@ export function Alunos() {
     return () => removeEventListener('keydown', tecla)
   }, [trocando])
 
+  useEffect(() => {
+    const alvo = trocando ? '[data-alvo]' : voltarPara.current
+    if (!alvo) return
+    // A tela já rola sozinha até a lista certa.
+    telaRef.current?.querySelector<HTMLElement>(alvo)?.focus({ preventScroll: !!trocando })
+    if (!trocando) voltarPara.current = null
+  }, [trocando])
+
   // Quem chega aqui por um aluno específico vai direto para a ficha dele.
   useEffect(() => { if (alunoAberto && innerWidth < 1024) rolarAte(fichaRef.current) }, [])
 
   const quando = jogo.expedicao?.fase === 'lutando' ? ' Vale a partir da próxima luta.' : ''
 
+  /** Por que esta pessoa não pode sair do grupo. */
+  const recusar = (falta: 'professor' | 'aluno', quem: Aluno) => void toast(`Todo grupo precisa de um ${falta}: para tirar ${quem.nome}, coloque outro no lugar.`)
+  /** A troca entre o grupo e a reserva que quebraria a regra explica o motivo e não acontece. */
+  const recusou = (a: string, b: string) => {
+    const falta = noGrupo(a) !== noGrupo(b) && faltaNaTroca(jogo, a, b)
+    if (falta) recusar(falta, achar(noGrupo(a) ? a : b)!)
+    return !!falta
+  }
+
   const trocar = (a: string, b: string) => {
+    if (recusou(a, b)) return
+    if (trocando) voltarPara.current = `[data-aluno="${noGrupo(a) ? b : a}"] button`
     setTrocando(null)
     if (noGrupo(a) && noGrupo(b)) return aplicar((e) => trocarNoGrupo(e, a, b))
     const [sai, entra] = noGrupo(a) ? [achar(a)!, achar(b)!] : [achar(b)!, achar(a)!]
@@ -59,14 +87,22 @@ export function Alunos() {
     definir({ alunoAberto: entra.id })
     toast.success(`${entra.nome} entrou no lugar de ${sai.nome}.`, { description: `${herdados ? `Recebeu ${herdados} ${herdados === 1 ? 'equipamento melhor' : 'equipamentos melhores'} na troca.` : ''}${quando}`.trim() || undefined })
   }
+  const montar = () => {
+    aplicar(montarMelhorGrupo)
+    const { jogo: agora } = useJogo.getState()
+    const caiu = poderDoGrupo(grupoAtual(agora)) < poderDoGrupo(grupo) ? 'O poder caiu, mas este grupo se sai melhor no próximo andar.' : ''
+    toast.success('Grupo montado.', { description: `${caiu}${quando}`.trim() || undefined })
+  }
   const entrar = (a: Aluno) => { aplicar((e) => alternarNoGrupo(e, a.id)); definir({ alunoAberto: a.id }); toast.success(`${a.nome} entrou no grupo.`, { description: quando.trim() || undefined }) }
   const sair = (a: Aluno) => {
-    if (grupo.length === 1) return void toast('O grupo precisa de pelo menos um aluno.')
+    const falta = faltaSemEle(jogo, a.id)
+    if (falta) return recusar(falta, a)
     aplicar((e) => alternarNoGrupo(e, a.id))
     toast(`${a.nome} foi para a reserva.`, { description: quando.trim() || undefined })
   }
 
   const { arrastando, sobre, fantasma, pegar } = useArrastar((id, alvo: Alvo) => {
+    voltarPara.current = null
     setTrocando(null)
     if (alvo.tipo === 'aluno') {
       if (noGrupo(id) || noGrupo(alvo.id)) trocar(id, alvo.id)
@@ -77,41 +113,53 @@ export function Alunos() {
 
   /** Quem está na mão, arrastado ou esperando a escolha. */
   const ativo = arrastado ?? emTroca
-  const ehAlvo = (a: Aluno) => !!ativo && a.id !== ativo.id && noGrupo(ativo.id) !== noGrupo(a.id)
+  const doOutroLado = (a: Aluno) => !!ativo && noGrupo(ativo.id) !== noGrupo(a.id)
+  const ehAlvo = (a: Aluno) => doOutroLado(a) && !faltaNaTroca(jogo, ativo!.id, a.id)
   const diferenca = (a: Aluno) => poderDoGrupo(grupoAtual(trocarNoGrupo(jogo, ativo!.id, a.id))) - poderDoGrupo(grupo)
 
-  const pedirTroca = (a: Aluno) => {
+  const pedirTroca = (a: Aluno, botao: string) => {
     if (!noGrupo(a.id) && vagas > 0) return entrar(a)
     definir({ alunoAberto: a.id })
+    // O último professor só troca com outro; sem ninguém para entrar, não adianta abrir a escolha.
+    const falta = noGrupo(a.id) && faltaSemEle(jogo, a.id)
+    if (falta && !reserva.some((b) => !faltaNaTroca(jogo, a.id, b.id))) return recusar(falta, a)
+    setFiltro(null)
+    voltarPara.current = botao
     setTrocando(a.id)
     rolarAte(noGrupo(a.id) ? reservaRef.current : grupoRef.current)
   }
   const abrir = (a: Aluno) => {
-    if (emTroca && ehAlvo(a)) return trocar(emTroca.id, a.id)
+    if (emTroca && doOutroLado(a)) return trocar(emTroca.id, a.id)
+    voltarPara.current = null
     setTrocando(null)
     definir({ alunoAberto: a.id })
     if (innerWidth < 1024) rolarAte(fichaRef.current)
   }
 
   const carta = (a: Aluno) => (
-    <CartaAluno aluno={a} aberto={!ativo && a.id === aluno.id} alvo={ehAlvo(a)} diferenca={ehAlvo(a) ? diferenca(a) : null} sobre={!!arrastado && sobre === a.id && a.id !== arrastando} apagado={a.id === arrastando || (!!emTroca && !ehAlvo(a) && a.id !== emTroca.id)}
+    <CartaAluno aluno={a} aberto={!ativo && a.id === aluno.id} alvo={ehAlvo(a)} diferenca={ehAlvo(a) ? diferenca(a) : null} sobre={!!arrastado && sobre === a.id && a.id !== arrastando && (ehAlvo(a) || (noGrupo(a.id) && noGrupo(arrastado.id)))}
+      apagado={a.id === arrastando || (!!emTroca && !ehAlvo(a) && a.id !== emTroca.id) || (!!arrastado && doOutroLado(a) && !ehAlvo(a))}
       aoClicar={() => abrir(a)} pegar={pegar(a.id)} />
   )
+  const preso = emTroca && (noGrupo(emTroca.id) ? emTroca : grupo.find((a) => !ehAlvo(a)))
+  const oQuePrende = preso && faltaSemEle(jogo, preso.id)
+  const dicaDaTroca = oQuePrende && (preso === emTroca ? `Precisa ser outro ${oQuePrende}: todo grupo tem pelo menos um.` : `${preso.nome} fica: todo grupo precisa de um ${oQuePrende}.`)
   const pergunta = (naLista: 'grupo' | 'reserva') => emTroca && (naLista === 'grupo') !== noGrupo(emTroca.id) && (
     <div className="mb-3 flex items-center justify-between gap-3 rounded-lg bg-[#ffe6a8] py-1.5 pr-1.5 pl-3 text-[#2b1a08]" role="status">
-      <p className="font-semibold">{naLista === 'grupo' ? `Quem sai para ${emTroca.nome} entrar?` : `Quem entra no lugar de ${emTroca.nome}?`}</p>
+      <p className="font-semibold">{naLista === 'grupo' ? `Quem sai para ${emTroca.nome} entrar?` : `Quem entra no lugar de ${emTroca.nome}?`}{dicaDaTroca && <span className="block text-sm font-medium">{dicaDaTroca}</span>}</p>
       <button type="button" onClick={() => setTrocando(null)} className="flex h-10 shrink-0 items-center gap-1 rounded-lg px-3 font-semibold outline-none hover:bg-[#f3cf78] focus-visible:ring-3 focus-visible:ring-[#2b1a08]"><X className="size-4" aria-hidden /> Cancelar</button>
     </div>
   )
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
+    <div ref={telaRef} className="grid items-start gap-4 lg:grid-cols-2">
       <div className="flex min-w-0 flex-col gap-4">
         <section ref={grupoRef} className="moldura scroll-mt-3 p-4" aria-label="Grupo">
           <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 className="font-heading text-xl"><Ajuda alvo="Grupo" titulo="Grupo" className="no-underline">{['Os quatro que descem para lutar.', 'Arraste um aluno para cima de outro para trocar os dois. No celular, segure um instante antes de arrastar.']}</Ajuda> <span className="text-muted-foreground">{grupo.length} de {TAMANHO_GRUPO}</span></h2>
+            <h2 className="font-heading text-xl"><Ajuda alvo="Grupo" titulo="Grupo" className="no-underline">{['Até quatro descem para lutar, com pelo menos um professor e um aluno. O resto você decide.', 'Arraste uma pessoa para cima de outra para trocar as duas. No celular, segure um instante antes de arrastar.']}</Ajuda> <span className="text-muted-foreground">{grupo.length} de {TAMANHO_GRUPO}</span></h2>
             <p className="flex items-center gap-1 font-heading text-xl text-[#ffd98a] tabular-nums"><Zap className="size-5" role="img" aria-label="Poder do grupo" />{numero(poderDoGrupo(grupo))}</p>
           </div>
+          <p className="-mt-2 mb-3 text-sm text-muted-foreground">{contar(grupo)}</p>
           {pergunta('grupo')}
           <ul className="grid grid-cols-4 gap-2 sm:gap-3">
             {grupo.map((a) => <li key={a.id} data-aluno={a.id} className="min-w-0">{carta(a)}</li>)}
@@ -124,17 +172,18 @@ export function Alunos() {
           {faltam.length > 0 && (
             <p className="mt-3 text-sm text-[#ffb45c]">{faltam.map((m, i) => <span key={m}>{i > 0 && ' e '}<Ajuda alvo={m === 'runas' ? 'Sem ninguém na defesa' : 'Sem ninguém na cura'} titulo={`Falta alguém de ${NOME_MATERIA[m]}`} cor={COR_MATERIA[m]}>{SOBRE_MATERIA[m]}</Ajuda></span>)}</p>
           )}
-          {(melhor !== jogo || melhoriasNaMochila(jogo) > 0) && !emTroca && (
+          {(daParaMelhorar || melhoriasNaMochila(jogo) > 0) && !emTroca && (
             <div className="mt-3 flex flex-wrap gap-2">
-              {melhor !== jogo && <AjudaDoBotao titulo="Montar o melhor grupo" botao={<Button className="h-11 flex-1 basis-44" onClick={() => { aplicar(montarMelhorGrupo); toast.success('Grupo montado.', { description: quando.trim() || undefined }) }}>Montar o melhor grupo</Button>}>Escolhe alguém para defender, alguém para curar e os mais fortes que sobrarem.</AjudaDoBotao>}
+              {daParaMelhorar && <AjudaDoBotao titulo="Montar o melhor grupo" botao={<Button className="h-11 flex-1 basis-44" onClick={montar}>Montar o melhor grupo</Button>}>{'Testa os mais fortes, com e sem alguém para defender e para curar, e fica com quem vence mais no próximo andar. Sempre com professor e aluno.'}</AjudaDoBotao>}
               {melhoriasNaMochila(jogo) > 0 && <Button variant="secondary" className="h-11 flex-1 basis-44" onClick={() => aplicar((e) => equiparMelhores(e))}>Equipar os melhores itens</Button>}
             </div>
           )}
         </section>
 
         {(reserva.length > 0 || arrastado) && (
-          <section ref={reservaRef} data-reserva className={cn('moldura scroll-mt-3 p-4', sobre === 'reserva' && arrastado && noGrupo(arrastado.id) && 'bg-[#1d434b]')} aria-label="Reserva">
-            <h2 className="mb-3 font-heading text-xl">Reserva <span className="text-muted-foreground">{reserva.length}</span></h2>
+          <section ref={reservaRef} data-reserva className={cn('moldura scroll-mt-3 p-4', sobre === 'reserva' && arrastado && noGrupo(arrastado.id) && !faltaSemEle(jogo, arrastado.id) && 'bg-[#1d434b]')} aria-label="Reserva">
+            <h2 className="font-heading text-xl">Reserva <span className="text-muted-foreground">{reserva.length}</span></h2>
+            <p className="mb-3 text-sm text-muted-foreground">Quem espera aqui ganha metade da experiência do grupo.</p>
             {pergunta('reserva')}
             {reserva.length > 4 && materias.length > 1 && (
               <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar por matéria">
@@ -145,7 +194,7 @@ export function Alunos() {
               {reserva.filter((a) => !filtroAtivo || a.materia === filtroAtivo).map((a) => (
                 <li key={a.id} data-aluno={a.id} className="flex min-w-0 flex-col gap-1.5">
                   {carta(a)}
-                  {!emTroca && <Button variant="secondary" className="h-10 w-full px-1" aria-label={vagas > 0 ? `Colocar ${a.nome} no grupo` : `Trocar ${a.nome} com alguém do grupo`} onClick={() => pedirTroca(a)}>{vagas > 0 ? <><Plus aria-hidden /> Colocar</> : <><ArrowLeftRight aria-hidden /> Trocar</>}</Button>}
+                  {!emTroca && <Button variant="secondary" data-trocar={a.id} className="h-10 w-full px-1" aria-label={vagas > 0 ? `Colocar ${a.nome} no grupo` : `Trocar ${a.nome} com alguém do grupo`} onClick={() => pedirTroca(a, `[data-trocar="${a.id}"]`)}>{vagas > 0 ? <><Plus aria-hidden /> Colocar</> : <><ArrowLeftRight aria-hidden /> Trocar</>}</Button>}
                 </li>
               ))}
             </ul>
@@ -157,7 +206,7 @@ export function Alunos() {
         <FichaAluno key={aluno.id} aluno={aluno}
           acoes={reserva.length > 0 && (
             <div className="flex flex-wrap gap-2">
-              <Button variant={prontoParaProva(aluno) ? 'secondary' : 'default'} className="h-11 flex-1 basis-40 text-base" onClick={() => pedirTroca(aluno)}>
+              <Button data-trocar="ficha" variant={prontoParaProva(aluno) ? 'secondary' : 'default'} className="h-11 flex-1 basis-40 text-base" onClick={() => pedirTroca(aluno, '[data-trocar="ficha"]')}>
                 {!noGrupo(aluno.id) && vagas > 0 ? <><Plus aria-hidden /> Colocar no grupo</> : <><ArrowLeftRight aria-hidden /> {noGrupo(aluno.id) ? 'Trocar pela reserva' : 'Colocar no grupo'}</>}
               </Button>
               {noGrupo(aluno.id) && grupo.length > 1 && <Button variant="ghost" className="h-11" onClick={() => sair(aluno)}>Tirar</Button>}

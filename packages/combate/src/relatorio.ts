@@ -1,4 +1,4 @@
-/** O que cada aluno fez na luta e, na derrota, o que mais pesou. */
+/** O que cada um fez na luta e, na derrota, o que mais pesou. */
 import { NOME_RUNA } from './feiticos.ts'
 import { ESPECIES } from './ruinas.ts'
 import type { Materia, ResultadoBatalha } from './tipos.ts'
@@ -48,8 +48,8 @@ export function relatar(r: ResultadoBatalha): Relatorio {
   const motivo = (tipo: Motivo, texto: string) => ({ alunos, motivo: { tipo, texto } })
   if (especie && resistido > total * RESISTIDO_DEMAIS) return motivo('resistencia', `${ESPECIES[especie].nome} resiste a ${NOME_RUNA[ESPECIES[especie].resiste!]}, e seus feitiços renderam a metade. Troque as runas.`)
   if (feiticos > 4 && falhas > feiticos * FALHAS_DEMAIS) return motivo('corrupcao', 'A corrupção fez muitos feitiços falharem. O Laboratório e itens com Controle ajudam.')
-  if (!tem('alquimia') && alunos.every((a) => a.cura === 0)) return motivo('cura', 'Faltou cura. Um aluno de Alquimia com um feitiço de cura muda a luta.')
-  if (!tem('runas')) return motivo('defesa', 'Faltou defesa. Um aluno de Runas na frente segura a maior parte dos golpes.')
+  if (!tem('alquimia') && alunos.every((a) => a.cura === 0)) return motivo('cura', 'Faltou cura. Alguém de Alquimia com um feitiço de cura muda a luta.')
+  if (!tem('runas')) return motivo('defesa', 'Faltou defesa. Alguém de Runas na frente segura a maior parte dos golpes.')
   if (r.progresso >= QUASE) return motivo('quase', 'Faltou pouco! Melhorar um item já pode bastar.')
   return motivo('forca', 'Os inimigos estão mais fortes que o grupo. Melhore itens ou treine em um andar anterior.')
 }

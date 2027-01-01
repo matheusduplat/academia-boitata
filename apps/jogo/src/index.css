@@ -86,6 +86,13 @@
     @apply font-sans;
     }
 }
-@media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+
+/* Menos animação (Ajustes; de início, a preferência do sistema): nada anda nem cresce, mas opacidade e cor ainda passam aos poucos.
+   0.01ms em vez de zero, para o fim da animação ainda ser avisado a quem espera por ele. */
+html[data-menos-animacao] *, html[data-menos-animacao] ::before, html[data-menos-animacao] ::after {
+  transition-property: opacity, color, background-color, border-color, outline-color, box-shadow !important;
+  animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
 }
+/* Os avisos param sozinhos pela preferência do sistema; aqui voltam a andar se o jogador escolheu animação. Arrastando, seguem o dedo. */
+html:not([data-menos-animacao]) [data-sonner-toast]:not([data-swiping='true']) { transition: transform 400ms, opacity 400ms, height 400ms, box-shadow 200ms !important; }

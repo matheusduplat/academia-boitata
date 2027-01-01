@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chanceDeVencer, ANDARES, batalhaDaExpedicao, concluirBatalha, criarSorte, custoRecrutar, encaixarRuna, equipar, gerarItem, HEROIS, iniciarExpedicao, localDo, novoJogo, seguir, simularBatalha, xpDoAndar, type EstadoJogo } from '../src/index.ts'
+import { antiga } from './apoio.ts'
 
 describe('expedição', () => {
   it('trocas no meio da luta só valem na seguinte', () => {
@@ -9,8 +10,8 @@ describe('expedição', () => {
     e = encaixarRuna(e, 'aluno-2', 0, null)
     expect(batalhaDaExpedicao(e.expedicao!)).toEqual(antes)
     e = seguir(concluirBatalha(e))
-    expect(e.expedicao!.grupo[0]!.equipamentos).toEqual(e.alunos[0]!.equipamentos)
-    expect(e.expedicao!.grupo[1]!.runas[0]).toBeNull()
+    expect(e.expedicao!.grupo[1]!.equipamentos).toEqual(e.alunos[1]!.equipamentos)
+    expect(e.expedicao!.grupo[2]!.runas[0]).toBeNull()
   })
   it('vencer desce um andar; perder recomeça o mesmo, com todos curados e um prêmio menor', () => {
     let vitorias = 0, derrotas = 0
@@ -81,8 +82,8 @@ describe('expedição', () => {
     expect(dano('agua').every((x) => x.tipo === 'dano' && x.resistiu)).toBe(true)
     expect(dano('fogo').some((x) => x.tipo === 'dano' && !x.resistiu)).toBe(true)
   })
-  it('heróis entram um por vitória, uma vez só, e usam o feitiço próprio', () => {
-    const forte = novoJogo(1, 0)
+  it('professores entram um por vitória, uma vez só, e usam o feitiço próprio', () => {
+    const forte = antiga(1)
     let e: EstadoJogo = { ...forte, maiorAndar: 12, parada: 1, alunos: forte.alunos.map((a) => ({ ...a, nivel: 15 })) }
     const chegaram: (string | undefined)[] = []
     for (let k = 0; k < 4; k++) { e = concluirBatalha(iniciarExpedicao(e, 1)); chegaram.push(e.ultima!.heroi) }
@@ -117,5 +118,17 @@ describe('expedição', () => {
     expect(chanceDeVencer(forte, 10)).toBeGreaterThan(0.8)
     expect(chanceDeVencer(forte, 10)).toBe(chanceDeVencer(forte, 10))
     expect(e).toEqual(copia)
+  })
+  it('se só sobraram caídos no grupo, recomeça com todos curados em vez de perder na hora', () => {
+    const base: EstadoJogo = { ...novoJogo(1, 0), maiorAndar: 6, parada: 3 }
+    const venceu = { ...base, parada: 4, expedicao: { ...iniciarExpedicao(base).expedicao!, fase: 'venceu' as const, vidas: { 'heroi-quiteria': 0, 'aluno-1': 0, 'aluno-2': 0.6 } } }
+    const soCaidos = seguir({ ...venceu, grupo: ['heroi-quiteria', 'aluno-1'] })
+    expect(soCaidos.expedicao).toMatchObject({ andar: 4, fase: 'lutando', vidas: {} })
+    expect(batalhaDaExpedicao(soCaidos.expedicao!).duracao).toBeGreaterThan(0)
+    // Com alguém de pé, a descida continua e quem caiu segue caído.
+    expect(seguir(venceu).expedicao).toMatchObject({ andar: 4, vidas: venceu.expedicao.vidas })
+    // Quem acabou de entrar no grupo ainda não lutou e está inteiro.
+    const novato = { ...base.alunos[1]!, id: 'novato' }
+    expect(seguir({ ...venceu, alunos: [...venceu.alunos, novato], grupo: ['heroi-quiteria', 'novato'] }).expedicao!.vidas).toEqual(venceu.expedicao.vidas)
   })
 })

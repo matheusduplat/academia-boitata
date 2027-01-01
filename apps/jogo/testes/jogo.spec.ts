@@ -1,4 +1,5 @@
-import { abrirCom, expect, irPara, item, partida, partidaComProva, test } from './apoio'
+import { novoJogo } from '@boitata/combate'
+import { abrirCom, comecar, expect, irPara, item, partida, partidaComProva, test } from './apoio'
 
 test('entra com um nome e continua ao recarregar', async ({ page }) => {
   await page.goto('/')
@@ -6,6 +7,7 @@ test('entra com um nome e continua ao recarregar', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('pelo menos 2 letras')
   await page.getByLabel('Como quer ser chamado?').fill('Iara')
   await page.getByRole('button', { name: 'Jogar' }).click()
+  await comecar(page)
   await expect(page.getByRole('region', { name: 'Grupo' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('region', { name: 'Grupo' })).toBeVisible()
@@ -145,12 +147,28 @@ test('a venda pode ser desfeita, e item travado não sai', async ({ page }) => {
 })
 
 test('depois da derrota, diz o motivo e mostra quem mais ajudou', async ({ page }) => {
-  // Só um aluno, fraco e sem cura, contra o chefe.
-  const e = partida({ maiorAndar: 9, parada: 10 })
-  await abrirCom(page, { ...e, grupo: [e.alunos[1]!.id] })
+  // Só dois, fracos e sem cura, contra o chefe.
+  const inicio = novoJogo(7, Date.now(), 'icaro')
+  const e = { ...inicio, maiorAndar: 9, parada: 10, alunos: inicio.alunos.map((a) => ({ ...a, runas: ['fogo', 'vento', null] as typeof a.runas })), grupo: ['heroi-icaro', 'aluno-1'] }
+  await abrirCom(page, e)
   await expect(page.getByText('Faltou cura.')).toBeVisible({ timeout: 60_000 })
   await page.getByText('Quem mais ajudou na última luta').click()
   await expect(page.getByRole('row').filter({ hasText: e.alunos[1]!.nome })).toContainText('caiu')
+})
+
+test('a luta mostra quando o golpe pega na fraqueza', async ({ page }) => {
+  // O texto da cena é um desenho: o teste escuta o que ela manda escrever.
+  await page.addInitScript(() => {
+    const escritos: string[] = Object.assign(window, { escritos: [] as string[] }).escritos
+    for (const c of [CanvasRenderingContext2D, OffscreenCanvasRenderingContext2D]) {
+      const escrever = c.prototype.fillText
+      c.prototype.fillText = function (this: CanvasRenderingContext2D & OffscreenCanvasRenderingContext2D, texto: string, ...resto: [number, number]) { escritos.push(texto); escrever.call(this, texto, ...resto) }
+    }
+  })
+  // No terceiro andar do Forte há duas Sentinelas, fracas contra Sombra.
+  const e = partida({ maiorAndar: 22, parada: 23 })
+  await abrirCom(page, { ...e, alunos: e.alunos.map((a, i) => ({ ...a, nivel: 25, runas: i === 1 ? ['agua', 'sombra', null] : a.runas })) })
+  await expect.poll(() => page.evaluate(() => (window as unknown as { escritos: string[] }).escritos.some((t) => /^\d+ fraco!$/.test(t))), { timeout: 60_000 }).toBe(true)
 })
 
 test('o som pode ser desligado, e a escolha continua ao recarregar', async ({ page }) => {
@@ -173,7 +191,7 @@ test('melhora um item em uso vendo quanto ele aumenta', async ({ page }) => {
   const detalhe = page.getByRole('dialog')
   await expect(detalhe.getByRole('listitem').filter({ hasText: 'Vida' })).toContainText('+40+45')
   // O arredondamento não pode esconder o aumento.
-  await expect(detalhe.getByRole('listitem').filter({ hasText: 'Defesa' })).toContainText('+3,0+3,4')
+  await expect(detalhe.getByRole('listitem').filter({ hasText: 'Defesa' })).toContainText('+3+3,4')
   await detalhe.getByRole('button', { name: /^Melhorar/ }).click()
   await expect(detalhe.getByRole('heading')).toHaveText('Manto de Linho +1')
   await expect(detalhe.getByRole('listitem').filter({ hasText: 'Vida' })).toContainText('+45+50')
@@ -187,8 +205,21 @@ test('a marca aparece na entrada e no topo, e os ícones existem', async ({ page
   await expect.poll(carregou).toBe(true)
   await page.getByLabel('Como quer ser chamado?').fill('Iara')
   await page.getByRole('button', { name: 'Jogar' }).click()
+  await comecar(page)
   await expect(page.getByRole('banner')).toBeVisible()
   await expect.poll(carregou).toBe(true)
   const manifesto = await (await page.request.get('/manifest.json')).json() as { icons: { src: string }[] }
   for (const { src } of [...manifesto.icons, { src: 'icone-180.png' }, { src: 'icone.svg' }]) expect((await page.request.get(`/${src}`)).headers()['content-type'], src).toContain('image/')
+})
+
+test('ao tocar em um espaço de runa, as runas aparecem na tela', async ({ page }) => {
+  await abrirCom(page, partida())
+  await page.getByRole('navigation', { name: 'Seções' }).getByRole('button', { name: /Alunos/ }).click()
+  await page.getByRole('button', { name: /^Espaço 3/ }).click()
+  const lista = page.getByRole('group', { name: 'Runas guardadas' })
+  const barra = page.getByRole('navigation', { name: 'Seções' })
+  await expect.poll(async () => {
+    const [l, b] = [(await lista.boundingBox())!, (await barra.boundingBox())!]
+    return l.y >= 0 && l.y + l.height <= (b.y > l.y ? b.y : page.viewportSize()!.height)
+  }).toBe(true)
 })

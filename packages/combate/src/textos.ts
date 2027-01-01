@@ -40,10 +40,10 @@ export const SOBRE_RUNA: Record<Runa, string> = {
 }
 
 export const SOBRE_ATRIBUTO: Record<Atributo, string> = {
-  vida: 'Quanto dano o aluno aguenta antes de cair.',
+  vida: 'Quanto dano a pessoa aguenta antes de cair.',
   poder: 'Aumenta o dano, a cura e o escudo.',
-  defesa: 'Diminui o dano que ele recebe.',
-  velocidade: 'Quanto maior, mais vezes ele age.',
+  defesa: 'Diminui o dano que ela recebe.',
+  velocidade: 'Quanto maior, mais vezes ela age.',
   critico: 'Chance de um ataque sair 60% mais forte.',
   controle: 'Segura a corrupção: só o que passa deste valor faz o feitiço falhar.',
 }
@@ -53,7 +53,7 @@ export const SOBRE_MATERIA: Record<Materia, string> = {
   elementos: 'Rende mais com feitiços de dano, mas aguenta pouco.',
   alquimia: 'Rende mais com feitiços de cura e resiste bem à corrupção.',
   invocacao: 'Chama uma criatura que luta junto. A primeira runa decide o elemento dela. Se cair, ela volta depois de algumas ações.',
-  ilusao: 'Enquanto está de pé, os inimigos erram 20% dos golpes, e o grupo acha 25% mais itens e runas.',
+  ilusao: 'Enquanto está de pé, os inimigos erram 15% dos golpes, e o grupo acha 25% mais itens e runas.',
 }
 
 export const SOBRE_INIMIGO: Record<EspecieInimigo, string> = {

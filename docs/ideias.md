@@ -1,6 +1,6 @@
 # Ideias e melhorias
 
-Levantadas em 30/12/2026, vendo cada tela do jogo no celular e no computador e estudando outros idles. São propostas; o que já foi feito está marcado.
+Levantadas em 30/12/2026, vendo cada tela do jogo no celular e no computador. São propostas; o que já foi feito está marcado. Mais propostas e um calendário por mês em [novidades-2027.md](novidades-2027.md).
 
 ## 1. Melhorar o que já existe
 
@@ -38,16 +38,22 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 - [x] Botão "Testar" que leva à ficha com as runas já escolhidas.
 
 ### Geral
-- [ ] Menu de **Ajustes**: já tem trocar de jogador, dicas e apagar progresso. Também tem volume e mudo. Falta menos animação.
+- [x] Menu de **Ajustes**: trocar de jogador, volume e mudo, dicas, menos animação, cópia do progresso e apagar progresso.
 - [x] **Som e música,** feitos por código, sem baixar arquivos.
 - [ ] Botão "?" em cada tela, com um resumo de uma frase.
 - [ ] No aviso da Soneca, juntar itens iguais: "Cajado Torto ×2".
 
 ### Visuais novos
-- [ ] Brilho por raridade nos itens e um efeito ao achar um épico.
+- [x] Brilho por raridade nos itens e um efeito ao achar um épico.
 - [x] Desenho para cada um dos 24 feitiços.
 - [ ] Prédios da Escola que crescem a cada nível.
-- [ ] Apresentação do chefe ao entrar no andar 10.
+- [x] Apresentação do chefe ao entrar no andar dele.
+- [x] Golpes com pesos diferentes: crítico, golpe do chefe e quedas.
+- [x] Alunos e retratos redesenhados: rosto livre, roupa e arma próprias.
+- [x] Professores com roupa, arma e silhueta próprias.
+- [x] Os 3 chefes no estilo novo.
+- [x] Itens lendários, com nome e poder próprios, e a mesma chance de raridade em todos os andares.
+- [ ] Inimigos comuns no estilo novo, uma Ruína por vez.
 - [ ] Roupa de Mestre diferente por matéria, além da coroa.
 
 ## 2. Ideias novas, sem precisar de servidor
@@ -55,10 +61,11 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 - [x] **Relatório da luta:** quem mais causou dano, curou e aguentou, com um conselho.
 - [ ] **Tarefas do dia e da semana:** três simples por dia, como "vença 10 andares".
 - [ ] **Presença:** prêmio por dia de jogo, sem perder nada por faltar um dia.
-- [ ] **Bichos companheiros:** um por aluno, com bônus pequeno, saídos de ovos achados nas Ruínas. Mico, caramelo, arara, preguiça.
+- [ ] **Bichos companheiros:** um por aluno, com bônus pequeno e sem atacar. Mico, caramelo, arara, preguiça, tatu. Sem sorteio: o jogador os encontra vencendo andares e escolhe de quem cada um será. Adiado em 31/12/2026. Antes de fazer, decidir se a raposa da Invocação vira o bicho do próprio aluno, para não haver dois por pessoa na luta.
 - [ ] **Conjuntos de itens:** duas peças do mesmo lugar dão um bônus. Combina com cada Ruína ter itens próprios.
 - [ ] **Torre dos Sonhos como desafio sem fim:** só chefes, prêmio único por andar e recorde pessoal.
 - [ ] **Ruínas mais difíceis:** repetir uma Ruína vencida em um nível acima, com prêmios melhores.
+- [ ] **Épico raro também nos andares fundos:** a chance sobe 1 ponto por andar e chega perto de metade no andar 47.
 - [ ] **Juntar itens iguais** para subir a raridade, dando uso ao que hoje só se vende.
 - [ ] **Dois grupos salvos**, para trocar com um toque.
 - [ ] **Modo economia:** a luta segue sem desenhar a cena, para poupar bateria.
@@ -70,7 +77,7 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 - [ ] **Ranking** por andar mais fundo e por poder, com a sua posição sempre visível.
 - [ ] **Chefe do dia:** em um horário fixo, cada jogador manda um aluno, e todos lutam juntos.
 - [ ] **Casas da academia:** grupos de jogadores, com missões e um chefe da semana.
-- [ ] **Feira:** mercado entre jogadores, com ouro.
+- [ ] **Feira:** mercado entre jogadores, com ouro. Decidido fazer; está no planejamento.
 - [ ] **Temporadas** com tema, começando pelo Carnaval ou pelo São João.
 - [ ] **Duelo de grupos** sem tempo real, com uma defesa salva.
 
@@ -78,9 +85,9 @@ Era a tela mais pesada, com 5 telas de altura no celular. Agora são cerca de 2 
 
 - **Menu demais.** 17 seções assustam quem chega. Ficar em 5 e abrir o resto aos poucos.
 - **Moedas demais.** Uma moeda por modo confunde. Ficar em ouro e runas.
-- **Nove raridades e muitos filtros.** Quatro bastam.
+- **Nove raridades e muitos filtros.** Cinco bastam, com o lendário no topo.
 - **Ofertas na tela ao entrar.**
-- **Venda de itens por dinheiro real.** Traz risco legal, fraude e desequilíbrio.
+- **Venda por dinheiro real de itens que dão força.** Traz risco legal, fraude e desequilíbrio. Haverá venda por dinheiro real, depois da Feira; o que vender está a decidir no planejamento.
 - **Modo de luta manual.** O jogo é automático por decisão.
 
 ## 5. Ordem sugerida

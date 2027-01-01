@@ -7,9 +7,8 @@ import { soar } from '@/utility/som'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { Moeda } from '../Moeda'
 
-const decimal = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-/** Números inteiros, a não ser que o arredondamento esconda o aumento. */
-const antesEDepois = (a: number, b: number) => (Math.round(a) === Math.round(b) ? [decimal(a), decimal(b)] : [numero(a), numero(b)]) as [string, string]
+/** Abaixo de 20, com uma casa: o inteiro esconderia o aumento ou prometeria mais do que vem. */
+const exato = (n: number) => (n < 20 ? n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : numero(n))
 
 /** Cinco marcas que acendem a cada melhoria. */
 export function Marcas({ item, className }: { item: Item; className?: string }) {
@@ -28,11 +27,10 @@ export function Melhoria({ aluno, item }: { aluno: Aluno; item: Item }) {
     <div className="flex flex-1 flex-col gap-2.5 text-sm">
       <ul className="flex flex-1 flex-col gap-1">
         {ATRIBUTOS.filter((a) => item.bonus[a]).map((a) => {
-          const [antes, novo] = noMaximo ? [numero(item.bonus[a]!), ''] : antesEDepois(item.bonus[a]!, depois.bonus[a]!)
           return (
             <li key={a} className="flex flex-wrap items-center justify-between gap-x-2">
               <span className="text-muted-foreground">{NOME_ATRIBUTO[a]}</span>
-              <strong className="flex items-center gap-1 whitespace-nowrap tabular-nums">+{antes}{!noMaximo && <><ArrowRight className="size-3.5 text-muted-foreground" role="img" aria-label="passa para" /><span className="text-[#a9f57e]">+{novo}</span></>}</strong>
+              <strong className="flex items-center gap-1 whitespace-nowrap tabular-nums">+{exato(item.bonus[a]!)}{!noMaximo && <><ArrowRight className="size-3.5 text-muted-foreground" role="img" aria-label="passa para" /><span className="text-[#a9f57e]">+{exato(depois.bonus[a]!)}</span></>}</strong>
             </li>
           )
         })}

@@ -1,5 +1,6 @@
 import { NOME_RARIDADE, NOME_TIPO, PARTE_DA_SONECA, RUNAS, SONECA_MAXIMA } from '@boitata/combate'
 import { Moon, Sparkles } from 'lucide-react'
+import { useRef } from 'react'
 import {
   AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
@@ -14,18 +15,20 @@ const HORAS = SONECA_MAXIMA / 3600
 const PARTE = PARTE_DA_SONECA * 100
 export const SOBRE_SONECA = [
   `Com o jogo fechado, o grupo ganha ${PARTE}% do ouro e da experiência que ganharia com ele aberto, por até ${HORAS} horas.`,
-  'Itens e runas aparecem bem menos. Andares novos, só com o jogo aberto.',
+  'Em outra aba ou minimizado, o jogo continua aberto e rende normalmente.',
+  'Na Soneca, itens e runas aparecem bem menos. Andares novos, só com o jogo aberto.',
 ]
 
 /** O que o grupo trouxe enquanto o jogo ficou fechado. */
 export function Soneca() {
   const { ganhoSoneca: g, definir } = useJogo()
   const fechar = () => definir({ ganhoSoneca: null })
+  const continuar = useRef<HTMLButtonElement>(null)
   const cartao = 'flex items-center gap-2.5 rounded-xl bg-muted p-3'
 
   return (
     <AlertDialog open={!!g} onOpenChange={(aberto) => !aberto && fechar()}>
-      <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <AlertDialogContent initialFocus={continuar} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         {g && <>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
@@ -40,9 +43,10 @@ export function Soneca() {
               <div className={cartao}><Moeda className="size-6" /><div><dt className="text-sm text-muted-foreground">Ouro</dt><dd className="text-lg font-bold tabular-nums">+{numero(g.ouro)}</dd></div></div>
               <div className={cartao}><Sparkles className="size-6 shrink-0 text-[#5cbcff]" aria-hidden /><div><dt className="text-sm text-muted-foreground">Experiência</dt><dd className="text-lg font-bold tabular-nums">+{numero(g.xp)}</dd></div></div>
             </dl>
-            {g.niveis.length > 0 && (
-              <ul className="rounded-xl bg-muted p-3 text-sm" aria-label="Alunos que subiram de nível">
+            {g.niveis.length + g.reserva > 0 && (
+              <ul className="rounded-xl bg-muted p-3 text-sm" aria-label="Quem subiu de nível">
                 {g.niveis.map((n) => <li key={n.nome} className="flex justify-between gap-3"><span>{n.nome}</span><strong className="text-[#a9f57e] tabular-nums">nível {n.antes} para {n.depois}</strong></li>)}
+                {g.reserva > 0 && <li className="text-muted-foreground">{g.reserva === 1 ? 'Uma pessoa da reserva também subiu.' : `${g.reserva} pessoas da reserva também subiram.`}</li>}
               </ul>
             )}
             {g.itens.length + g.runas.length > 0 && (
@@ -60,7 +64,7 @@ export function Soneca() {
           </div>
           <AlertDialogFooter className="sm:items-center sm:justify-between">
             <Ajuda alvo="Modo Soneca" titulo="Modo Soneca" className="self-center text-sm text-muted-foreground">{SOBRE_SONECA}</Ajuda>
-            <AlertDialogAction className="h-11 px-6" onClick={fechar}>Continuar</AlertDialogAction>
+            <AlertDialogAction ref={continuar} className="h-11 px-6" onClick={fechar}>Continuar</AlertDialogAction>
           </AlertDialogFooter>
         </>}
       </AlertDialogContent>

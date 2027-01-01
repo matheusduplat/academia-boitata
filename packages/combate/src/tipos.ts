@@ -1,7 +1,9 @@
 export type Materia = 'runas' | 'elementos' | 'alquimia' | 'invocacao' | 'ilusao'
 export type Runa = 'fogo' | 'agua' | 'vento' | 'vida' | 'sombra'
 export type Elemento = Runa | 'neutro'
-export type Raridade = 'comum' | 'incomum' | 'raro' | 'epico'
+export type Raridade = 'comum' | 'incomum' | 'raro' | 'epico' | 'lendario'
+/** Poder de um item lendário na luta. */
+export type Dom = 'brasa' | 'pressa' | 'folego' | 'mare' | 'canto' | 'trilha'
 export type TipoItem = 'cajado' | 'manto' | 'amuleto'
 export type Traco = 'corajoso' | 'ganancioso' | 'cauteloso' | 'estudioso' | 'sereno'
 
@@ -48,7 +50,7 @@ export interface Aluno {
   runas: EspacosDeRuna
   equipamentos: Partial<Record<TipoItem, Item>>
   mestre: boolean
-  /** Preenchido só nos heróis únicos. */
+  /** Preenchido só nos professores. */
   heroi?: HeroiId
 }
 
@@ -99,7 +101,7 @@ export interface Lutador {
 export type Evento = { t: number } & (
   | { tipo: 'aura'; lider: string | null; materia: Materia | null }
   | { tipo: 'acao'; autor: string; nome: string; feitico: boolean; elemento: Elemento; alvos: string[] }
-  | { tipo: 'dano'; autor?: string; alvo: string; valor: number; critico: boolean; resistiu: boolean; vida: number; escudo: number; elemento: Elemento }
+  | { tipo: 'dano'; autor?: string; alvo: string; valor: number; critico: boolean; resistiu: boolean; fraqueza: boolean; vida: number; escudo: number; elemento: Elemento }
   | { tipo: 'cura'; autor?: string; alvo: string; valor: number; vida: number }
   | { tipo: 'escudo'; autor?: string; alvo: string; escudo: number }
   | { tipo: 'descontrole'; autor: string }

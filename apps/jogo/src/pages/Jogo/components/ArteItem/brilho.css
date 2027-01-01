@@ -1,0 +1,72 @@
+/* Brilho por raridade. Só o épico e o lendário têm luz em movimento, e ela passa uma vez. */
+.arte-item {
+  position: relative;
+  border-color: color-mix(in srgb, var(--cor) 35%, #0a1d22);
+  background: #0a1d22;
+}
+.arte-item[data-raridade='incomum'] {
+  border-color: color-mix(in srgb, var(--cor) 65%, #0a1d22);
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--cor) 24%, transparent), transparent 75%) #0a1d22;
+}
+.arte-item[data-raridade='raro'] {
+  border-color: var(--cor);
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--cor) 45%, transparent), transparent 78%) #0a1d22;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--cor) 45%, transparent);
+}
+.arte-item[data-raridade='epico'] {
+  border-color: var(--cor);
+  /* Raios parados atrás do item: reconhecíveis mesmo sem distinguir as cores. */
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--cor) 60%, transparent), transparent 80%),
+    repeating-conic-gradient(from 11deg at 50% 50%, color-mix(in srgb, var(--cor) 40%, transparent) 0 15deg, transparent 15deg 45deg) #0a1d22;
+  box-shadow: 0 0 0 1px #0a1d22, 0 0 0 2px var(--cor), 0 0 13px 2px color-mix(in srgb, var(--cor) 65%, transparent);
+}
+
+.arte-item[data-raridade='lendario'] {
+  border-color: #fff0c2;
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--cor) 75%, transparent), transparent 82%),
+    repeating-conic-gradient(from 0deg at 50% 50%, color-mix(in srgb, #ff6a24 65%, transparent) 0 10deg, transparent 10deg 30deg) #2a1206;
+  box-shadow: 0 0 0 1px #2a1206, 0 0 0 3px var(--cor), 0 0 18px 4px color-mix(in srgb, var(--cor) 75%, transparent);
+}
+
+/* Na borda de cima: um losango no raro, três no épico e uma coroa no lendário. */
+.arte-item:is([data-raridade='raro'], [data-raridade='epico'])::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  translate: -50% 0;
+  background: color-mix(in srgb, var(--cor) 60%, #fff);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.arte-item[data-raridade='lendario']::after {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 28px;
+  height: 14px;
+  translate: -50% 0;
+  background: linear-gradient(#fff3c8, var(--cor));
+  clip-path: polygon(0 15%, 25% 55%, 50% 0, 75% 55%, 100% 15%, 90% 100%, 10% 100%);
+}
+.arte-item[data-raridade='epico']::after {
+  width: 30px;
+  clip-path: polygon(0 50%, 14% 10%, 30% 50%, 50% 0, 70% 50%, 86% 10%, 100% 50%, 86% 90%, 70% 50%, 50% 100%, 30% 50%, 14% 90%);
+}
+
+.arte-item-luz { position: absolute; inset: 0; overflow: hidden; border-radius: 6px; pointer-events: none; }
+.arte-item-luz::before {
+  content: '';
+  position: absolute;
+  inset: -20% 25%;
+  background: linear-gradient(90deg, transparent, #ffffff8c, transparent);
+  transform: translateX(-260%) rotate(20deg);
+  animation: arte-item-luz 1.1s ease-in-out 0.35s 1;
+}
+@keyframes arte-item-luz { to { transform: translateX(260%) rotate(20deg) } }
+/* Com menos animação ficam a borda, os raios e os losangos; só a luz que passa some. */
+html[data-menos-animacao] .arte-item-luz { display: none; }

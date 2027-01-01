@@ -37,7 +37,15 @@ function regular() {
 }
 useVolumes.subscribe(regular)
 
+/** Outra aba assumiu o jogo: silêncio até recarregar. */
+let calado = false
+export function calar() {
+  calado = true
+  void mesa?.ctx.suspend().catch(() => {})
+}
+
 function abrir() {
+  if (calado) return
   if (!mesa) {
     try { const ctx = new AudioContext(); mesa = { ...criarMesa(ctx), ctx } } catch { return }
     regular()
@@ -47,7 +55,7 @@ function abrir() {
 }
 // O navegador só libera o som depois de um toque. Com a aba escondida, silêncio.
 for (const gesto of ['pointerdown', 'keydown'] as const) addEventListener(gesto, abrir, { capture: true, passive: true })
-document.addEventListener('visibilitychange', () => { if (mesa) void (document.visibilityState === 'visible' ? mesa.ctx.resume() : mesa.ctx.suspend()).catch(() => {}) })
+document.addEventListener('visibilitychange', () => { if (mesa && !calado) void (document.visibilityState === 'visible' ? mesa.ctx.resume() : mesa.ctx.suspend()).catch(() => {}) })
 
 /** A mesa, se o som já foi liberado e não está mudo. */
 export const mesaPronta = () => (mesa && mesa.ctx.state === 'running' && !useVolumes.getState().mudo ? mesa : null)

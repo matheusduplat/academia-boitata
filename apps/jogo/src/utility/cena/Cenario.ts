@@ -3,6 +3,7 @@ import { paisagemDe } from './cenarios'
 import { quantosArcos } from './cenarios/paisagem'
 import { desenharPiso } from './cenarios/piso'
 import { brilho, vinheta } from './efeitos'
+import { menosAnimacao } from '../animacao'
 
 /** Fundo, chão, luzes e poeira. Rola enquanto o grupo caminha. */
 export class Cenario {
@@ -21,7 +22,7 @@ export class Cenario {
   private poeira: { s: Sprite; x: number; y: number; v: number }[] = []
   private luzes: { quadro: (t: number) => void; halo: Sprite }[] = []
 
-  constructor(private altura: number, private chao: number, private calmo: boolean) {}
+  constructor(private altura: number, private chao: number) {}
 
   redimensionar(largura: number) {
     this.largura = largura
@@ -80,12 +81,18 @@ export class Cenario {
     for (const t of this.trechos) luzes.addChild(t.luzes)
     for (const c of [...(paisagem.ceu?.(L, chao) ?? []), ...this.longe, ...this.trechos.map((t) => t.parede), this.piso, luzes]) this.fundo.addChild(c)
     this.frente.addChild(vinheta(L, A))
-    if (!this.calmo) for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 26; i++) {
       const s = brilho(i % 3 ? '#ffd9a0' : '#a8f0ee', 5 + Math.random() * 7, 0.6)
       this.poeira.push({ s, x: Math.random() * L, y: Math.random() * A, v: 5 + Math.random() * 10 })
       luzes.addChild(s)
     }
+    this.acalmar(menosAnimacao())
     this.rolar(0)
+  }
+
+  /** Sem animação, a poeira parada no ar só sujaria a cena. */
+  acalmar(sim: boolean) {
+    for (const { s } of this.poeira) s.visible = !sim
   }
 
   /** A parede anda junto e o chão, mais perto, corre mais. */

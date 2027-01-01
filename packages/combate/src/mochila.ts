@@ -2,7 +2,7 @@
 import { pontuar } from './alunos.ts'
 import { grupoAtual, type EstadoJogo } from './estado.ts'
 import { feiticoDasRunas } from './feiticos.ts'
-import { custoMelhoria, melhorado, MELHORIA_MAXIMA, precoDe } from './itens.ts'
+import { custoMelhoria, lendarioDe, melhorado, MELHORIA_MAXIMA, precoDe } from './itens.ts'
 import type { Aluno, EspacosDeRuna, Item, Runa, TipoItem } from './tipos.ts'
 
 const trocarAluno = (e: EstadoJogo, id: string, fn: (a: Aluno) => Aluno) => e.alunos.map((a) => (a.id === id ? fn(a) : a))
@@ -26,7 +26,7 @@ export const melhoriasNaMochila = (e: EstadoJogo) => e.itens.filter((i) => grupo
 
 /**
  * Distribui os itens guardados onde dão o maior ganho de Poder de Combate, só entre quem está no grupo.
- * Com `achados`, mexe apenas neles e no que eles substituírem, sem desfazer escolhas do jogador.
+ * Com `achados`, mexe apenas neles e no que eles substituírem, sem desfazer escolhas do jogador nem tirar um lendário de quem o usa.
  */
 export function equiparMelhores(e: EstadoJogo, achados?: string[]): EstadoJogo {
   const livres = achados && new Set(achados)
@@ -35,6 +35,7 @@ export function equiparMelhores(e: EstadoJogo, achados?: string[]): EstadoJogo {
     let melhor: { aluno: string; item: string; ganho: number } | null = null
     for (const a of grupoAtual(s)) for (const i of s.itens) {
       if (livres && !livres.has(i.id)) continue
+      if (achados && a.equipamentos[i.tipo] && lendarioDe(a.equipamentos[i.tipo]!)) continue
       const ganho = ganhoAoEquipar(a, i)
       if (ganho > (melhor?.ganho ?? 0)) melhor = { aluno: a.id, item: i.id, ganho }
     }

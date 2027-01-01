@@ -1,6 +1,6 @@
 import type { Feito, Relatorio as Dados } from '@boitata/combate'
 import { Heart, ShieldHalf, Swords, type LucideIcon } from 'lucide-react'
-import { COR_MATERIA, numero } from '@/utility/enumsAndObject/visual'
+import { COR_TEXTO_MATERIA, numero } from '@/utility/enumsAndObject/visual'
 import { Ajuda } from '../Ajuda'
 
 const COLUNAS: { nome: string; sobre: string; cor: string; Icone: LucideIcon; valor: (a: Feito) => number }[] = [
@@ -9,19 +9,19 @@ const COLUNAS: { nome: string; sobre: string; cor: string; Icone: LucideIcon; va
   { nome: 'Aguentou', sobre: 'Quanto dano cada um recebeu no lugar dos outros.', cor: '#6fb2ff', Icone: ShieldHalf, valor: (a) => a.recebido },
 ]
 
-/** O que cada aluno fez na última luta, em três barras. */
+/** O que cada um fez na última luta, em três barras. */
 export function Relatorio({ dados }: { dados: Dados }) {
   return (
     <details className="group rounded-lg bg-muted px-3 py-2 text-sm">
       <summary className="flex min-h-8 cursor-pointer items-center font-semibold">Quem mais ajudou na última luta</summary>
       <table className="mt-2 w-full table-fixed border-separate border-spacing-x-1.5 border-spacing-y-1">
-        <thead><tr><th className="w-[27%] text-left font-normal text-muted-foreground"><span className="sr-only">Aluno</span></th>
+        <thead><tr><th className="w-[27%] text-left font-normal text-muted-foreground"><span className="sr-only">Nome</span></th>
           {COLUNAS.map(({ nome, sobre, cor, Icone }) => <th key={nome} scope="col" className="text-left font-semibold" style={{ color: cor }}><Ajuda alvo={<span className="flex items-center gap-1"><Icone className="size-3.5 shrink-0 max-sm:hidden" aria-hidden />{nome}</span>} titulo={nome} cor={cor} className="no-underline">{sobre}</Ajuda></th>)}
         </tr></thead>
         <tbody>
           {dados.alunos.map((a) => (
             <tr key={a.id}>
-              <th scope="row" className="truncate text-left font-semibold" style={{ color: COR_MATERIA[a.materia] }}>{a.nome}{a.caiu && <span className="block text-xs font-normal text-[#ff9d9d]">caiu</span>}</th>
+              <th scope="row" className="truncate text-left font-semibold" style={{ color: COR_TEXTO_MATERIA[a.materia] }}>{a.nome}{a.caiu && <span className="block text-xs font-normal text-[#ff9d9d]">caiu</span>}</th>
               {COLUNAS.map(({ nome, cor, valor }) => {
                 const maior = Math.max(1, ...dados.alunos.map(valor))
                 const v = valor(a)

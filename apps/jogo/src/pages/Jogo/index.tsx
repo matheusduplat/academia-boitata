@@ -1,10 +1,14 @@
 import { useEffect, useLayoutEffect } from 'react'
 import horizontal from '@/assets/marca/horizontal.svg'
+import { Escolha } from '@/pages/Escolha'
+import { OutraAba } from '@/pages/OutraAba'
+import { menosAnimacao } from '@/utility/animacao'
 import { numero } from '@/utility/enumsAndObject/visual'
 import { useExpedicao } from '@/utility/hooks/Jogo/useExpedicao'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
 import { useMetas } from '@/utility/hooks/Jogo/useMetas'
 import { usePresenca } from '@/utility/hooks/Jogo/usePresenca'
+import { useOutraAba } from '@/utility/salvamento'
 import { Ajuda } from './components/Ajuda'
 import { Ajustes } from './components/Ajustes'
 import { Controles } from './components/Controles'
@@ -33,7 +37,14 @@ function Batalha() {
 
 const TELAS = { batalha: Batalha, alunos: Alunos, mochila: Mochila, grimorio: Grimorio, escola: Escola }
 
+/** Com o mesmo progresso aberto em outra aba, ou antes de escolher o professor, o jogo sai da tela inteiro, e nada dele roda por trás. */
 export default function Jogo() {
+  const { aberta } = useOutraAba()
+  const escolhendo = useJogo((s) => s.escolhendo)
+  return aberta ? <OutraAba /> : escolhendo ? <Escolha /> : <Partida />
+}
+
+function Partida() {
   usePresenca()
   useMetas()
   const { terminouLuta } = useExpedicao()
@@ -43,7 +54,7 @@ export default function Jogo() {
   useLayoutEffect(() => { scrollTo(0, 0) }, [aba])
   // A prova é pedida lá embaixo, na ficha; a tela sobe para a pessoa assistir.
   const emProva = !!jogo.prova
-  useEffect(() => { if (emProva) scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }, [emProva])
+  useEffect(() => { if (emProva) scrollTo({ top: 0, behavior: menosAnimacao() ? 'auto' : 'smooth' }) }, [emProva])
 
   return (
     <>

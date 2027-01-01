@@ -2,7 +2,7 @@ import { MELHORIA_MAXIMA, NOME_RARIDADE, NOME_TIPO, TIPOS_ITEM, type Aluno, type
 import { Gem, Shirt, Wand, type LucideIcon } from 'lucide-react'
 import { COR_RARIDADE } from '@/utility/enumsAndObject/visual'
 import { Ajuda } from '../Ajuda'
-import { ArteItem } from '../ArteItem'
+import { ArteItem, cartaoDaRaridade, PoderLendario } from '../ArteItem'
 import { Marcas, Melhoria } from '../Melhoria'
 
 const ICONE: Record<TipoItem, LucideIcon> = { cajado: Wand, manto: Shirt, amuleto: Gem }
@@ -20,11 +20,12 @@ export function Equipamentos({ aluno }: { aluno: Aluno }) {
           )
           const cor = COR_RARIDADE[item.raridade]
           return (
-            <li key={t} className="flex flex-col gap-2 rounded-lg border-2 p-2.5" style={{ borderColor: `${cor}99`, background: `linear-gradient(${cor}26, transparent 60%), var(--muted)` }}>
+            <li key={t} className="flex flex-col gap-2 rounded-lg border-2 bg-muted p-2.5" style={cartaoDaRaridade(item.raridade)}>
               <div className="flex items-start gap-2">
                 <ArteItem item={item} className="sm:max-lg:size-12" />
                 <div className="min-w-0"><p className="leading-tight font-semibold" style={{ color: cor }}>{item.nome}{!!item.melhoria && ` +${item.melhoria}`}</p><p className="text-xs text-muted-foreground">{NOME_RARIDADE[item.raridade]}, nv. {item.nivel}</p></div>
               </div>
+              <PoderLendario item={item} className="text-xs" />
               <Marcas item={item} />
               <Melhoria aluno={aluno} item={item} />
             </li>

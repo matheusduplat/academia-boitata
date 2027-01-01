@@ -3,9 +3,9 @@ import { ganhoAoEquipar, equipar, grupoAtual, melhorado, MELHORIA_MAXIMA, NOME_M
 import { ArrowRight, Gem, Shirt, Wand, X, Zap, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { COR_MATERIA, COR_RARIDADE, numero } from '@/utility/enumsAndObject/visual'
+import { COR_RARIDADE, COR_TEXTO_MATERIA, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
-import { ArteItem } from '../ArteItem'
+import { ArteItem, PoderLendario } from '../ArteItem'
 import { Marcas, Melhoria } from '../Melhoria'
 import { Retrato } from '../Retrato'
 
@@ -32,6 +32,7 @@ function Detalhe({ aluno, tipo }: { aluno: Aluno; tipo: TipoItem }) {
           <Marcas item={item} className="mt-2.5" />
         </div>
       </div>
+      <PoderLendario item={item} className="text-sm" />
       <p className="flex items-center justify-between gap-2 rounded-lg bg-background px-3 py-2">
         <span className="flex items-center gap-1.5 text-sm"><Zap className="size-4 text-[#ffd98a]" aria-hidden /> Poder de {aluno.nome}</span>
         <strong className="flex items-center gap-1.5 tabular-nums">{numero(poder)}{!noMaximo && <><ArrowRight className="size-4 text-muted-foreground" role="img" aria-label="passa para" /><span className="text-[#a9f57e]">{numero(poderDepois)}</span></>}</strong>
@@ -40,7 +41,7 @@ function Detalhe({ aluno, tipo }: { aluno: Aluno; tipo: TipoItem }) {
       {outro && outro.ganho > 0 && (
         <div className="flex items-center gap-3 border-t border-border pt-3">
           <ArteItem item={outro.i} className="size-12" />
-          <p className="min-w-0 flex-1 text-sm leading-tight">Há um melhor guardado: <strong style={{ color: COR_RARIDADE[outro.i.raridade] }}>{outro.i.nome}</strong>, <span className="text-[#a9f57e]">+{numero(outro.ganho)} de poder</span></p>
+          <p className="min-w-0 flex-1 text-sm leading-tight">Há um melhor guardado: <strong style={{ color: COR_RARIDADE[outro.i.raridade] }}>{outro.i.nome}</strong>, {NOME_RARIDADE[outro.i.raridade].toLowerCase()}, <span className="text-[#a9f57e]">+{numero(outro.ganho)} de poder</span></p>
           <Button variant="secondary" className="h-10 px-3" onClick={() => aplicar((e) => equipar(e, aluno.id, outro.i.id))}>Trocar</Button>
         </div>
       )}
@@ -64,8 +65,8 @@ export function ItensEmUso() {
           <li key={a.id} className="flex items-center gap-2.5 rounded-xl bg-muted p-2.5">
             <div className="w-16 shrink-0 text-center sm:w-20">
               <Retrato aluno={a} className="mx-auto size-14 rounded-lg" />
-              <strong className="mt-1 block truncate text-sm leading-tight">{a.nome}</strong>
-              <span className="block truncate text-xs" style={{ color: COR_MATERIA[a.materia] }}>{jogo.grupo.includes(a.id) ? NOME_MATERIA[a.materia] : 'Reserva'}</span>
+              <strong className="mt-1 block text-sm leading-tight wrap-break-word">{a.nome}</strong>
+              <span className="block truncate text-xs" style={{ color: COR_TEXTO_MATERIA[a.materia] }}>{jogo.grupo.includes(a.id) ? NOME_MATERIA[a.materia] : 'Reserva'}</span>
             </div>
             <ul className="grid min-w-0 flex-1 grid-cols-3 gap-2" aria-label={`Itens de ${a.nome}`}>
               {TIPOS_ITEM.map((t) => {
@@ -74,11 +75,11 @@ export function ItensEmUso() {
                 if (!item) return <li key={t} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border text-center text-xs text-muted-foreground"><Icone className="size-5 opacity-60" aria-hidden /> Sem {NOME_TIPO[t].toLowerCase()}</li>
                 return (
                   <li key={t}>
-                    <button type="button" onClick={() => setAberto({ aluno: a.id, tipo: t })} aria-label={`Ver ${item.nome}, de ${a.nome}`}
+                    <button type="button" onClick={() => setAberto({ aluno: a.id, tipo: t })} aria-label={`Ver ${item.nome}, ${NOME_RARIDADE[item.raridade].toLowerCase()}, de ${a.nome}`}
                       className="flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-lg bg-background p-1.5 outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring">
                       <ArteItem item={item} className="size-14 sm:size-16" />
                       <Marcas item={item} className="w-full px-1" />
-                      <span className="text-xs font-semibold text-muted-foreground">nv. {item.nivel}</span>
+                      <span className="text-center text-xs leading-tight font-semibold text-muted-foreground"><span className="block" style={{ color: COR_RARIDADE[item.raridade] }}>{NOME_RARIDADE[item.raridade]}</span> nv. {item.nivel}</span>
                     </button>
                   </li>
                 )

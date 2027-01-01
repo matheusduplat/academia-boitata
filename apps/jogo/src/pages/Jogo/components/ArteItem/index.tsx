@@ -1,7 +1,9 @@
-import type { Item, TipoItem } from '@boitata/combate'
-import type { ReactNode } from 'react'
+import { lendarioDe, type Item, type Raridade, type TipoItem } from '@boitata/combate'
+import { Sparkles } from 'lucide-react'
+import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { COR_RARIDADE } from '@/utility/enumsAndObject/visual'
+import './brilho.css'
 
 const T = { stroke: '#150f1c', strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
 
@@ -72,15 +74,58 @@ const ARTE: Record<string, ReactNode> = {
     {cordao('#4a3a3a')}
     <path d="M32 29l13 8v15L32 60 19 52V37z" fill="#3f3444" {...T} /><path d="M32 56c-10-4-9-12-3-20c1 4 4 4 4 0c7 6 9 16-1 20" fill="#ff6a24" /><path d="M32 55c-5-3-4-7-1-11c4 4 6 8 1 11" fill="#ffd35c" /><g fill="#ff9a4c"><circle cx="24" cy="41" r="1.300" /><circle cx="41" cy="47" r="1.300" /></g>
   </>,
+  'Cajado do Boitatá': <>
+    {haste(RETA, '#8a2f1c', '#ff8a4c')}{faixa(23, 45, '#ffd35c')}
+    <path d="M30 33C24 22 30 10 40 5c-1 5 1 7 4 8c2-5 6-8 11-8c-2 5 0 8 3 11c4 9-2 20-12 21c-7 1-13 0-16-4z" fill="#f2541b" {...T} /><path d="M36 30c-3-7 1-13 6-15c1 4 4 4 7 3c4 6 1 13-4 15c-4 1-7 0-9-3z" fill="#ffb640" />
+    <ellipse cx="43" cy="25" rx="6.500" ry="4.600" fill="#fff3c8" {...T} strokeWidth="1.600" /><ellipse cx="43" cy="25" rx="1.700" ry="3.800" fill="#150f1c" />
+  </>,
+  'Cajado do Saci': <>
+    {haste(RETA, '#6b4a2c', '#b98a55')}{faixa(23, 45, '#e23b3b')}
+    <g fill="none" strokeLinecap="round"><path d="M33 31C47 36 60 29 57 21C54 14 38 16 40 22C42 27 53 25 51 20" stroke="#150f1c" strokeWidth="7" /><path d="M33 31C47 36 60 29 57 21C54 14 38 16 40 22C42 27 53 25 51 20" stroke="#bdf3e2" strokeWidth="3.600" /></g>
+    <path d="M35 15C36 6 46 2 56 7c3 2 3 5 0 6c-3 0-4-1-6-1c0 2 1 3 1 5c-5-2-11-2-16-2z" fill="#e23b3b" {...T} /><path d="M39 11c2-4 7-6 12-4" stroke="#ff9a8a" strokeWidth="1.800" fill="none" strokeLinecap="round" />
+  </>,
+  'Manto da Mula sem Cabeça': capa('#7a2f45', '#4d1b30', '#1d0c16', <>
+    <path d="M24 24c-2-8 3-10 4-16c4 3 4 6 4 8c2-2 4-3 4-6c5 5 6 10 3 14c-3 5-13 5-15 0z" fill="#ff7a2e" {...T} /><path d="M28 24c-1-4 2-5 3-8c3 3 5 6 3 9c-2 2-5 2-6-1z" fill="#ffe08a" />
+    <path d="M15 40l4 4-2 5M47 38l-4 5 3 5" stroke="#ff9a4c" strokeWidth="1.900" fill="none" strokeLinecap="round" /><path d="M25 36v5a7 7 0 0 0 14 0v-5h-3.500v5a3.500 3.500 0 0 1-7 0v-5z" fill="#ffd35c" {...T} strokeWidth="1.600" />
+  </>),
+  'Manto do Ipupiara': capa('#2f9c92', '#17605f', '#082a33', <>
+    <path d="M46 23l9 3-3 4 6 4-4 4 4 6-6 1zM18 23l-9 3 3 4-6 4 4 4-4 6 6 1z" fill="#ff7b66" {...T} strokeWidth="1.600" />
+    <path d="M20 39q3 4 6 0t6 0t6 0t6 0M17 46q3.500 4 7 0t7 0t7 0t7 0" stroke="#a8f0dc" strokeWidth="1.700" fill="none" strokeLinecap="round" /><path d="M7 55q4-6 8-1t8 0t9 0t9 0t8 0t8 1" stroke="#e6fbff" strokeWidth="2.400" fill="none" strokeLinecap="round" /><circle cx="32" cy="32" r="3.400" fill="#fff8ea" {...T} strokeWidth="1.600" />
+  </>),
+  'Amuleto da Iara': <>
+    {cordao('#9be8f0')}
+    <path d="M32 30C40 41 46 45 44 52C42 60 22 60 20 52C18 45 24 41 32 30z" fill="#35b6d6" {...T} /><path d="M26 50c0 5 8 7 13 3" stroke="#d8fbff" strokeWidth="2" fill="none" strokeLinecap="round" />
+    <path d="M32 54V45M32 47c-6 1-8-2-8-5c5-1 8 1 8 5zM32 47c6 1 8-2 8-5c-5-1-8 1-8 5z" fill="#eafff4" {...T} strokeWidth="1.300" /><circle cx="17" cy="38" r="2.200" fill="#fff8ea" {...T} strokeWidth="1.300" /><circle cx="47" cy="38" r="2.200" fill="#fff8ea" {...T} strokeWidth="1.300" />
+  </>,
+  'Amuleto do Curupira': <>
+    {cordao('#5f8a3a')}
+    <path d="M32 29l14 7c2 12-4 20-14 25C22 56 16 48 18 36z" fill="#3f7d3a" {...T} /><path d="M32 33l10 5c1 8-3 14-10 18z" fill="#2b5a2b" />
+    <path d="M29 53c-4-1-5-5-4-9c0-3 3-5 6-4c4 1 4 4 3 7s-1 7-5 6z" fill="#ffb640" {...T} strokeWidth="1.500" /><g fill="#ffb640" {...T} strokeWidth="1.100"><circle cx="26" cy="38" r="2" /><circle cx="31" cy="36.500" r="1.900" /><circle cx="35.500" cy="38" r="1.700" /><circle cx="38.500" cy="41" r="1.500" /></g>
+  </>,
 }
 const RESERVA: Record<TipoItem, string> = { cajado: 'Cajado Torto', manto: 'Manto de Linho', amuleto: 'Amuleto de Cobre' }
 
-/** Desenho do item em um quadro com a cor da raridade. */
+/** Cartão em volta do item: o comum some no fundo para os melhores aparecerem. Fundo mais forte tira a leitura do texto. */
+export function cartaoDaRaridade(raridade: Raridade): CSSProperties {
+  const cor = COR_RARIDADE[raridade]
+  if (raridade === 'comum') return { borderColor: 'var(--border)' }
+  if (raridade === 'incomum') return { borderColor: `${cor}4d` }
+  if (raridade === 'raro') return { borderColor: `${cor}99` }
+  return { borderColor: cor, background: `linear-gradient(${cor}14, transparent 70%), var(--muted)` }
+}
+
+/** Desenho do item em um quadro com a cor e o brilho da raridade. */
 export function ArteItem({ item, className }: { item: Item; className?: string }) {
-  const cor = COR_RARIDADE[item.raridade]
   return (
-    <span className={cn('grid size-14 shrink-0 place-items-center rounded-lg border-2', className)} style={{ borderColor: cor, background: `radial-gradient(circle at 50% 40%, ${cor}66, #0a1d22 78%)` }}>
+    <span data-raridade={item.raridade} className={cn('arte-item grid size-14 shrink-0 place-items-center rounded-lg border-2', className)} style={{ '--cor': COR_RARIDADE[item.raridade] } as CSSProperties}>
       <svg viewBox="0 0 64 64" className="size-[88%]" aria-hidden>{ARTE[item.nome] ?? ARTE[RESERVA[item.tipo]]}</svg>
+      {(item.raridade === 'epico' || item.raridade === 'lendario') && <span className="arte-item-luz" aria-hidden />}
     </span>
   )
+}
+
+/** O que o lendário faz na luta; nos outros itens, nada. */
+export function PoderLendario({ item, className }: { item: Item; className?: string }) {
+  const l = lendarioDe(item)
+  return l ? <p className={cn('flex items-start gap-1.5 leading-snug font-semibold text-[#ffd08a]', className)}><Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden /> {l.descricao}</p> : null
 }

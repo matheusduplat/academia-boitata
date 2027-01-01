@@ -1,13 +1,15 @@
 import { equiparMelhores, explicarFeitico, feiticoDasRunas, grupoAtual, melhoriasNaMochila, NIVEL_MAXIMO, NOME_MATERIA, poderDeCombate, poderDoGrupo, SOBRE_MATERIA, TAMANHO_GRUPO, xpParaSubir } from '@boitata/combate'
 import { Plus, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { COR_ELEMENTO, COR_MATERIA, numero } from '@/utility/enumsAndObject/visual'
+import { COR_ELEMENTO, COR_MATERIA, COR_TEXTO_MATERIA, numero } from '@/utility/enumsAndObject/visual'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { useVidas } from '@/utility/hooks/Jogo/useVidas'
 import { Ajuda, AjudaDoBotao } from '../Ajuda'
 import { Retrato } from '../Retrato'
 
 export function PainelDoGrupo() {
-  const { jogo, vidas, aplicar, definir } = useJogo()
+  const { jogo, aplicar, definir } = useJogo()
+  const { vidas } = useVidas()
   const grupo = grupoAtual(jogo)
   const melhorias = melhoriasNaMochila(jogo)
 
@@ -30,10 +32,10 @@ export function PainelDoGrupo() {
                 <Retrato aluno={a} className={`w-full shrink-0 max-sm:aspect-square sm:w-24 ${vida <= 0 ? 'grayscale' : ''}`} />
                 <span className="flex min-w-0 flex-1 flex-col justify-between gap-1.5 px-1 py-1.5 sm:p-2.5">
                   <span className="flex justify-between gap-x-2 max-sm:flex-col max-sm:text-xs max-sm:leading-tight sm:items-baseline">
-                    <strong className="line-clamp-2 sm:truncate">{a.nome}</strong>
+                    <strong className="line-clamp-2 sm:leading-tight">{a.nome}</strong>
                     <span className="shrink-0 text-xs text-muted-foreground sm:text-sm">nv. {a.nivel}</span>
                   </span>
-                  <span className="flex justify-between gap-2 text-sm max-sm:hidden"><span style={{ color: COR_MATERIA[a.materia] }}>{NOME_MATERIA[a.materia]}</span><span className="font-semibold tabular-nums">{numero(poderDeCombate(a))}</span></span>
+                  <span className="flex justify-between gap-2 text-sm max-sm:hidden"><span style={{ color: COR_TEXTO_MATERIA[a.materia] }}>{NOME_MATERIA[a.materia]}</span><span className="font-semibold tabular-nums">{numero(poderDeCombate(a))}</span></span>
                   <span className="flex flex-col gap-1" aria-label={`Vida ${Math.round(vida * 100)}%`}>
                     <span className="h-2.5 overflow-hidden rounded-full bg-[#0a1d22]"><span className="block h-full rounded-full transition-[width] duration-200" style={{ width: `${vida * 100}%`, background: vida < 0.35 ? '#ffd35c' : '#8fe07a' }} /></span>
                     <span className="h-1.5 overflow-hidden rounded-full bg-[#0a1d22]"><span className="block h-full rounded-full bg-[#5cbcff]" style={{ width: `${a.nivel >= NIVEL_MAXIMO ? 100 : (a.xp / xpParaSubir(a.nivel)) * 100}%` }} /></span>
@@ -47,7 +49,7 @@ export function PainelDoGrupo() {
           <li>
             <button type="button" onClick={() => definir({ aba: jogo.alunos.length > grupo.length ? 'alunos' : 'escola', abaDaEscola: 'matricula' })}
               className="flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 p-1 text-center sm:text-sm rounded-xl border-2 border-dashed border-border text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring">
-              <Plus className="size-6" aria-hidden /> {jogo.alunos.length > grupo.length ? 'Escolher aluno' : 'Matricular aluno'}
+              <Plus className="size-6" aria-hidden /> {jogo.alunos.length > grupo.length ? 'Escolher da reserva' : 'Matricular aluno'}
             </button>
           </li>
         )}

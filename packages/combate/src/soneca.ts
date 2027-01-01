@@ -1,4 +1,4 @@
-import { ganharXp } from './alunos.ts'
+import { repartirXp } from './alunos.ts'
 import { RUNAS } from './feiticos.ts'
 import { gerarItem } from './itens.ts'
 import { batalhaDaExpedicao, concluirBatalha, iniciarExpedicao, seguir } from './expedicao.ts'
@@ -16,7 +16,9 @@ const RECUO = 4
 const HORAS_POR_ITEM = 1
 const HORAS_POR_RUNA = 2
 /** Caminhada e pausa entre uma luta e outra. */
-const ENTRE_LUTAS = 3
+export const ENTRE_LUTAS = 3
+/** Tempo a mais depois de perder, para o jogador entender o que houve. */
+export const PAUSA_DA_DERROTA = 0.8
 
 export interface GanhoSoneca {
   segundos: number
@@ -26,6 +28,8 @@ export interface GanhoSoneca {
   itens: Item[]
   runas: Runa[]
   niveis: { nome: string; antes: number; depois: number }[]
+  /** Quantos da reserva subiram de nível. */
+  reserva: number
 }
 
 /**
@@ -39,7 +43,7 @@ export function renderAberto(e: EstadoJogo, segundos: number) {
   for (;;) {
     if (s.expedicao?.fase !== 'lutando') s = s.expedicao ? seguir(s) : iniciarExpedicao(s)
     const luta = batalhaDaExpedicao(s.expedicao!)
-    const dura = luta.duracao + (luta.vitoria ? ENTRE_LUTAS : ENTRE_LUTAS + 0.8)
+    const dura = luta.duracao + ENTRE_LUTAS + (luta.vitoria ? 0 : PAUSA_DA_DERROTA)
     s = concluirBatalha(s, luta)
     // Mede com a força de agora: na conta, ninguém sobe de nível, ganha itens ou entra no grupo.
     s = { ...s, alunos: e.alunos, grupo: e.grupo, itens: [] }
@@ -56,7 +60,7 @@ export function renderAberto(e: EstadoJogo, segundos: number) {
 
 /** Soma duas ausências quando o jogador saiu de novo sem fechar o aviso da primeira. */
 export const juntarSonecas = (a: GanhoSoneca, b: GanhoSoneca): GanhoSoneca => ({
-  segundos: a.segundos + b.segundos, noLimite: b.noLimite, ouro: a.ouro + b.ouro, xp: a.xp + b.xp,
+  segundos: a.segundos + b.segundos, noLimite: b.noLimite, ouro: a.ouro + b.ouro, xp: a.xp + b.xp, reserva: Math.max(a.reserva, b.reserva),
   itens: [...a.itens, ...b.itens], runas: [...a.runas, ...b.runas],
   niveis: [
     ...a.niveis.map((n) => ({ ...n, depois: b.niveis.find((m) => m.nome === n.nome)?.depois ?? n.depois })),
@@ -83,12 +87,13 @@ export function receberSoneca(e: EstadoJogo, agora: number): { estado: EstadoJog
   const ids = new Set(e.grupo)
   const estoque = { ...e.runas }
   for (const r of runas) estoque[r]++
-  const alunos = e.alunos.map((a) => (ids.has(a.id) ? ganharXp(a, xp) : a))
+  const alunos = repartirXp(e.alunos, ids, xp)
   const novo = { ...estado, semente, ouro: e.ouro + ouro, runas: estoque, itens: [...e.itens, ...itens], alunos }
   return {
     estado: equiparMelhores(novo, itens.map((i) => i.id)),
     ganho: {
       segundos, noLimite: fora >= SONECA_MAXIMA, ouro, xp, itens, runas,
+      reserva: alunos.filter((a, i) => !ids.has(a.id) && a.nivel > e.alunos[i]!.nivel).length,
       niveis: grupoAtual(e).map((a) => ({ nome: a.nome, antes: a.nivel, depois: alunos.find((b) => b.id === a.id)!.nivel })).filter((n) => n.depois > n.antes),
     },
   }

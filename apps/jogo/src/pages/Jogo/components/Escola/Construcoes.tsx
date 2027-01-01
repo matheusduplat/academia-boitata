@@ -13,7 +13,7 @@ export function Construcoes() {
   return (
     <section className="moldura p-4" aria-label="Obras">
       <h3 className="font-heading text-xl">Obras</h3>
-      <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">Cada prédio dá um bônus que vale para todos os alunos, para sempre.</p>
+      <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">Cada prédio dá um bônus que vale para alunos e professores, para sempre.</p>
       <ul className="mt-4 grid gap-3 md:grid-cols-3">
         {PREDIOS.map((c) => {
           const nivel = jogo.construcoes[c]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { localDo, poderDeCombate, simularBatalha } from '../src/index.ts'
+import { atributosDe, localDo, poderDeCombate, simularBatalha } from '../src/index.ts'
 import { aluno } from './apoio.ts'
 
 describe('batalha', () => {
@@ -82,5 +82,70 @@ describe('batalha', () => {
     const r = simularBatalha({ grupo, inimigos: ['rato', 'rato'], andar: 3, semente: 5, vidas: { g: 0.95 } })
     const primeira = r.eventos.find((x) => x.tipo === 'acao' && x.autor === 'al')
     expect(primeira).toMatchObject({ feitico: true, alvos: ['g'] })
+  })
+  it('quem desvia do golpe em área não queima', () => {
+    let desvios = 0, queimaduras = 0
+    for (const especie of ['boitata', 'mula'] as const) for (let semente = 0; semente < 80; semente++) {
+      const r = simularBatalha({ grupo: [aluno('g', 'runas'), aluno('il', 'ilusao'), aluno('al', 'alquimia')], inimigos: [especie], andar: 10, semente })
+      const chefe = `${especie}-0`
+      /** Turnos de queima que cada aluno ainda deve, só pelos golpes que o acertaram. */
+      const deve = new Map<string, number>()
+      let especial = false
+      let alvos = new Set<string>()
+      for (const e of r.eventos) {
+        if (e.tipo === 'acao') { especial = e.autor === chefe && e.feitico; alvos = new Set(e.autor === chefe ? e.alvos : []) }
+        else if (e.tipo === 'esquiva') { alvos.delete(e.alvo); if (especial && !deve.get(e.alvo)) desvios++ }
+        else if (e.tipo === 'dano' && e.autor === chefe && alvos.delete(e.alvo)) { if (especial) deve.set(e.alvo, 3) }
+        else if (e.tipo === 'dano' && e.autor === chefe && e.alvo !== chefe) {
+          queimaduras++
+          expect(deve.get(e.alvo) ?? 0, 'queimou sem ter sido acertado').toBeGreaterThan(0)
+          deve.set(e.alvo, deve.get(e.alvo)! - 1)
+        }
+      }
+    }
+    expect(desvios).toBeGreaterThan(30)
+    expect(queimaduras).toBeGreaterThan(100)
+  })
+  it('quem desvia da Maré Alta não fica lento', () => {
+    let desvios = 0, atrasos = 0
+    const grupo = [aluno('g', 'runas'), aluno('il', 'ilusao'), aluno('al', 'alquimia')].map((a) => ({ ...a, nivel: 40 }))
+    /** Maior espera, em passos da luta, entre duas ações de quem não está lento. */
+    const espera = new Map(grupo.map((a) => [a.id, Math.ceil(1000 / atributosDe(a).velocidade)]))
+    for (let semente = 0; semente < 60; semente++) {
+      const r = simularBatalha({ grupo, inimigos: ['ipupiara'], andar: 25, semente })
+      const quem = new Map(grupo.map((a) => [a.id, { antes: -1, lento: 0, sujo: false, desviou: false }]))
+      let mare = false
+      for (const e of r.eventos) {
+        const passo = Math.round(e.t / 0.22)
+        if (e.tipo === 'acao') {
+          mare = e.nome === 'Maré Alta'
+          const a = quem.get(e.autor)
+          if (!a) continue
+          if (a.antes >= 0) {
+            const demorou = passo - a.antes > espera.get(e.autor)!
+            if (a.sujo) { if (demorou) atrasos++ }
+            else { expect(demorou, 'ficou lento sem ter sido acertado').toBe(false); if (a.desviou) desvios++ }
+          }
+          a.lento--
+          Object.assign(a, { antes: passo, sujo: a.lento > 0, desviou: false })
+        } else if (mare && e.tipo === 'dano' && quem.has(e.alvo)) Object.assign(quem.get(e.alvo)!, { lento: 2, sujo: true })
+        else if (mare && e.tipo === 'esquiva') quem.get(e.alvo)!.desviou = true
+      }
+    }
+    expect(desvios).toBeGreaterThan(20)
+    expect(atrasos).toBeGreaterThan(20)
+  })
+  it('o dano avisa quando acerta a fraqueza, e só então', () => {
+    const contra = (runa: 'agua' | 'fogo', inimigo: 'boitata' | 'caixote') =>
+      simularBatalha({ grupo: [aluno('x', 'elementos', { runas: [runa, 'vento', null] })], inimigos: [inimigo], andar: 8, semente: 3 })
+        .eventos.flatMap((e) => (e.tipo === 'dano' && e.alvo === `${inimigo}-0` ? [e] : []))
+    for (const [golpes, elemento] of [[contra('agua', 'boitata'), 'agua'], [contra('fogo', 'caixote'), 'fogo']] as const) {
+      expect(golpes.some((e) => e.elemento === elemento)).toBe(true)
+      expect(golpes.some((e) => e.elemento === 'neutro')).toBe(true)
+      for (const e of golpes) expect(e.fraqueza).toBe(e.elemento === elemento)
+    }
+    const resistidos = contra('fogo', 'boitata').filter((e) => e.elemento === 'fogo')
+    expect(resistidos.length).toBeGreaterThan(0)
+    expect(resistidos.every((e) => e.resistiu && !e.fraqueza)).toBe(true)
   })
 })

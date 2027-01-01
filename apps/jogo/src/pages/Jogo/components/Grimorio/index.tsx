@@ -34,7 +34,7 @@ function Pagina({ feitico: f }: { feitico: Feitico }) {
       <ul className="flex flex-col gap-0.5 text-sm">{explicarFeitico(f).map((x) => <li key={x}>{x}</li>)}</ul>
       <div>
         <p className="font-semibold">Quem vai usar?</p>
-        <p className="mb-2 text-sm text-[#6b4a22]">Rende mais com alunos de {NOME_MATERIA[ideal]}.</p>
+        <p className="mb-2 text-sm text-[#6b4a22]">Rende mais com quem é de {NOME_MATERIA[ideal]}.</p>
         <ul className="flex flex-col gap-1.5">
           {grupoAtual(jogo).map((a) => {
             const faltam = runasQueFaltam(jogo, a.id, f.id)
@@ -87,7 +87,7 @@ export function Grimorio() {
           </ul>
           {ocultos.length > 0 && (
             <div className="mt-4 border-t border-[#b8965a] pt-3">
-              <p className="text-sm"><strong><Ajuda alvo={`Faltam ${ocultos.length}`} titulo="Como descobrir">{['Na ficha de um aluno, encaixe runas em uma mistura nova.', 'Aqui aparece uma das runas de cada receita. O resto é com você.']}</Ajuda></strong> <span className="text-[#6b4a22]">Misture runas novas na ficha de um aluno.</span></p>
+              <p className="text-sm"><strong><Ajuda alvo={`Faltam ${ocultos.length}`} titulo="Como descobrir">{['Na ficha de alguém, encaixe runas em uma mistura nova.', 'Aqui aparece uma das runas de cada receita. O resto é com você.']}</Ajuda></strong> <span className="text-[#6b4a22]">Misture runas novas na ficha de alguém.</span></p>
               <ul className="mt-2 flex flex-wrap gap-2" aria-label="Feitiços a descobrir">
                 {ocultos.map((f) => <li key={f.id} className="rounded-lg border-2 border-dashed border-[#b8965a] p-1"><Receita runas={receita(f).map((r, i) => (i === 0 ? r : null))} /></li>)}
               </ul>

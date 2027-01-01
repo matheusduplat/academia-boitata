@@ -1,11 +1,13 @@
 /** O estado salvo do jogo e o que se lê direto dele. */
-import { atributosDe, AURAS, criarAluno, MATERIAS_INICIAIS, mestresPorPoder, poderDeCombate } from './alunos.ts'
+import { ATRIBUTOS, atributosDe, AURAS, criarAluno, mestresPorPoder, NOME_MATERIA, poderDeCombate, TRACOS } from './alunos.ts'
 import { ESCOLA_VAZIA, type Construcoes } from './escola.ts'
-import { feiticoDasRunas } from './feiticos.ts'
+import { feiticoDasRunas, RUNAS } from './feiticos.ts'
+import { criarHeroi, HEROIS, inicioDe, INICIOS } from './herois.ts'
+import { NOME_RARIDADE, NOME_TIPO } from './itens.ts'
 import type { Relatorio } from './relatorio.ts'
 import { ANDARES } from './ruinas.ts'
 import { criarSorte } from './sorte.ts'
-import type { Aluno, EspacosDeRuna, HeroiId, Item, Runa } from './tipos.ts'
+import type { Aluno, HeroiId, Item, Runa } from './tipos.ts'
 
 export const TAMANHO_GRUPO = 4
 
@@ -28,6 +30,8 @@ export interface EstadoJogo {
   semente: number
   alunos: Aluno[]
   grupo: string[]
+  /** Professor escolhido no começo. Partidas de antes da escolha não têm. */
+  inicial?: HeroiId
   ouro: number
   runas: Record<Runa, number>
   itens: Item[]
@@ -52,18 +56,18 @@ export const sortear = (e: EstadoJogo) => {
   return { semente, sorte: criarSorte(semente) }
 }
 
-export function novoJogo(semente: number, agora: number): EstadoJogo {
+export function novoJogo(semente: number, agora: number, inicial: HeroiId = INICIOS[0]!.id): EstadoJogo {
   const sorte = criarSorte(semente)
-  const alunos: Aluno[] = []
-  const iniciais: EspacosDeRuna[] = [['agua', 'agua', null], ['fogo', 'vento', null], ['agua', 'vida', null]]
-  MATERIAS_INICIAIS.forEach((m, i) => alunos.push(criarAluno(`aluno-${i + 1}`, m, 1, sorte, alunos.map((a) => a.nome), iniciais[i])))
+  const inicio = inicioDe(inicial)
+  const alunos: Aluno[] = [{ ...criarHeroi(inicio.id, 1), runas: [...inicio.runas] }]
+  inicio.alunos.forEach(({ materia, runas }, i) => alunos.push(criarAluno(`aluno-${i + 1}`, materia, 1, sorte, alunos.map((a) => a.nome), [...runas])))
   return {
-    versao: 1, semente, alunos,
+    versao: 1, semente, alunos, inicial: inicio.id,
     grupo: alunos.map((a) => a.id),
     ouro: 0,
     runas: { fogo: 1, agua: 0, vento: 1, vida: 1, sombra: 0 },
     itens: [],
-    descobertos: alunos.map((a) => feiticoDasRunas(a.runas)!.feitico.id),
+    descobertos: [...new Set(alunos.map((a) => feiticoDasRunas(a.runas)!.feitico.id))],
     maiorAndar: 0,
     parada: 1,
     derrotas: 0,
@@ -75,6 +79,8 @@ export function novoJogo(semente: number, agora: number): EstadoJogo {
 }
 
 export const grupoAtual = (e: EstadoJogo) => e.grupo.map((id) => e.alunos.find((a) => a.id === id)!)
+/** A regra do grupo, em um lugar só: pelo menos um professor e pelo menos um aluno. Diz o que falta, ou null se está certo. */
+export const faltaNoGrupo = (grupo: Aluno[]): 'professor' | 'aluno' | null => (!grupo.some((a) => a.heroi) ? 'professor' : grupo.every((a) => a.heroi) ? 'aluno' : null)
 export const poderDoGrupo = (grupo: Aluno[]) => grupo.reduce((s, a) => s + poderDeCombate(a), 0)
 export const andarLiberado = (e: EstadoJogo) => Math.min(ANDARES, e.maiorAndar + 1)
 
@@ -84,3 +90,49 @@ export const auraDoGrupo = (grupo: Aluno[]) => {
 }
 
 export const vidaMaximaDe = (a: Aluno) => Math.round(atributosDe(a).vida)
+
+type Solto = Record<string, unknown>
+const objeto = (x: unknown): x is Solto => typeof x === 'object' && x !== null && !Array.isArray(x)
+const numeroBom = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0
+const inteiro = (x: unknown) => numeroBom(x) && Number.isInteger(x)
+const umDe = (x: unknown, opcoes: object) => typeof x === 'string' && Object.hasOwn(opcoes, x)
+const listaDe = (x: unknown, serve: (y: unknown) => boolean) => Array.isArray(x) && x.every(serve)
+const texto = (x: unknown) => typeof x === 'string'
+const runaBoa = (x: unknown) => (RUNAS as readonly unknown[]).includes(x)
+
+const itemValido = (x: unknown) => objeto(x) && texto(x.id) && texto(x.nome) && umDe(x.tipo, NOME_TIPO) && umDe(x.raridade, NOME_RARIDADE) && numeroBom(x.nivel)
+  && objeto(x.bonus) && Object.values(x.bonus).every(numeroBom)
+
+const alunoValido = (x: unknown) => objeto(x) && texto(x.id) && texto(x.nome) && umDe(x.materia, NOME_MATERIA) && umDe(x.traco, TRACOS)
+  && inteiro(x.nivel) && Number(x.nivel) >= 1 && numeroBom(x.xp) && (x.heroi === undefined || umDe(x.heroi, HEROIS))
+  && objeto(x.talento) && ATRIBUTOS.every((a) => numeroBom((x.talento as Solto)[a]))
+  && listaDe(x.runas, (r) => r === null || runaBoa(r)) && (x.runas as unknown[]).length === 3
+  && objeto(x.equipamentos) && Object.entries(x.equipamentos).every(([t, i]) => umDe(t, NOME_TIPO) && (i == null || itemValido(i)))
+
+const semRepetir = (l: unknown[]) => new Set(l).size === l.length
+
+/** Se dá para jogar com o que foi lido de um salvo. O que só versões antigas não tinham pode faltar. */
+export function partidaValida(x: unknown): boolean {
+  if (!objeto(x)) return false
+  const { alunos, grupo, runas, construcoes } = x
+  if (!listaDe(alunos, alunoValido) || !listaDe(grupo, texto)) return false
+  const ids = (alunos as Aluno[]).map((a) => a.id)
+  const doGrupo = grupo as string[]
+  return semRepetir(ids) && semRepetir(doGrupo) && doGrupo.length >= 1 && doGrupo.length <= TAMANHO_GRUPO && doGrupo.every((id) => ids.includes(id))
+    && numeroBom(x.ouro) && objeto(runas) && RUNAS.every((r) => inteiro(runas[r])) && listaDe(x.itens, itemValido) && listaDe(x.descobertos, texto)
+    && inteiro(x.maiorAndar) && numeroBom(x.semente) && numeroBom(x.ultimaVez)
+    && (x.inicial == null || INICIOS.some((i) => i.id === x.inicial))
+    && (x.parada == null || inteiro(x.parada)) && (x.metas == null || listaDe(x.metas, texto)) && (x.runasCompradas == null || inteiro(x.runasCompradas))
+    && (construcoes == null || (objeto(construcoes) && Object.keys(ESCOLA_VAZIA).every((c) => inteiro(construcoes[c]))))
+}
+
+const expedicaoBoa = (x: unknown) => objeto(x) && listaDe(x.grupo, alunoValido) && (x.grupo as unknown[]).length > 0 && inteiro(x.andar) && umDe(x.fase, { lutando: 1, venceu: 1, perdeu: 1 })
+  && objeto(x.vidas) && Object.values(x.vidas).every(numeroBom) && numeroBom(x.corrupcao) && numeroBom(x.determinacao) && numeroBom(x.semente)
+const ultimaBoa = (x: unknown) => objeto(x) && inteiro(x.andar) && numeroBom(x.ouro) && numeroBom(x.xp) && listaDe(x.itens, itemValido) && listaDe(x.runas, runaBoa)
+  && (x.relatorio === undefined || (objeto(x.relatorio) && Array.isArray(x.relatorio.alunos)))
+
+/** Se uma partida válida já tem tudo da versão atual; se não, precisa ser completada antes de abrir. */
+export const partidaCompleta = (x: EstadoJogo): boolean =>
+  !!x.parada && !!x.metas && !!x.construcoes && x.runasCompradas != null && inteiro(x.derrotas)
+  && (x.expedicao == null || expedicaoBoa(x.expedicao)) && (x.ultima == null || ultimaBoa(x.ultima))
+  && (x.prova == null || (alunoValido(x.prova.aluno) && numeroBom(x.prova.semente)))
