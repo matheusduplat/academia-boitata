@@ -18,13 +18,16 @@ Em **Sites > Adicionar site > Web app**, com um endereço temporário novo, ligu
 
 | Campo | Valor |
 |---|---|
-| Framework preset | Other |
+| Framework preset | NestJS |
 | Branch | `main` |
 | Node.js version | 24 |
 | Root directory | vazio |
-| Build command | `hospedagem` |
+| Build command | `npm run build` |
 | Package manager | npm |
-| Entry file | `apps/servidor/dist/hospedagem.js` |
+| Output directory | `dist` |
+| Entry file | `main.js` |
+
+O `npm run build` junta tudo na pasta `dist`, que liga sozinha, sem `node_modules`. O arquivo de entrada conta a partir dela: `dist/main.js` daria erro.
 
 Variáveis de ambiente:
 
