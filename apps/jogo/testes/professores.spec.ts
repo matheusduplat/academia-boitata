@@ -135,11 +135,11 @@ test.describe('escolha do professor', () => {
     await page.getByRole('button', { name: 'Apagar progresso' }).click()
     await page.getByRole('button', { name: 'Apagar e recomeçar' }).click()
     await expect(page.getByRole('heading', { name: TITULO })).toBeVisible()
-    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
+    await expect(page.locator('[data-aviso]')).toHaveCount(0)
     const restaurar = page.getByRole('button', { name: 'Já joguei antes: restaurar cópia' })
     const [seletor] = await Promise.all([page.waitForEvent('filechooser'), restaurar.click()])
     await seletor.setFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('nada') })
-    const aviso = page.locator('[data-sonner-toast]')
+    const aviso = page.locator('[data-aviso]')
     await expect(aviso).toContainText('Este arquivo não é uma cópia do jogo')
     await page.waitForTimeout(600)
     const a = (await aviso.boundingBox())!
@@ -189,6 +189,18 @@ test.describe('partidas de antes', () => {
     expect([...agora, saiu].sort()).toEqual(['Bento', 'Dandara', 'Moema', 'Tainá', 'Zuri das Marés'])
   })
 
+  test('dois professores no grupo: fica um, entra um aluno no lugar do outro, e o jogo conta', async ({ page }) => {
+    const base = partidaAntiga({ maiorAndar: 7, parada: 1 })
+    await abrirCom(page, { ...base, alunos: [...base.alunos, criarHeroi('quiteria', 5), criarHeroi('zuri', 5)], grupo: ['aluno-2', 'heroi-quiteria', 'heroi-zuri'] })
+    await expect(page.getByText('Agora só um professor luta por vez')).toBeVisible()
+    const e = await jogoDe(page)
+    expect(faltaNoGrupo(grupoAtual(e))).toBeNull()
+    expect(e.grupo).toHaveLength(3)
+    await page.reload()
+    await expect(grupo(page)).toBeVisible()
+    await expect(page.getByText('Agora só um professor luta por vez')).toBeHidden()
+  })
+
   test('com a Soneca aberta, nenhum aviso cobre o "Continuar"; eles vêm depois', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 })
     const base = partidaAntiga({ maiorAndar: 7, parada: 1, ultimaVez: Date.now() - 8 * 3600_000 })
@@ -198,7 +210,7 @@ test.describe('partidas de antes', () => {
     const continuar = page.getByRole('alertdialog').getByRole('button', { name: 'Continuar' })
     await expect(continuar).toBeVisible()
     await page.waitForTimeout(1500)
-    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
+    await expect(page.locator('[data-aviso]')).toHaveCount(0)
     await continuar.click()
     await expect(page.getByText(/Zuri das Marés entrou no lugar de .* Para acompanhar o grupo, subiu para o nível \d+\./)).toBeVisible()
     await expect(page.getByText(/metas cumpridas!/)).toBeVisible()
@@ -268,6 +280,23 @@ test.describe('aba Alunos', () => {
     await expect.poll(() => nomes(page)).toEqual([OUTRO, 'Moema', 'Dandara', ALUNA])
   })
 
+  test('com vaga no grupo, o professor da reserva troca com o de agora em vez de entrar junto', async ({ page }) => {
+    await abrirCom(page, { ...cheio(), grupo: ['heroi-quiteria', 'aluno-1'] })
+    await irPara(page, 'Alunos')
+    await page.getByRole('button', { name: `Trocar Dona Quitéria por ${OUTRO}` }).click()
+    await expect(page.getByText(`${OUTRO} entrou no lugar de Dona Quitéria.`)).toBeVisible()
+    expect(await nomes(page)).toEqual([OUTRO, 'Moema'])
+  })
+
+  test('na Batalha, só o professor leva a faixa com o cargo', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await abrirCom(page, cheio())
+    await expect(grupo(page).getByText('Professora', { exact: true })).toHaveCount(1)
+    await expect(grupo(page).getByRole('listitem').filter({ hasText: 'Dona Quitéria' })).toContainText('Professora')
+    const [faixa, nome] = [await grupo(page).getByText('Professora', { exact: true }).boundingBox(), await grupo(page).getByText('Dona Quitéria', { exact: true }).boundingBox()]
+    expect(faixa!.y + faixa!.height, 'a faixa não cobre o nome').toBeLessThanOrEqual(nome!.y)
+  })
+
   test('pelo teclado, o foco vai para a primeira troca possível e volta ao cancelar', async ({ page }) => {
     await abrirCom(page, cheio())
     await irPara(page, 'Alunos')
@@ -299,7 +328,7 @@ test.describe('aba Alunos', () => {
 
   test('no computador, o painel da batalha mostra os nomes inteiros', async ({ page }) => {
     const e = cheio()
-    await abrirCom(page, { ...e, alunos: [...e.alunos, criarHeroi('selma', 3)].map((a) => ({ ...a, nivel: 14 })), grupo: ['heroi-quiteria', 'heroi-zuri', 'heroi-selma', 'aluno-1'] })
+    await abrirCom(page, { ...e, alunos: [...e.alunos, criarHeroi('selma', 3)].map((a) => ({ ...a, nivel: 14 })), grupo: ['heroi-selma', 'aluno-1', 'aluno-2', 'aluno-3'] })
     for (const width of [1366, 1024]) {
       await page.setViewportSize({ width, height: 768 })
       await expect(grupo(page)).toContainText('Selma Espelho')

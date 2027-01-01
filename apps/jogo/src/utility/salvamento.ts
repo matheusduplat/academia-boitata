@@ -1,8 +1,8 @@
 /** Lê e grava o progresso no navegador sem nunca perder o que já estava lá. */
 import { partidaCompleta, partidaValida, type EstadoJogo } from '@boitata/combate'
-import { toast } from 'sonner'
 import { create } from 'zustand'
 import type { PersistStorage, StorageValue } from 'zustand/middleware'
+import { avisar } from '@/utility/avisos'
 import { recarregar } from './jogador'
 
 export interface Salvo { jogo: EstadoJogo; andarEscolhido: number | null; guia: boolean }
@@ -21,8 +21,8 @@ let parado = false
 let ilegivelSemCopia = false
 let avisouFalha = false
 
-// Este arquivo pode rodar antes de a tela de avisos estar pronta. No alto, porque embaixo cobriria o botão de começar e o da Soneca.
-const avisar = (titulo: string, description: string) => setTimeout(() => toast.error(titulo, { description, duration: 15_000, position: 'top-center' }), 0)
+// No alto, porque embaixo cobriria o botão de começar e o da Soneca.
+const avisarNoAlto = (titulo: string, description: string) => avisar.erro(titulo, { description, duration: 15_000, alto: true })
 
 /** Null quando o texto não é uma partida que dê para jogar. */
 function abrir(texto: string): StorageValue<Salvo> | null {
@@ -58,11 +58,11 @@ function copiar(chave: string, texto: string): boolean {
 export function preservar(chave: string) {
   const texto = localStorage.getItem(chave)
   if (texto === null) return
-  if (copiar(chave, texto)) avisar('Não deu para abrir seu progresso', 'Guardamos uma cópia neste navegador. Você vai começar uma partida nova.')
+  if (copiar(chave, texto)) avisarNoAlto('Não deu para abrir seu progresso', 'Guardamos uma cópia neste navegador. Você vai começar uma partida nova.')
   else {
     // Sem lugar para a cópia, melhor não salvar a partida nova do que apagar a antiga.
     parado = ilegivelSemCopia = true
-    avisar('Não deu para abrir seu progresso', 'Ele continua guardado, e por isso esta partida nova não será salva. Para começar de novo, use Apagar progresso nos Ajustes.')
+    avisarNoAlto('Não deu para abrir seu progresso', 'Ele continua guardado, e por isso esta partida nova não será salva. Para começar de novo, use Apagar progresso nos Ajustes.')
   }
 }
 
@@ -105,7 +105,7 @@ export const armazem: PersistStorage<Salvo | null> = {
     } catch {
       if (avisouFalha) return
       avisouFalha = true
-      avisar('O navegador não está salvando seu progresso', 'Pode faltar espaço. Abra os Ajustes e guarde uma cópia em arquivo para não perder o que ganhou.')
+      avisarNoAlto('O navegador não está salvando seu progresso', 'Pode faltar espaço. Abra os Ajustes e guarde uma cópia em arquivo para não perder o que ganhou.')
     }
   },
   removeItem: (chave) => {
@@ -122,7 +122,7 @@ export function restaurar({ version, state }: StorageValue<Salvo>) {
   try {
     localStorage.setItem(chaveAberta!, JSON.stringify({ version, state: { ...state, jogo: { ...state.jogo, ultimaVez: Date.now() } } }))
   } catch {
-    avisar('Não deu para restaurar a cópia', 'O navegador está sem espaço. Seu progresso atual continua como estava.')
+    avisarNoAlto('Não deu para restaurar a cópia', 'O navegador está sem espaço. Seu progresso atual continua como estava.')
     return
   }
   // Nada desta partida pode ser gravado por cima até a página recarregar.

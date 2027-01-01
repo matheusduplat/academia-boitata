@@ -18,12 +18,11 @@ export interface Expedicao {
   fase: 'lutando' | 'venceu' | 'perdeu'
   vidas: Record<string, number>
   corrupcao: number
-  determinacao: number
   semente: number
 }
 
 /** O que a última luta rendeu. */
-export interface Resultado { andar: number; vitoria: boolean; ouro: number; xp: number; itens: Item[]; runas: Runa[]; heroi?: HeroiId; relatorio?: Relatorio }
+export interface Resultado { andar: number; vitoria: boolean; ouro: number; xp: number; itens: Item[]; runas: Runa[]; heroi?: HeroiId; /** Quem foi achado pelo caminho. */ aluno?: string; relatorio?: Relatorio }
 
 export interface EstadoJogo {
   versao: 1
@@ -45,6 +44,8 @@ export interface EstadoJogo {
   metas: string[]
   construcoes: Construcoes
   runasCompradas: number
+  /** O jogador deixou o jogo trocar equipamentos pelos achados. Sem isto, um achado só ocupa lugar vazio. */
+  equiparSozinho?: boolean
   expedicao: Expedicao | null
   ultima: Resultado | null
   prova: { aluno: Aluno; semente: number } | null
@@ -79,8 +80,13 @@ export function novoJogo(semente: number, agora: number, inicial: HeroiId = INIC
 }
 
 export const grupoAtual = (e: EstadoJogo) => e.grupo.map((id) => e.alunos.find((a) => a.id === id)!)
-/** A regra do grupo, em um lugar só: pelo menos um professor e pelo menos um aluno. Diz o que falta, ou null se está certo. */
-export const faltaNoGrupo = (grupo: Aluno[]): 'professor' | 'aluno' | null => (!grupo.some((a) => a.heroi) ? 'professor' : grupo.every((a) => a.heroi) ? 'aluno' : null)
+/** O que quebra a regra do grupo: falta professor, falta aluno ou há mais de um professor. */
+export type ErroDoGrupo = 'professor' | 'aluno' | 'demais'
+/** A regra do grupo, em um lugar só: exatamente um professor e pelo menos um aluno. Devolve null se está certo. */
+export function faltaNoGrupo(grupo: Aluno[]): ErroDoGrupo | null {
+  const professores = grupo.filter((a) => a.heroi).length
+  return professores === 0 ? 'professor' : professores === grupo.length ? 'aluno' : professores > 1 ? 'demais' : null
+}
 export const poderDoGrupo = (grupo: Aluno[]) => grupo.reduce((s, a) => s + poderDeCombate(a), 0)
 export const andarLiberado = (e: EstadoJogo) => Math.min(ANDARES, e.maiorAndar + 1)
 
@@ -127,7 +133,7 @@ export function partidaValida(x: unknown): boolean {
 }
 
 const expedicaoBoa = (x: unknown) => objeto(x) && listaDe(x.grupo, alunoValido) && (x.grupo as unknown[]).length > 0 && inteiro(x.andar) && umDe(x.fase, { lutando: 1, venceu: 1, perdeu: 1 })
-  && objeto(x.vidas) && Object.values(x.vidas).every(numeroBom) && numeroBom(x.corrupcao) && numeroBom(x.determinacao) && numeroBom(x.semente)
+  && objeto(x.vidas) && Object.values(x.vidas).every(numeroBom) && numeroBom(x.corrupcao) && numeroBom(x.semente)
 const ultimaBoa = (x: unknown) => objeto(x) && inteiro(x.andar) && numeroBom(x.ouro) && numeroBom(x.xp) && listaDe(x.itens, itemValido) && listaDe(x.runas, runaBoa)
   && (x.relatorio === undefined || (objeto(x.relatorio) && Array.isArray(x.relatorio.alunos)))
 

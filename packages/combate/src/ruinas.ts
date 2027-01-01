@@ -13,22 +13,22 @@ const a = (vida: number, poder: number, defesa: number, velocidade: number, crit
 export const ESPECIES: Record<EspecieInimigo, Especie> = {
   rato: { nome: 'Rato de Fuligem', base: a(58, 10, 3, 95) },
   morcego: { nome: 'Morcego de Porão', base: a(44, 11, 2, 135, 12), fraco: 'vento' },
-  vela: { nome: 'Vela Perdida', base: a(56, 17, 2, 80), resiste: 'fogo', fraco: 'agua' },
+  vela: { nome: 'Vela Perdida', base: a(56, 15.5, 2, 80), resiste: 'fogo', fraco: 'agua' },
   caixote: { nome: 'Caixote Assombrado', base: a(125, 12, 16, 60), fraco: 'fogo' },
   zelador: { nome: 'Zelador Esquecido', base: a(230, 17, 8, 80), fraco: 'vida' },
-  boitata: { nome: 'Boitatá', base: a(430, 26, 9, 95, 8), resiste: 'fogo', fraco: 'agua' },
-  gato: { nome: 'Gato de Ladeira', base: a(44, 12, 3, 150, 14), fraco: 'agua' },
-  lampiao: { nome: 'Lampião Errante', base: a(60, 17, 3, 100), resiste: 'fogo', fraco: 'agua' },
+  boitata: { nome: 'Boitatá', base: a(285, 19, 9, 95, 8), resiste: 'fogo', fraco: 'agua' },
+  gato: { nome: 'Gato de Ladeira', base: a(44, 9.5, 3, 150, 14), fraco: 'agua' },
+  lampiao: { nome: 'Lampião Errante', base: a(60, 15, 3, 100), resiste: 'fogo', fraco: 'agua' },
   cao: { nome: 'Cão da Meia-Noite', base: a(82, 13, 5, 130, 8), resiste: 'sombra', fraco: 'vida' },
   pedra: { nome: 'Golem de Calçada', base: a(120, 13, 18, 72), fraco: 'vento' },
-  bonde: { nome: 'Bonde Fantasma', base: a(240, 15, 12, 100), fraco: 'vento' },
-  mula: { nome: 'Mula sem Cabeça', base: a(440, 23, 9, 120, 10), resiste: 'fogo', fraco: 'vento' },
+  bonde: { nome: 'Bonde Fantasma', base: a(180, 12.5, 12, 100), fraco: 'vento' },
+  mula: { nome: 'Mula sem Cabeça', base: a(255, 15.5, 9, 120, 10), resiste: 'fogo', fraco: 'vento' },
   siri: { nome: 'Siri de Muralha', base: a(112, 13, 17, 78), resiste: 'agua', fraco: 'fogo' },
-  gaivota: { nome: 'Gaivota Náufraga', base: a(48, 12, 3, 145, 12), fraco: 'vento' },
-  polvora: { nome: 'Barril de Pólvora', base: a(66, 19, 4, 85), resiste: 'fogo', fraco: 'agua' },
-  sentinela: { nome: 'Sentinela Vazia', base: a(98, 14, 10, 98, 6), resiste: 'vida', fraco: 'sombra' },
-  capitao: { nome: 'Capitão Náufrago', base: a(250, 16, 10, 98, 8), fraco: 'vida' },
-  ipupiara: { nome: 'Ipupiara', base: a(360, 23, 11, 105, 8), resiste: 'agua', fraco: 'fogo' },
+  gaivota: { nome: 'Gaivota Náufraga', base: a(48, 9.5, 3, 145, 12), fraco: 'vento' },
+  polvora: { nome: 'Barril de Pólvora', base: a(66, 14, 4, 85), resiste: 'fogo', fraco: 'agua' },
+  sentinela: { nome: 'Sentinela Vazia', base: a(90, 11.5, 10, 98, 6), resiste: 'vida', fraco: 'sombra' },
+  capitao: { nome: 'Capitão Náufrago', base: a(150, 11, 10, 98, 8), fraco: 'vida' },
+  ipupiara: { nome: 'Ipupiara', base: a(265, 16.5, 11, 105, 8), resiste: 'agua', fraco: 'fogo' },
   'eco-runas': { nome: 'Eco da Muralha', base: a(1630, 80, 14, 85) },
   'eco-elementos': { nome: 'Eco da Tormenta', base: a(1580, 54, 8, 90) },
   'eco-invocacao': { nome: 'Eco do Chamado', base: a(2160, 82, 9, 95) },
@@ -57,7 +57,7 @@ const POROES: Ruina = {
   /** Depois deste andar o grupo descansa e recupera boa parte da vida. */
   descanso: 5,
   /** Poder do grupo sugerido por andar; estimado com scripts/recomendar.ts. */
-  recomendado: [1150, 1200, 1200, 1250, 1300, 1400, 1700, 1800, 2300, 3100],
+  recomendado: [1150, 1200, 1200, 1250, 1300, 1400, 1700, 1800, 2200, 2500],
   inimigos: [
     ['rato', 'rato'],
     ['rato', 'morcego', 'rato'],
@@ -76,7 +76,7 @@ const LADEIRAS: Ruina = {
   nome: 'Ladeiras Assombradas',
   chefe: 'Mula sem Cabeça',
   descanso: 5,
-  recomendado: [2200, 2500, 2600, 2800, 3300, 3400, 3700, 3700, 4100, 5200],
+  recomendado: [1900, 2400, 2500, 2500, 2900, 3300, 3500, 3500, 3900, 3900],
   inimigos: [
     ['gato', 'gato'],
     ['gato', 'lampiao', 'gato'],
@@ -95,7 +95,7 @@ const FORTE: Ruina = {
   nome: 'Forte Esquecido',
   chefe: 'Ipupiara',
   descanso: 5,
-  recomendado: [4200, 5000, 5200, 5900, 6800, 7000, 7300, 7500, 7800, 9000],
+  recomendado: [3600, 4500, 4500, 4900, 5400, 5400, 6200, 6200, 6400, 7100],
   inimigos: [
     ['gaivota', 'gaivota'],
     ['siri', 'gaivota', 'siri'],
@@ -125,7 +125,7 @@ export function localDo(andar: number) {
 /** A partir da segunda Ruína a subida é mais íngreme, e a terceira já começa um degrau acima. */
 const alem = (andar: number, de: number) => Math.max(0, andar - de)
 const noForte = (andar: number, degrau: number, passo: number) => (andar > 20 ? degrau + passo * (andar - 20) : 0)
-export const vidaDoAndar = (andar: number) => 1 + 0.62 * (andar - 1) + alem(andar, 10) * 0.5 + noForte(andar, 9, 2.6)
-export const poderDoAndar = (andar: number) => 1 + 0.38 * (andar - 1) + alem(andar, 10) * 0.2 + noForte(andar, 3, 1.3)
+export const vidaDoAndar = (andar: number) => 1 + 0.62 * (andar - 1) + alem(andar, 10) * 0.4 + noForte(andar, 7.5, 2.2)
+export const poderDoAndar = (andar: number) => 1 + 0.38 * (andar - 1) + alem(andar, 10) * 0.15 + noForte(andar, 2.4, 1)
 export const xpDoAndar = (andar: number) => 14 + 6 * andar + alem(andar, 10) * 24 + noForte(andar, 900, 120)
 export const ouroDoAndar = (andar: number) => 8 + 4 * andar + noForte(andar, 30, 6)

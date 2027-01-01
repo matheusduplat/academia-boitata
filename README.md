@@ -2,7 +2,7 @@
 
 Protótipo de um RPG idle de escola de magia. Roda só no navegador, sem servidor: três Ruínas, Porões do Casarão, Ladeiras Assombradas e Forte Esquecido, com 10 andares cada.
 
-Quem começa escolhe um professor, e os dois primeiros alunos vêm com ele. O grupo tem até quatro pessoas, sempre com pelo menos um professor e um aluno; o resto é livre. Os outros professores são encontrados nas Ruínas.
+Quem começa escolhe um professor, e os dois primeiros alunos vêm com ele. O grupo tem até quatro pessoas, sempre com um professor só e de um a três alunos. Os outros professores são encontrados nas Ruínas.
 
 ## Rodar
 

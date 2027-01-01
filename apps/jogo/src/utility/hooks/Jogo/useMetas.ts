@@ -1,6 +1,6 @@
 import { metaAtual, metasCumpridas, NOME_RUNA, receberMetas } from '@boitata/combate'
 import { useEffect } from 'react'
-import { toast } from 'sonner'
+import { avisar } from '@/utility/avisos'
 import { numero } from '@/utility/enumsAndObject/visual'
 import { soar } from '@/utility/som'
 import { depoisDaSoneca } from './depoisDaSoneca'
@@ -19,8 +19,8 @@ export function useMetas() {
     const runas = metas.flatMap((m) => m.premio.runa ?? [])
     const proxima = metaAtual(useJogo.getState().jogo)
     const premio = runas.length === 1 ? ` e uma Runa de ${NOME_RUNA[runas[0]!]}` : runas.length > 1 ? ` e ${runas.length} runas` : ''
-    depoisDaSoneca(() => toast.success(metas.length === 1 ? `Meta cumprida: ${metas[0]!.titulo}` : `${metas.length} metas cumpridas!`, {
-      description: `Você ganhou ${numero(ouro)} de ouro${premio}.${proxima ? ` Próxima meta: ${proxima.titulo}.` : ''}`, duration: 6000,
+    depoisDaSoneca(() => avisar.certo(metas.length === 1 ? `Meta cumprida: ${metas[0]!.titulo}` : `${metas.length} metas cumpridas!`, {
+      description: `Você ganhou ${numero(ouro)} de ouro${premio}.${proxima ? ` Próxima meta: ${proxima.titulo}.` : ''}`, duration: 6000, icone: 'meta',
     }))
   }, [jogo, aplicar])
 }

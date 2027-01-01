@@ -70,9 +70,9 @@ for (const [sistema, menos] of [['reduce', true], ['no-preference', false]] as c
       // Um arquivo que não é cópia do jogo faz surgir um aviso de verdade.
       await page.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
       await expect(page.getByText('Este arquivo não é uma cópia do jogo')).toBeVisible()
-      const aviso = (await estilo(page, '[data-sonner-toast]')).transitionProperty
-      if (menos) expect(aviso).toContain('transform')
-      else expect(aviso).not.toContain('transform')
+      const aviso = (await estilo(page, '[data-aviso]')).transitionProperty
+      if (menos) expect(aviso).toBe('all')
+      else expect(aviso).toMatch(/^opacity, color/)
     })
 
     test('as rolagens seguem a escolha', async ({ page }) => {

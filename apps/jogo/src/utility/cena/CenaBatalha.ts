@@ -758,7 +758,10 @@ export class CenaBatalha {
       if (this.topo && !barraNoChao(a.dados)) a.barra.y = Math.max(a.barra.y, this.topo + 26 + a.altura - a.y)
       a.bolha.position.copyFrom(a.figura.position)
       a.raiz.position.set(a.x + a.entrada + a.tranco, a.y)
-      a.nome.position.set(a.raiz.x + a.figura.x, a.y + a.figura.y + 9)
+      // A barra do chefe vai para a direita, até a borda do palco, longe do nome do aluno da frente.
+      const recuo = barraNoChao(a.dados) ? Math.max(0, Math.min(56, this.largura - 98 - a.x)) : 0
+      a.barra.x += recuo
+      a.nome.position.set(a.raiz.x + a.figura.x + recuo, a.y + a.figura.y + 9)
     }
     this.desenharAura(t)
   }

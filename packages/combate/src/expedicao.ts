@@ -4,7 +4,7 @@ import { simularBatalha } from './batalha.ts'
 import { efeitoDaEscola, type Construcoes } from './escola.ts'
 import { andarLiberado, grupoAtual, sortear, type EstadoJogo, type Expedicao } from './estado.ts'
 import { RUNAS } from './feiticos.ts'
-import { admitirProfessor } from './grupo.ts'
+import { acharAluno, admitirProfessor } from './grupo.ts'
 import { chegadas } from './herois.ts'
 import { gerarItem } from './itens.ts'
 import { equiparMelhores } from './mochila.ts'
@@ -25,27 +25,20 @@ export function iniciarExpedicao(e: EstadoJogo, andarInicial = e.parada): Estado
   return {
     ...e, semente, parada: andar, derrotas,
     // Começar mais fundo já traz a corrupção dos andares de cima.
-    expedicao: { grupo: grupoAtual(e), andar, fase: 'lutando', vidas: {}, corrupcao: corrupcaoAoChegar(e.construcoes, andar), determinacao: determinacaoDe(derrotas), semente },
+    expedicao: { grupo: grupoAtual(e), andar, fase: 'lutando', vidas: {}, corrupcao: corrupcaoAoChegar(e.construcoes, andar), semente },
   }
 }
 
-/** Cada derrota seguida no mesmo andar deixa o grupo mais determinado, até um limite. */
-const PASSO_DETERMINACAO = 0.06
-
-export const DETERMINACAO_MAXIMA = 0.6
-export const determinacaoDe = (derrotas: number) => Math.min(DETERMINACAO_MAXIMA, derrotas * PASSO_DETERMINACAO)
-
 export const batalhaDaExpedicao = (x: Expedicao): ResultadoBatalha =>
-  simularBatalha({ grupo: x.grupo, inimigos: localDo(x.andar).inimigos, andar: x.andar, semente: x.semente, vidas: x.vidas, corrupcao: x.corrupcao, determinacao: x.determinacao })
+  simularBatalha({ grupo: x.grupo, inimigos: localDo(x.andar).inimigos, andar: x.andar, semente: x.semente, vidas: x.vidas, corrupcao: x.corrupcao })
 
 const AMOSTRAS_DA_CHANCE = 12
 /** Chance de o grupo de agora vencer o andar, de 0 a 1. Luta de verdade algumas vezes, então conta runas, itens e fraquezas. */
 export function chanceDeVencer(e: EstadoJogo, andar: number): number {
   const grupo = grupoAtual(e)
   const corrupcao = corrupcaoAoChegar(e.construcoes, andar)
-  const determinacao = andar === e.parada ? determinacaoDe(e.derrotas) : 0
   let vitorias = 0
-  for (let i = 1; i <= AMOSTRAS_DA_CHANCE; i++) if (simularBatalha({ grupo, inimigos: localDo(andar).inimigos, andar, semente: i * 7919, corrupcao, determinacao }).vitoria) vitorias++
+  for (let i = 1; i <= AMOSTRAS_DA_CHANCE; i++) if (simularBatalha({ grupo, inimigos: localDo(andar).inimigos, andar, semente: i * 7919, corrupcao }).vitoria) vitorias++
   return vitorias / AMOSTRAS_DA_CHANCE
 }
 
@@ -90,7 +83,7 @@ export function concluirBatalha(e: EstadoJogo, luta?: ResultadoBatalha): EstadoJ
       vidas: Object.fromEntries(Object.entries(r.vidas).map(([id, v]) => [id, v > 0 ? Math.min(1, v + recupera) : 0])),
     },
   }
-  return equiparMelhores(r.vitoria ? receberHeroi(novo) : novo, itens.map((n) => n.id))
+  return equiparMelhores(r.vitoria ? acharAluno(receberHeroi(novo), sorte) : novo, itens.map((n) => n.id))
 }
 
 /** O próximo professor cujo andar já foi vencido entra para a academia. */
@@ -108,5 +101,5 @@ export function seguir(e: EstadoJogo): EstadoJogo {
   const alguemDePe = grupo.some((a) => (x.vidas[a.id] ?? 1) > 0)
   if (x.fase === 'perdeu' || localDo(x.andar).chefe || !alguemDePe) return iniciarExpedicao(e)
   const { semente } = sortear(e)
-  return { ...e, semente, expedicao: { ...x, grupo, andar: x.andar + 1, fase: 'lutando', determinacao: 0, semente } }
+  return { ...e, semente, expedicao: { ...x, grupo, andar: x.andar + 1, fase: 'lutando', semente } }
 }

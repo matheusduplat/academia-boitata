@@ -42,15 +42,12 @@ describe('expedição', () => {
     expect(vitorias).toBeGreaterThan(20)
     expect(derrotas).toBeGreaterThan(20)
   })
-  it('derrotas seguidas dão determinação, que some ao vencer ou trocar de andar', () => {
+  it('perder não fortalece o grupo; a conta de tentativas zera ao vencer ou trocar de andar', () => {
     const e: EstadoJogo = { ...novoJogo(1, 0), maiorAndar: 8, parada: 9, derrotas: 5 }
-    expect(iniciarExpedicao(e).expedicao!.determinacao).toBeCloseTo(0.3)
-    expect(iniciarExpedicao({ ...e, derrotas: 99 }).expedicao!.determinacao).toBe(0.6)
-    expect(iniciarExpedicao(e, 3).expedicao!.determinacao).toBe(0)
+    expect(batalhaDaExpedicao(iniciarExpedicao({ ...e, derrotas: 99 }).expedicao!)).toEqual(batalhaDaExpedicao(iniciarExpedicao({ ...e, derrotas: 0 }).expedicao!))
+    expect(chanceDeVencer({ ...e, derrotas: 99 }, 9)).toBe(chanceDeVencer({ ...e, derrotas: 0 }, 9))
     expect(iniciarExpedicao(e, 3).derrotas).toBe(0)
-    const venceu = seguir(concluirBatalha(iniciarExpedicao({ ...e, parada: 1 })))
-    expect(venceu.derrotas).toBe(0)
-    expect(venceu.expedicao!.determinacao).toBe(0)
+    expect(seguir(concluirBatalha(iniciarExpedicao({ ...e, parada: 1 }))).derrotas).toBe(0)
   })
   it('depois do Boitatá começa a segunda Ruína, com a corrupção zerada', () => {
     const forte = novoJogo(1, 0)

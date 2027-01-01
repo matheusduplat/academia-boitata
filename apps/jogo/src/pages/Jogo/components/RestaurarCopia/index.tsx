@@ -1,8 +1,8 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { toast } from 'sonner'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { avisar } from '@/utility/avisos'
 import { jogadorDaAba } from '@/utility/jogador'
 import { lerCopia, restaurar, trocaIlegivel } from '@/utility/salvamento'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
@@ -19,7 +19,7 @@ export function useRestaurarCopia() {
     if (!escolhido) return
     const lida = await lerCopia(escolhido)
     if (lida) setCopia(lida)
-    else toast.error('Este arquivo não é uma cópia do jogo', semPartida ? { position: 'top-center' } : undefined)
+    else avisar.erro('Este arquivo não é uma cópia do jogo', semPartida ? { alto: true } : undefined)
   }
   const janela = (
     <>

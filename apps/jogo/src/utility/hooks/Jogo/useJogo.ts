@@ -1,7 +1,7 @@
 import * as c from '@boitata/combate'
-import { toast } from 'sonner'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { avisar } from '../../avisos'
 import { chaveDoJogo, jogadorDaAba } from '../../jogador'
 import { armazem, liberarGravacao, preservar, type Salvo } from '../../salvamento'
 import { useVidas } from './useVidas'
@@ -70,7 +70,7 @@ export const useJogo = create<Loja>()(
       recomecar: () => {
         liberarGravacao()
         // Avisos da partida apagada cobririam o botão de começar.
-        toast.dismiss()
+        avisar.limpar()
         useVidas.setState({ vidas: {} })
         set({ ...DO_COMECO, escolhendo: true })
         // Sem nada guardado, recarregar no meio da escolha volta a ela.

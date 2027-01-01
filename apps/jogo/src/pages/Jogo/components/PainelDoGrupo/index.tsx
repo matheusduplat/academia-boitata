@@ -1,4 +1,4 @@
-import { equiparMelhores, explicarFeitico, feiticoDasRunas, grupoAtual, melhoriasNaMochila, NIVEL_MAXIMO, NOME_MATERIA, poderDeCombate, poderDoGrupo, SOBRE_MATERIA, TAMANHO_GRUPO, xpParaSubir } from '@boitata/combate'
+import { cargoDe, equiparMelhores, explicarFeitico, feiticoDasRunas, grupoAtual, melhoriasNaMochila, NIVEL_MAXIMO, NOME_MATERIA, poderDeCombate, poderDoGrupo, SOBRE_MATERIA, TAMANHO_GRUPO, xpParaSubir } from '@boitata/combate'
 import { Plus, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { COR_ELEMENTO, COR_MATERIA, COR_TEXTO_MATERIA, numero } from '@/utility/enumsAndObject/visual'
@@ -12,6 +12,7 @@ export function PainelDoGrupo() {
   const { vidas } = useVidas()
   const grupo = grupoAtual(jogo)
   const melhorias = melhoriasNaMochila(jogo)
+  const temReserva = jogo.alunos.some((a) => !a.heroi && !jogo.grupo.includes(a.id))
 
   return (
     <section className="moldura p-4" aria-label="Grupo">
@@ -29,7 +30,10 @@ export function PainelDoGrupo() {
             <li key={a.id}>
               <AjudaDoBotao lado="bottom" titulo={`${a.nome}, ${NOME_MATERIA[a.materia]}`} cor={COR_MATERIA[a.materia]} botao={<button type="button" onClick={() => definir({ aba: 'alunos', alunoAberto: a.id })} style={{ borderColor: COR_MATERIA[a.materia] }}
                 className="flex h-full w-full items-stretch overflow-hidden rounded-xl border-2 bg-muted text-left outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring max-sm:flex-col">
-                <Retrato aluno={a} className={`w-full shrink-0 max-sm:aspect-square sm:w-24 ${vida <= 0 ? 'grayscale' : ''}`} />
+                <span className="relative block shrink-0 sm:w-24">
+                  <Retrato aluno={a} className={`w-full max-sm:aspect-square sm:h-full ${vida <= 0 ? 'grayscale' : ''}`} />
+                  {a.heroi && <span className="block bg-[#ffd98a] sm:absolute sm:inset-x-0 sm:bottom-0 sm:py-0.5 text-center text-[11px] leading-4 font-bold text-[#2b1a08] sm:text-xs">{cargoDe(a)}</span>}
+                </span>
                 <span className="flex min-w-0 flex-1 flex-col justify-between gap-1.5 px-1 py-1.5 sm:p-2.5">
                   <span className="flex justify-between gap-x-2 max-sm:flex-col max-sm:text-xs max-sm:leading-tight sm:items-baseline">
                     <strong className="line-clamp-2 sm:leading-tight">{a.nome}</strong>
@@ -47,9 +51,9 @@ export function PainelDoGrupo() {
         })}
         {grupo.length < TAMANHO_GRUPO && (
           <li>
-            <button type="button" onClick={() => definir({ aba: jogo.alunos.length > grupo.length ? 'alunos' : 'escola', abaDaEscola: 'matricula' })}
+            <button type="button" onClick={() => definir({ aba: temReserva ? 'alunos' : 'escola', abaDaEscola: 'matricula' })}
               className="flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 p-1 text-center sm:text-sm rounded-xl border-2 border-dashed border-border text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring">
-              <Plus className="size-6" aria-hidden /> {jogo.alunos.length > grupo.length ? 'Escolher da reserva' : 'Matricular aluno'}
+              <Plus className="size-6" aria-hidden /> {temReserva ? 'Escolher da reserva' : 'Matricular aluno'}
             </button>
           </li>
         )}

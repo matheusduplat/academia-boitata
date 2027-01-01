@@ -30,7 +30,8 @@ describe('jogo novo', () => {
       expect(e.ultima!.vitoria, `semente ${s}`).toBe(true)
       for (let k = 0; k < 60 && e.maiorAndar < 4; k++) e = concluirBatalha(seguir(e))
       expect(e.maiorAndar, `semente ${s}`).toBeGreaterThanOrEqual(4)
-      expect(e.grupo).toHaveLength(4)
+      // O segundo professor espera na reserva: a 4ª vaga é de um aluno.
+      expect(e.grupo).toHaveLength(3)
       expect(e.alunos.at(-1)!.heroi).toBe(INICIOS.find((i) => i.id === id)!.chegam[0])
     }
   })
@@ -57,7 +58,7 @@ it('o traço concorda com a pessoa, e o salvo continua o mesmo', () => {
   expect([nomeDoTraco(ela!), nomeDoTraco(ele!), ela!.traco]).toEqual(['Serena', 'Sereno', 'sereno'])
 })
 
-describe('todo grupo tem professor e aluno', () => {
+describe('todo grupo tem um professor e algum aluno', () => {
   const base = comProfessores({ ...novoJogo(5, 0), maiorAndar: 20 }, ['zuri', 'tico'])
 
   it('o último professor e o último aluno não saem', () => {
@@ -65,14 +66,15 @@ describe('todo grupo tem professor e aluno', () => {
     const dupla = alternarNoGrupo(base, 'aluno-1')
     expect(dupla.grupo).toEqual(['heroi-quiteria', 'aluno-2'])
     expect(alternarNoGrupo(dupla, 'aluno-2')).toBe(dupla)
-    const dois = alternarNoGrupo(base, 'heroi-zuri')
-    expect(alternarNoGrupo(dois, 'heroi-quiteria').grupo).toEqual(['aluno-1', 'aluno-2', 'heroi-zuri'])
+    expect(alternarNoGrupo(base, 'heroi-zuri'), 'um segundo professor não entra, mesmo com vaga').toBe(base)
   })
   it('a troca só acontece se o grupo continuar certo', () => {
     const reserva = { ...base, alunos: [...base.alunos, aluno('novato', 'ilusao')] }
     expect(trocarNoGrupo(reserva, 'heroi-quiteria', 'novato')).toBe(reserva)
     expect(faltaNaTroca(reserva, 'novato', 'heroi-quiteria')).toBe('professor')
     expect(trocarNoGrupo(reserva, 'heroi-quiteria', 'heroi-zuri').grupo[0]).toBe('heroi-zuri')
+    expect(faltaNaTroca(reserva, 'aluno-1', 'heroi-zuri')).toBe('demais')
+    expect(trocarNoGrupo(reserva, 'aluno-1', 'heroi-zuri')).toBe(reserva)
     const dupla = { ...reserva, grupo: ['heroi-quiteria', 'aluno-1'] }
     expect(faltaNaTroca(dupla, 'aluno-1', 'heroi-zuri')).toBe('aluno')
     expect(trocarNoGrupo(dupla, 'aluno-1', 'heroi-zuri')).toBe(dupla)
@@ -81,13 +83,13 @@ describe('todo grupo tem professor e aluno', () => {
   it('o melhor grupo respeita a regra mesmo quando os mais fortes são todos do mesmo tipo', () => {
     const professores = comProfessores({ ...novoJogo(5, 0), maiorAndar: 29 }, ['zuri', 'tico', 'icaro', 'selma'], 30)
     const soProfessores = montarMelhorGrupo(professores)
-    expect(grupoAtual(soProfessores).filter((a) => a.heroi)).toHaveLength(3)
+    expect(grupoAtual(soProfessores).filter((a) => a.heroi)).toHaveLength(1)
     const fortes = MATERIAS.map((m, i) => aluno(`forte-${i}`, m, { nivel: 30 }))
     const soAlunos = montarMelhorGrupo({ ...base, alunos: [...base.alunos, ...fortes] })
     expect(grupoAtual(soAlunos).filter((a) => a.heroi)).toHaveLength(1)
     for (const e of [soProfessores, soAlunos]) {
       expect(certo(e)).toBe(true)
-      expect(new Set(e.grupo).size).toBe(4)
+      expect(new Set(e.grupo).size).toBe(Math.min(4, 1 + e.alunos.filter((a) => !a.heroi).length))
       expect(montarMelhorGrupo(e)).toBe(e)
     }
   })
@@ -106,7 +108,7 @@ describe('montar o melhor grupo nunca piora', () => {
 /** Quatro alunos bem treinados (no último andar, também vestidos), no menor nível que vence o andar, e professores que ficaram para trás na reserva. */
 function veterana(andar: number, semente: number): EstadoJogo {
   const RUNAS_DE = { runas: ['agua', 'agua', null], elementos: ['fogo', 'vento', null], alquimia: ['agua', 'vida', null], ilusao: ['vento', 'sombra', null] } as const
-  for (let nivel = 7; ; nivel++) {
+  for (let nivel = 3; ; nivel++) {
     const alunos = (['runas', 'elementos', 'alquimia', 'ilusao'] as const).map((m, i) => aluno(`aluno-${i + 1}`, m, {
       nivel: Math.min(40, nivel), mestre: andar >= 20, runas: [...RUNAS_DE[m]],
       equipamentos: andar < 30 ? {} : Object.fromEntries((['cajado', 'manto', 'amuleto'] as const).map((tipo, k) => {
@@ -114,7 +116,7 @@ function veterana(andar: number, semente: number): EstadoJogo {
       })),
     }))
     const ids = (['quiteria', 'zuri', 'tico', 'icaro'] as const).slice(0, 1 + (semente % 4))
-    const e = { ...comProfessores({ ...antiga(semente), alunos }, [...ids], 7), grupo: alunos.map((a) => a.id), maiorAndar: andar - 1, parada: andar }
+    const e = { ...comProfessores({ ...antiga(semente), alunos }, [...ids], 1), grupo: alunos.map((a) => a.id), maiorAndar: andar - 1, parada: andar }
     if (nivel >= 40 || chanceDeVencer(e, andar) >= 0.9) return e
   }
 }
@@ -135,7 +137,7 @@ describe('acerto de partidas antigas', () => {
         const depois = d.alunos.find((x) => x.id === a.id)!.nivel
         expect(depois).toBe(a.heroi && d.grupo.includes(a.id) ? Math.min(...grupoAtual(e).map((x) => x.nivel)) : a.nivel)
       }
-      const semSubir = { ...d, alunos: d.alunos.map((a) => (a.heroi ? { ...a, nivel: 7 } : a)) }
+      const semSubir = { ...d, alunos: d.alunos.map((a) => (a.heroi ? { ...a, nivel: 1 } : a)) }
       if (chanceDeVencer(semSubir, andar) < antes - 0.2) desabaria++
     }
     expect(desabaria, 'sem subir de nível, a chance desabaria').toBeGreaterThan(6)
@@ -188,10 +190,24 @@ describe('acerto de partidas antigas', () => {
     const cheio = { ...vestida(comProfessores(antiga(2), ids)), grupo: ids.map((h) => `heroi-${h}`) }
     const d = acertarGrupo(cheio)
     nadaSumiu(cheio, d)
-    expect(d.grupo.filter((id) => !cheio.grupo.includes(id))).toHaveLength(1)
+    expect(d.grupo).toHaveLength(4)
+    expect(grupoAtual(d).filter((a) => a.heroi)).toHaveLength(1)
     const dois = { ...cheio, grupo: cheio.grupo.slice(0, 2) }
-    expect(acertarGrupo(dois).grupo.slice(0, 2)).toEqual(dois.grupo)
     nadaSumiu(dois, acertarGrupo(dois))
+  })
+  it('dois professores no grupo: fica um, e o lugar do outro vai para um aluno da mesma matéria', () => {
+    const base = vestida(comProfessores(antiga(2), ['quiteria', 'zuri'], 9))
+    const e = { ...base, grupo: ['aluno-1', 'aluno-2', 'heroi-quiteria', 'heroi-zuri'] }
+    const d = acertarGrupo(e)
+    nadaSumiu(e, d)
+    const materias = (x: EstadoJogo) => grupoAtual(x).map((a) => a.materia).sort()
+    expect(materias(d)).toEqual(materias(e))
+    expect(Math.min(...grupoAtual(d).map((a) => a.nivel))).toBeGreaterThanOrEqual(Math.min(...grupoAtual(e).map((a) => a.nivel)))
+    // Com a academia lotada ninguém novo chega: entra alguém da reserva.
+    const lotada = { ...e, alunos: [...e.alunos, ...Array.from({ length: 5 }, (_, i) => aluno(`extra-${i}`, 'ilusao'))] }
+    const f = acertarGrupo(lotada)
+    nadaSumiu(lotada, f)
+    expect(f.alunos).toHaveLength(lotada.alunos.length)
   })
   it('grupo de uma pessoa, aluno ou professor: ganha companhia', () => {
     const sozinho = { ...vestida(antiga(2)), grupo: ['aluno-2'] }

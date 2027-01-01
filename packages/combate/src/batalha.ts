@@ -54,8 +54,6 @@ export interface EntradaBatalha {
   semente: number
   vidas?: Record<string, number>
   corrupcao?: number
-  /** Bônus de Vida e Poder mágico do grupo; 0,1 vale 10%. */
-  determinacao?: number
 }
 
 /** Corrupção fortalece os feitiços e, no que passa do Controle, faz com que falhem. */
@@ -64,7 +62,7 @@ export const chanceDeFalha = (corrupcao: number, controle: number) => Math.min(0
 
 /** Função pura: a mesma entrada gera sempre a mesma lista de eventos. */
 export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
-  const { grupo, inimigos, andar, semente, vidas = {}, determinacao = 0 } = entrada
+  const { grupo, inimigos, andar, semente, vidas = {} } = entrada
   const sorte = criarSorte(semente)
   const eventos: Evento[] = []
   let corrupcao = entrada.corrupcao ?? 0
@@ -77,8 +75,7 @@ export function simularBatalha(entrada: EntradaBatalha): ResultadoBatalha {
   })
 
   const alunos = grupo.map((al) => {
-    const base = atributosDe(al)
-    const at = { ...base, vida: base.vida * (1 + determinacao), poder: base.poder * (1 + determinacao) }
+    const at = atributosDe(al)
     const vidaMaxima = Math.round(at.vida)
     return nova(
       { id: al.id, nome: al.nome, lado: 'grupo', materia: al.materia, mestre: al.mestre, vida: Math.round(vidaMaxima * (vidas[al.id] ?? 1)), vidaMaxima },

@@ -1,7 +1,7 @@
 import { faltaNoGrupo, grupoAtual, HEROIS, type EstadoJogo } from '@boitata/combate'
 import { useEffect } from 'react'
-import { toast } from 'sonner'
 import { create } from 'zustand'
+import { avisar } from '@/utility/avisos'
 import { numero } from '@/utility/enumsAndObject/visual'
 import { depoisDaSoneca } from './depoisDaSoneca'
 import { useJogo } from './useJogo'
@@ -12,16 +12,24 @@ export const useRetorno = create(() => ({ vez: 0, passou: 0 }))
 let cena: { readonly ponto: number } | null = null
 export const marcarCena = (c: typeof cena) => { cena = c }
 
-/** Partidas antigas podiam ter grupo sem professor ou sem aluno; conta o que mudou para acertar. */
+const lista = (nomes: string[]) => (nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0]!)
+
+/** Partidas antigas podiam ter grupo sem professor, com vários ou sem aluno; conta o que mudou para acertar. */
 function contarAcerto(antes: EstadoJogo, agora: EstadoJogo) {
-  if (!faltaNoGrupo(grupoAtual(antes))) return
+  const falta = faltaNoGrupo(grupoAtual(antes))
+  if (!falta) return
   const entrou = grupoAtual(agora).find((a) => !antes.grupo.includes(a.id))
   if (!entrou) return
+  const novos = grupoAtual(agora).filter((a) => !antes.grupo.includes(a.id))
+  const sairam = grupoAtual(antes).filter((a) => !agora.grupo.includes(a.id))
+  if (falta === 'demais' || novos.length > 1) return depoisDaSoneca(() => avisar('Agora só um professor luta por vez', {
+    description: `${grupoAtual(agora).find((a) => a.heroi)!.nome} fica no grupo. ${lista(novos.map((a) => a.nome))} ${novos.length > 1 ? 'entraram' : 'entrou'} no lugar de ${lista(sairam.map((a) => a.nome))}, com os equipamentos. Troque quando quiser, na aba Alunos.`, duration: 15_000, icone: 'pessoa',
+  }))
   const saiu = grupoAtual(antes).find((a) => !agora.grupo.includes(a.id))
   const nivelAntes = antes.alunos.find((a) => a.id === entrou.id)?.nivel ?? entrou.nivel
   const subiu = entrou.nivel > nivelAntes ? ` Para acompanhar o grupo, subiu para o nível ${entrou.nivel}.` : ''
-  depoisDaSoneca(() => toast('Agora todo grupo tem professor e aluno', {
-    description: saiu ? `${entrou.nome} entrou no lugar de ${saiu.nome}, que espera na reserva.${subiu} Troque quando quiser, na aba Alunos.` : `${entrou.nome} entrou no seu grupo.${subiu}`, duration: 15_000,
+  depoisDaSoneca(() => avisar('Agora todo grupo tem professor e aluno', {
+    description: saiu ? `${entrou.nome} entrou no lugar de ${saiu.nome}, que espera na reserva.${subiu} Troque quando quiser, na aba Alunos.` : `${entrou.nome} entrou no seu grupo.${subiu}`, duration: 15_000, icone: 'pessoa',
   }))
 }
 
@@ -64,11 +72,12 @@ export function usePresenca() {
       useRetorno.setState((s) => ({ vez: s.vez + 1, passou }))
       const { alunos } = useJogo.getState().jogo
       const novos = alunos.flatMap((a) => (a.heroi && !conhecidos.includes(a.id) ? `${HEROIS[a.heroi].cargo} ${HEROIS[a.heroi].nome} entrou para a academia${useJogo.getState().jogo.grupo.includes(a.id) ? '' : ' e ficou na reserva'}!` : []))
+      const achados = alunos.filter((a) => !a.heroi && !conhecidos.includes(a.id)).map((a) => `${a.nome}, um aluno perdido, entrou para a academia!`)
       const formados = alunos.filter((a) => a.mestre && !mestres.includes(a.id)).map((a) => a.nome)
       if (!soma.lutas && !formados.length) return
-      const extras = [...novos, ...formados.map((n) => `${n} agora é Mestre!`)]
-      depoisDaSoneca(() => toast('O grupo continuou lutando', {
-        description: [`Lutas: ${numero(soma.lutas)}. Vitórias: ${numero(soma.vitorias)}. Ouro: +${numero(soma.ouro)}.`, ...extras].join(' '), duration: 8000,
+      const extras = [...novos, ...achados, ...formados.map((n) => `${n} agora é Mestre!`)]
+      depoisDaSoneca(() => avisar('O grupo continuou lutando', {
+        description: [`Lutas: ${numero(soma.lutas)}. Vitórias: ${numero(soma.vitorias)}. Ouro: +${numero(soma.ouro)}.`, ...extras].join(' '), duration: 8000, icone: 'luta',
       }))
     }
 
