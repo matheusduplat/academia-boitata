@@ -22,7 +22,7 @@ export interface Config {
 
 export function lerConfig(env: NodeJS.ProcessEnv): Config {
   // Fora deste computador, nunca com o segredo de desenvolvimento, mesmo que esqueçam o NODE_ENV.
-  const producao = env.NODE_ENV === 'production' || (!!env.ENDERECO && !['localhost', '127.0.0.1'].includes(new URL(env.ENDERECO).hostname))
+  const producao = env.NODE_ENV === 'production' || !!env.BANCO || (!!env.ENDERECO && !['localhost', '127.0.0.1'].includes(new URL(env.ENDERECO).hostname))
   if (producao) {
     const faltam = ['ENDERECO', 'BANCO', 'SEGREDO'].filter((n) => !env[n])
     if (faltam.length) throw new Error(`Falta configurar: ${faltam.join(', ')}. Veja apps/servidor/.env.exemplo.`)

@@ -58,7 +58,7 @@ Isso não impede quem altera o jogo com cuidado, porque as lutas ainda acontecem
 
 Depende do dono do projeto:
 
-1. Escolher a hospedagem nova, com Node e PostgreSQL.
+1. Escolher a hospedagem. O teste na atual, com o banco na Neon, está em [hospedagem.md](hospedagem.md).
 2. Definir o domínio. Trocar depois faz quem joga só com nome perder o caminho direto para a conta.
 3. Criar o acesso no Google Cloud. O passo a passo está no README.
 4. Escolher por onde saem os e-mails.
