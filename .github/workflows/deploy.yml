@@ -38,6 +38,12 @@ jobs:
     name: Gerar o jogo
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: teste, POSTGRES_DB: boitata }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -46,12 +52,15 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # O mesmo comando da hospedagem, e o servidor precisa ligar com o que ele gerou.
-      - run: npm run hospedagem
+      # O mesmo comando da hospedagem. A pasta gerada precisa ligar sozinha, longe do projeto e com o PostgreSQL de verdade.
+      - run: npm run build
       - run: |
-          PORT=4180 NODE_ENV=development BANCO_NA_MEMORIA=1 node apps/servidor/dist/hospedagem.js &
+          cp -r dist "$RUNNER_TEMP/pronto"
+          cd "$RUNNER_TEMP/pronto"
+          PORT=4180 ENDERECO=http://localhost:4180 BANCO=postgres://postgres:teste@localhost:5432/boitata SEGREDO=so-para-esta-conferencia-do-github-0001 node main.js &
           curl -sf --retry 20 --retry-delay 1 --retry-connrefused http://localhost:4180/api/saude
           curl -sf http://localhost:4180/ | grep -q 'name="contas"'
+          curl -sf http://localhost:4180/api/auth/sign-up/email -H 'Origin: http://localhost:4180' -H 'Content-Type: application/json' -d '{"name":"Iara","email":"iara@exemplo.com","password":"uma-senha-boa"}' | grep -q iara@exemplo.com
       - uses: actions/upload-artifact@v7
         with:
           name: jogo

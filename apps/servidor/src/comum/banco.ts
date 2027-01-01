@@ -1,4 +1,3 @@
-import { PGlite } from '@electric-sql/pglite'
 import { Kysely, PGliteDialect, PostgresDialect, sql, type Generated } from 'kysely'
 import pg from 'pg'
 
@@ -21,7 +20,11 @@ export type Banco = Kysely<Tabelas>
 
 /** Com endereço, o PostgreSQL de verdade; sem, um que roda aqui dentro, na pasta dada ou só na memória. */
 export async function abrirBanco(endereco?: string, pasta?: string): Promise<Banco> {
-  if (!endereco) return new Kysely<Tabelas>({ dialect: new PGliteDialect({ pglite: await PGlite.create(pasta) }) })
+  // Só onde é usado: na hospedagem ele nem é instalado.
+  if (!endereco) {
+    const { PGlite } = await import('@electric-sql/pglite')
+    return new Kysely<Tabelas>({ dialect: new PGliteDialect({ pglite: await PGlite.create(pasta) }) })
+  }
   const pool = new pg.Pool({ connectionString: endereco, max: 10 })
   // Sem isto, o banco reiniciar derrubaria o servidor. A próxima consulta abre outra ligação.
   pool.on('error', (e) => console.error('Ligação com o banco perdida:', e.message))

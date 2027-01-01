@@ -8,10 +8,9 @@
   ],
   "scripts": {
     "dev": "npm run dev -w @boitata/jogo",
-    "build": "npm run build -w @boitata/jogo",
+    "build": "npm run build -w @boitata/jogo && npm run build -w @boitata/servidor && node scripts/hospedagem.mjs",
     "versao-de-teste": "npm run build && node scripts/versao-de-teste.mjs",
     "servidor": "npm run build -w @boitata/servidor && npm run start -w @boitata/servidor",
-    "hospedagem": "npm run build && npm run build -w @boitata/servidor && node scripts/hospedagem.mjs",
     "test": "npm run test -w @boitata/combate && npm run test -w @boitata/servidor",
     "typecheck": "npm run typecheck --workspaces",
     "balancear": "npm run balancear -w @boitata/combate",
