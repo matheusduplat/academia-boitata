@@ -46,24 +46,12 @@ Para atualizar, gere de novo e substitua os arquivos. O progresso continua, desd
 
 ## Branches e deploy
 
-- `develop`: tudo que é novo entra aqui. Cada push roda testes das regras e das telas, tipos e build, sem publicar.
-- `main`: o que está no ar. Cada push faz a mesma conferência e, se passar, publica na Hostinger.
+- `develop`: tudo que é novo entra aqui. Cada push roda testes das regras, do servidor e das telas, tipos e build, sem publicar.
+- `main`: o que está no ar. A Hostinger acompanha esta branch e publica a cada push, **sem esperar os testes**.
 
-Para lançar, abra um pull request da `develop` para a `main` e faça o merge.
+Para lançar, abra um pull request da `develop` para a `main`, espere os testes passarem e faça o merge. Nunca envie direto para a `main`.
 
-O envio usa SSH, com uma chave só para o deploy, e precisa destes secrets no GitHub, em Settings > Secrets and variables > Actions:
-
-- `SSH_SERVIDOR`, `SSH_PORTA` e `SSH_USUARIO`.
-- `SSH_CHAVE`: a chave privada inteira. A pública fica cadastrada na Hostinger.
-- `SSH_KNOWN_HOSTS`: a identidade do servidor, que `ssh-keyscan -t ed25519 -p PORTA SERVIDOR` mostra.
-
-Na hospedagem, essa chave só consegue rodar uma cópia do `scripts/receber-deploy.sh`, que aceita apenas os tipos de arquivo do jogo. A pasta do site está na linha da chave, em `~/.ssh/authorized_keys`. Precisam ser atualizados à mão no servidor:
-
-- o próprio `receber-deploy.sh`, em `~/deploy`;
-- o `.htaccess` do site: se ele mudar aqui, o deploy é recusado até a cópia de lá ser trocada;
-- a pasta do site, ao trocar de domínio.
-
-O deploy não apaga arquivos antigos do servidor.
+A configuração do Web app na Hostinger está em [docs/hospedagem.md](docs/hospedagem.md). O site antigo, só com nome, não recebe mais atualizações.
 
 ## Pastas
 

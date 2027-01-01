@@ -1,8 +1,8 @@
-# Testar na Hostinger, com PostgreSQL de fora
+# Web app na Hostinger, com PostgreSQL de fora
 
 Conferido na documentação da Hostinger e da Neon em 01/01/2027, mas ainda não feito de verdade. O jogo e o servidor ficam em um **Web app** da Hostinger. O banco fica na Neon, porque a Hostinger só garante MySQL.
 
-Primeiro em um endereço separado. **Não mexa no site atual.**
+O site antigo, só com nome, fica em outro endereço e não recebe mais atualizações. O progresso de quem jogou nele fica no navegador, preso àquele endereço: não passa para o novo.
 
 ## 1. Banco na Neon
 
@@ -19,7 +19,7 @@ Em **Sites > Adicionar site > Web app**, com um endereço temporário novo, ligu
 | Campo | Valor |
 |---|---|
 | Framework preset | Other |
-| Branch | `develop` |
+| Branch | `main` |
 | Node.js version | 24 |
 | Root directory | vazio |
 | Build command | `hospedagem` |
@@ -53,4 +53,4 @@ As tabelas são criadas sozinhas na primeira vez que o servidor liga. Google e e
 
 ## Limites do plano grátis da Neon
 
-1 GB guardado, 5 GB de tráfego e 100 horas de uso por mês. O banco gasta enquanto houver alguém jogando: no menor tamanho, de 0,25, as 100 horas dão umas 400 horas por mês. **Serve para testar, não para abrir ao público:** ao acabar, ninguém entra até o mês seguinte. O plano pago cobra pelo uso, a US$ 0,106 por hora de computação: ligado o mês inteiro no menor tamanho, cerca de US$ 19. Volta no tempo de até 6 horas no grátis, e de até 7 dias no pago.
+1 GB guardado, 5 GB de tráfego e 100 horas de uso por mês. O banco gasta enquanto houver alguém jogando: no menor tamanho, de 0,25, as 100 horas dão umas 400 horas por mês. **Serve para começar, não para muita gente:** ao acabar, ninguém entra até o mês seguinte. O plano pago cobra pelo uso, a US$ 0,106 por hora de computação: ligado o mês inteiro no menor tamanho, cerca de US$ 19. Volta no tempo de até 6 horas no grátis, e de até 7 dias no pago.
