@@ -59,7 +59,7 @@ Pedidos de 01/01/2027, à noite. São pequenos e não dependem do painel.
 
 1. **Clicar duas vezes em um andar leva o grupo para lá na hora.** Hoje um toque só deixa marcado, e o grupo vai quando a luta acaba. O toque simples continua assim. Proposta: a luta interrompida não dá prêmio nem conta como derrota. No celular, valem dois toques; no teclado e no leitor de tela, um botão "Ir agora" no aviso do andar marcado.
 2. **Caixa "Avançar sozinho".** Marcada, como hoje, o grupo segue para o próximo andar ao vencer. Desmarcada, repete o andar escolhido até a pessoa mudar. Proposta: começa marcada, fica salva na conta e vale também com o jogo em segundo plano e na Soneca.
-3. **O nome "Andares" à esquerda das portas.** No celular, onde não sobra lugar do lado, fica em cima delas.
+3. **Os nomes "Ruínas" e "Andares" à esquerda.** "Ruínas" ao lado dos botões (Porões do Casarão e as outras) e "Andares" ao lado das portas. No celular, onde não sobra lugar do lado, ficam em cima. O nome "Ruínas" foi confirmado em 01/01/2027.
 
 Conferir no item 2 se repetir um andar com chefe ou de descanso não rende ouro e experiência demais.
 
