@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { COR_MATERIA, COR_TEXTO_MATERIA } from '@/utility/enumsAndObject/visual'
 import { novaSemente, useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { contaDaAba } from '@/utility/conta'
+import { sairDaConta } from '@/utility/hooks/Jogo/useNuvem'
 import { jogadorDaAba, sair } from '@/utility/jogador'
 import { tocarMusicaDa } from '@/utility/som'
 import { PAPEL } from '../Jogo/components/Escola/papeis'
@@ -82,7 +84,7 @@ export function Escolha() {
           <Button className="h-12 w-full max-w-md text-lg" onClick={() => { scrollTo(0, 0); comecar(id, semente) }}>Começar com {professor!.nome}</Button>
           <div className="flex flex-wrap justify-center gap-x-2">
             <Button variant="ghost" className="h-11 text-muted-foreground" onClick={pedir}>Já joguei antes: restaurar cópia</Button>
-            <Button variant="ghost" className="h-11 max-w-full text-muted-foreground" onClick={sair}><span className="truncate">Não é {jogadorDaAba()}? Trocar de jogador</span></Button>
+            <Button variant="ghost" className="h-11 max-w-full text-muted-foreground" onClick={contaDaAba() ? () => void sairDaConta() : sair}><span className="truncate">Não é {jogadorDaAba()}? {contaDaAba() ? 'Sair da conta' : 'Trocar de jogador'}</span></Button>
           </div>
           {janela}
         </div>

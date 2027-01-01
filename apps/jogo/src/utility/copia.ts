@@ -1,7 +1,7 @@
-import { chaveDoJogo, jogadorDaAba } from './jogador'
+import { chaveDaAba, jogadorDaAba } from './jogador'
 
 /** O progresso como está guardado no navegador, para quando o jogo não abre. */
-export const textoGuardado = () => localStorage.getItem(chaveDoJogo(jogadorDaAba() ?? ''))
+export const textoGuardado = () => localStorage.getItem(chaveDaAba())
 
 /** Baixa o progresso em um arquivo, para levar a outro navegador ou aparelho. */
 export function baixarCopia(texto: string) {

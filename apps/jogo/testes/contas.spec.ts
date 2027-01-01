@@ -1,0 +1,232 @@
+import type { EstadoJogo } from '@boitata/combate'
+import type { Browser, BrowserContext, Page } from '@playwright/test'
+import { comecar, expect, irPara, partida, test } from './apoio'
+
+const SENHA = 'uma-senha-boa'
+let vez = 0
+const novoEmail = () => `gente-${process.pid}-${Date.now()}-${++vez}@exemplo.com`
+/** Cada teste vem de um endereço diferente, para o limite de tentativas não juntar todos. */
+const endereco = () => `10.${process.pid % 250}.${vez % 250}.${Math.floor(Math.random() * 250)}`
+
+test.beforeEach(async ({ context }) => { await context.setExtraHTTPHeaders({ 'x-forwarded-for': endereco() }) })
+
+const campo = (page: Page, nome: string) => page.getByRole('main').locator('label', { hasText: nome }).locator('input')
+async function criar(page: Page, email: string, nome = 'Iara') {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Ainda não tenho conta' }).click()
+  await campo(page, 'Como quer ser chamado?').fill(nome)
+  await campo(page, 'E-mail').fill(email)
+  await campo(page, 'Senha').fill(SENHA)
+  await page.getByRole('button', { name: 'Criar conta' }).click()
+}
+async function entrar(page: Page, email: string, senha = SENHA) {
+  await campo(page, 'E-mail').fill(email)
+  await campo(page, 'Senha').fill(senha)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+}
+const ajustes = (page: Page) => page.getByRole('button', { name: 'Ajustes' }).click()
+const salvou = (page: Page) => page.waitForResponse((r) => r.url().endsWith('/api/partida') && r.request().method() === 'PUT' && r.status() === 200, { timeout: 40_000 })
+const naConta = (page: Page) => page.evaluate(async () => ((await (await fetch('/api/dados')).json()) as { partida: { jogo: EstadoJogo } | null }).partida?.jogo)
+/** Outro aparelho: navegador limpo. */
+async function outro(browser: Browser): Promise<[Page, BrowserContext]> {
+  const c = await browser.newContext({ locale: 'pt-BR', reducedMotion: 'reduce', baseURL: test.info().project.use.baseURL, extraHTTPHeaders: { 'x-forwarded-for': endereco() } })
+  return [await c.newPage(), c]
+}
+/** Progresso de antes das contas, guardado só com o nome. */
+const jaJogou = (page: Page, jogo: EstadoJogo) => page.addInitScript((j) => {
+  if (localStorage.getItem('academia-boitata-nomes')) return
+  localStorage.setItem('academia-boitata-nomes', '["Bento"]')
+  localStorage.setItem('academia-boitata:bento', JSON.stringify({ version: 7, state: { jogo: j, andarEscolhido: null, guia: true } }))
+}, jogo)
+const ouro = (page: Page) => page.getByRole('button', { name: /Ouro/ }).first()
+
+test('cria a conta, joga, e continua em outro aparelho, que passa a ser o que vale', async ({ page, browser }) => {
+  const email = novoEmail()
+  await criar(page, email)
+  const primeiro = salvou(page)
+  await comecar(page)
+  await primeiro
+  await expect(page.getByRole('navigation', { name: 'Seções' })).toBeVisible()
+  const daqui = (await naConta(page))!
+  await ajustes(page)
+  await expect(page.getByText('Progresso salvo na conta.')).toBeVisible()
+
+  const [segundo, contexto] = await outro(browser)
+  await segundo.goto('/')
+  await entrar(segundo, email)
+  await expect(segundo.getByRole('navigation', { name: 'Seções' })).toBeVisible()
+  await irPara(segundo, 'Alunos')
+  for (const a of daqui.alunos) await expect(segundo.getByText(a.nome).first()).toBeVisible()
+  // O primeiro aparelho continua aberto: no próximo envio, percebe e para.
+  await expect(page.getByText('O jogo foi aberto em outro lugar')).toBeVisible({ timeout: 40_000 })
+  await page.getByRole('button', { name: 'Jogar aqui' }).click()
+  await expect(page.getByRole('navigation', { name: 'Seções' })).toBeVisible()
+  await expect(segundo.getByText('O jogo foi aberto em outro lugar')).toBeVisible({ timeout: 40_000 })
+  await contexto.close()
+})
+
+test('leva para a conta o progresso que estava no navegador, sem apagar o de lá', async ({ page }) => {
+  await jaJogou(page, partida({ ouro: 4321, maiorAndar: 9, parada: 9 }))
+  await criar(page, novoEmail())
+  await expect(page.getByText('Levar este progresso para a sua conta?')).toBeVisible()
+  const foi = salvou(page)
+  await page.getByRole('button', { name: /Neste navegador: Bento/ }).click()
+  await foi
+  const jogo = (await naConta(page))!
+  expect(jogo.maiorAndar).toBeGreaterThanOrEqual(9)
+  expect(jogo.ouro).toBeGreaterThanOrEqual(4321)
+  expect(await page.evaluate(() => localStorage.getItem('academia-boitata:bento'))).not.toBeNull()
+  // Já foi: não pergunta de novo.
+  await page.reload()
+  await expect(page.getByRole('navigation', { name: 'Seções' })).toBeVisible()
+})
+
+test('quem não quis trazer o progresso pode mudar de ideia', async ({ page }) => {
+  await jaJogou(page, partida({ maiorAndar: 9, parada: 9 }))
+  await criar(page, novoEmail())
+  await page.getByRole('button', { name: 'Não, começar do zero' }).click()
+  await comecar(page)
+  await ajustes(page)
+  await page.getByRole('button', { name: 'Trazer progresso deste navegador' }).click()
+  await expect(page.getByText('Com qual progresso quer continuar?')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Da sua conta/ })).toBeVisible()
+  await page.getByRole('button', { name: /Neste navegador: Bento/ }).click()
+  await expect.poll(async () => (await naConta(page))?.maiorAndar, { timeout: 40_000 }).toBeGreaterThanOrEqual(9)
+})
+
+test('recarregar logo depois de mudar algo não perde a mudança, mesmo com a resposta perdida', async ({ page }) => {
+  await criar(page, novoEmail())
+  const um = salvou(page)
+  await comecar(page)
+  await um
+  // O servidor recebe, mas a resposta não volta.
+  await page.route('**/api/partida', async (r) => { await r.fetch(); await r.abort() })
+  await ajustes(page)
+  await page.getByLabel('Mostrar dicas').uncheck()
+  await page.waitForEvent('requestfailed', { timeout: 40_000 })
+  await page.unroute('**/api/partida')
+  await page.reload()
+  await ajustes(page)
+  await expect(page.getByLabel('Mostrar dicas')).not.toBeChecked()
+  await expect(page.getByText('O jogo foi aberto em outro lugar')).toHaveCount(0)
+  await salvou(page)
+})
+
+test.describe('sem internet', () => {
+  test('continua jogando e envia quando ela volta', async ({ page, context }) => {
+    await criar(page, novoEmail())
+    const um = salvou(page)
+    await comecar(page)
+    await um
+    await context.setOffline(true)
+    await ajustes(page)
+    await page.getByLabel('Mostrar dicas').uncheck()
+    await expect(page.getByText(/^Sem conexão/)).toBeVisible({ timeout: 40_000 })
+    const foi = salvou(page)
+    await context.setOffline(false)
+    await foi
+    await expect(page.getByText('Progresso salvo na conta.')).toBeVisible()
+  })
+
+  test('com o servidor fora do ar, abre a partida que está no navegador', async ({ page }) => {
+    await criar(page, novoEmail())
+    const um = salvou(page)
+    await comecar(page)
+    await um
+    await page.route('**/api/**', (r) => r.abort())
+    await page.reload()
+    await expect(page.getByRole('navigation', { name: 'Seções' })).toBeVisible()
+  })
+
+  test('se os dois aparelhos jogaram, a pessoa escolhe', async ({ page, browser }) => {
+    const email = novoEmail()
+    await criar(page, email)
+    const um = salvou(page)
+    await comecar(page)
+    await um
+    await page.goto('about:blank')
+    const [segundo, contexto] = await outro(browser)
+    await segundo.goto('/')
+    await entrar(segundo, email)
+    await salvou(segundo)
+    await contexto.close()
+    // Este aparelho jogou dez minutos sem conseguir enviar.
+    await page.route('**/favicon-de-teste', (r) => r.fulfill({ contentType: 'text/html', body: 'oi' }))
+    await page.goto('/favicon-de-teste')
+    await page.evaluate(() => {
+      const chave = Object.keys(localStorage).find((k) => k.endsWith(':marca'))!
+      localStorage.setItem(chave, JSON.stringify({ ...JSON.parse(localStorage.getItem(chave)!), desde: Date.now() - 600_000 }))
+      const jogo = chave.replace(':marca', '')
+      const t = JSON.parse(localStorage.getItem(jogo)!)
+      localStorage.setItem(jogo, JSON.stringify({ ...t, state: { ...t.state, jogo: { ...t.state.jogo, ouro: 7777, ultimaVez: Date.now() } } }))
+    })
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: /Da sua conta/ })).toBeVisible()
+    await page.getByRole('button', { name: /Jogado sem internet neste aparelho.*7.777 de ouro/ }).click()
+    await expect.poll(async () => (await naConta(page))?.ouro, { timeout: 40_000 }).toBeGreaterThanOrEqual(7777)
+  })
+
+  test('senha errada, e-mail repetido e campos vazios explicam o que fazer', async ({ page }) => {
+    const email = novoEmail()
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+    await expect(page.getByRole('alert')).toHaveText('Confira o e-mail: ele não parece completo.')
+    await entrar(page, email)
+    await expect(page.getByRole('alert')).toHaveText('E-mail ou senha errados.')
+    await criar(page, email)
+    await expect(page.getByRole('button', { name: /^Começar com/ })).toBeVisible()
+    await page.context().clearCookies()
+    await criar(page, email)
+    await expect(page.getByRole('alert')).toContainText('Já existe uma conta com este e-mail')
+  })
+
+  test('sai da conta sem deixar o progresso no navegador, e apaga a conta com a senha', async ({ page }) => {
+    const email = novoEmail()
+    await criar(page, email)
+    const um = salvou(page)
+    await comecar(page)
+    await um
+    await ajustes(page)
+    await page.getByRole('button', { name: 'Sair da conta' }).click()
+    await expect(campo(page, 'E-mail')).toBeVisible()
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('academia-boitata-conta')))).toEqual([])
+    await entrar(page, email)
+    await expect(ouro(page)).toBeVisible()
+    await ajustes(page)
+    await page.getByRole('button', { name: 'Apagar conta' }).click()
+    const janela = page.getByRole('alertdialog')
+    await janela.getByLabel('Sua senha').fill('errada-errada')
+    await janela.getByRole('button', { name: 'Apagar conta' }).click()
+    await expect(janela.getByRole('alert')).toHaveText('Senha errada.')
+    await janela.getByLabel('Sua senha').fill(SENHA)
+    await janela.getByRole('button', { name: 'Apagar conta' }).click()
+    await entrar(page, email)
+    await expect(page.getByRole('alert')).toHaveText('E-mail ou senha errados.')
+  })
+})
+
+test('apagar o progresso vale na conta, e dá para recomeçar', async ({ page }) => {
+  await criar(page, novoEmail())
+  const um = salvou(page)
+  await comecar(page)
+  await um
+  await ajustes(page)
+  await page.getByRole('button', { name: 'Apagar progresso' }).click()
+  await page.getByRole('button', { name: 'Apagar e recomeçar' }).click()
+  await expect.poll(() => naConta(page), { timeout: 40_000 }).toBeUndefined()
+  await page.reload()
+  await comecar(page)
+  await expect.poll(async () => (await naConta(page))?.alunos.length, { timeout: 40_000 }).toBeGreaterThan(0)
+})
+
+test('endereço de troca de senha vencido explica e deixa pedir outro', async ({ page }) => {
+  await page.goto('/?senha=vencido')
+  await campo(page, 'Senha').fill(SENHA)
+  await page.getByRole('button', { name: 'Trocar a senha' }).click()
+  await expect(page.getByRole('alert')).toContainText('Este endereço já foi usado ou venceu')
+  await page.getByRole('button', { name: 'Voltar para entrar' }).click()
+  await page.getByRole('button', { name: 'Esqueci a senha' }).click()
+  await campo(page, 'E-mail').fill(novoEmail())
+  await page.getByRole('button', { name: 'Enviar e-mail' }).click()
+  await expect(page.getByRole('status')).toContainText('chegará um e-mail')
+})

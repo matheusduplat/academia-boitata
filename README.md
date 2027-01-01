@@ -1,6 +1,6 @@
 # Academia Boitatá
 
-Protótipo de um RPG idle de escola de magia. Roda só no navegador, sem servidor: três Ruínas, Porões do Casarão, Ladeiras Assombradas e Forte Esquecido, com 10 andares cada.
+Protótipo de um RPG idle de escola de magia: três Ruínas, Porões do Casarão, Ladeiras Assombradas e Forte Esquecido, com 10 andares cada.
 
 Quem começa escolhe um professor, e os dois primeiros alunos vêm com ele. O grupo tem até quatro pessoas, sempre com um professor só e de um a três alunos. Os outros professores são encontrados nas Ruínas.
 
@@ -11,7 +11,28 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:5173.
+Abra http://localhost:5173. Assim o jogo pede só um nome e guarda o progresso no navegador.
+
+### Com contas
+
+```
+npm run build
+npm run servidor
+```
+
+Abra http://localhost:3000. O servidor entrega o jogo e guarda contas e progresso. Sem configurar nada, ele usa um banco próprio em `apps/servidor/dados`, e os e-mails aparecem no terminal.
+
+### Colocar o servidor no ar
+
+Precisa de Node 22.18 ou mais novo, PostgreSQL 14 ou mais novo e HTTPS. Serve em qualquer hospedagem com os dois.
+
+1. Copie `apps/servidor/.env.exemplo` para `.env`, na mesma pasta, e preencha. Ou cadastre as mesmas variáveis na hospedagem.
+2. `npm ci`, `npm run build` e `npm run servidor`. As tabelas são criadas e atualizadas sozinhas quando ele liga.
+3. Ligue o backup diário do PostgreSQL.
+
+**Entrar com Google:** no Google Cloud Console, crie um projeto, preencha a tela de consentimento (página de privacidade: `ENDERECO/privacidade`) e crie um ID do cliente OAuth do tipo "Aplicativo da Web", com o URI de redirecionamento `ENDERECO/api/auth/callback/google`. Coloque os dois valores em `GOOGLE_ID` e `GOOGLE_SEGREDO`. Sem eles, o botão não aparece.
+
+O site atual só recebe arquivos, sem servidor: lá o jogo continua pedindo um nome.
 
 ## Versão de teste
 
@@ -46,7 +67,8 @@ O deploy não apaga arquivos antigos do servidor.
 
 ## Pastas
 
-- `packages/combate`: todas as regras do jogo em TypeScript puro, sem interface. O servidor vai usar este mesmo pacote. Um arquivo por assunto em `src`, com o teste de mesmo nome em `testes`.
+- `packages/combate`: todas as regras do jogo em TypeScript puro, sem interface. O servidor usa este mesmo pacote para conferir o que recebe. Um arquivo por assunto em `src`, com o teste de mesmo nome em `testes`.
+- `apps/servidor`: contas e progresso no banco, com Hono, Better Auth e PostgreSQL. `partidas.ts` grava e lê, `contas.ts` cuida do login, e `banco.ts` tem as tabelas.
 - `apps/jogo`: React para as telas e PixiJS para a batalha.
   - `src/pages/Jogo/components`: uma pasta por parte da tela.
   - `src/utility/hooks`: estado do jogo e o que roda sozinho.

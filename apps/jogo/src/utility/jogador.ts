@@ -1,8 +1,11 @@
-/** Quem está jogando neste navegador. Não há conta nem senha: o nome só separa um progresso do outro. */
+import { chaveDaConta, contaDaAba } from './conta'
+
+/** Quem está jogando neste navegador. Sem conta, o nome só separa um progresso do outro. */
 const ATUAL = 'academia-boitata-jogador'
 const NOMES = 'academia-boitata-nomes'
 /** Progresso de antes de existir a escolha de nome; passa para o primeiro que entrar. */
 const ANTIGO = 'academia-boitata'
+export const SEM_NOME = ANTIGO
 
 export const NOME_MINIMO = 2
 export const NOME_MAXIMO = 16
@@ -13,7 +16,9 @@ export const chaveDoJogo = (nome: string) => `${ANTIGO}:${nome.toLocaleLowerCase
 
 let daAba: string | null = null
 /** Quem joga nesta aba. Vale o primeiro nome lido: outra aba pode entrar com outro jogador enquanto esta continua aberta. */
-export const jogadorDaAba = () => (daAba ??= localStorage.getItem(ATUAL))
+export const jogadorDaAba = () => contaDaAba()?.nome ?? (daAba ??= localStorage.getItem(ATUAL))
+/** Onde fica o progresso de quem joga nesta aba. */
+export const chaveDaAba = () => chaveDaConta() ?? chaveDoJogo(jogadorDaAba() ?? '')
 
 /** Recarrega e volta ao jogador desta aba, mesmo que outra tenha trocado. */
 export function recarregar() {

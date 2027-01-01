@@ -14,6 +14,12 @@ jobs:
     name: Testes e tipos
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: teste, POSTGRES_DB: boitata }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -21,7 +27,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # No banco que roda dentro do próprio teste e, depois, no PostgreSQL de verdade.
       - run: npm test
+      - run: npm run test -w @boitata/servidor
+        env:
+          BANCO_DE_TESTE: postgres://postgres:teste@localhost:5432/boitata
       - run: npm run typecheck
 
   gerar:
@@ -46,7 +56,7 @@ jobs:
           retention-days: 7
 
   telas:
-    name: Testes no navegador (${{ matrix.tela }}, ${{ matrix.parte }} de 4)
+    name: Testes no navegador (${{ matrix.tela }}, ${{ matrix.parte }} de ${{ matrix.partes || 4 }})
     needs: gerar
     # Partes separadas, ao mesmo tempo, para não atrasar a publicação.
     strategy:
@@ -54,6 +64,9 @@ jobs:
       matrix:
         tela: [computador, celular]
         parte: [1, 2, 3, 4]
+        # As contas usam o servidor de verdade e cabem em uma parte só.
+        include:
+          - { tela: contas, parte: 1, partes: 1 }
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -68,7 +81,7 @@ jobs:
         with:
           name: jogo
           path: apps/jogo/dist
-      - run: npm run testar -w @boitata/jogo -- --project=${{ matrix.tela }} --shard=${{ matrix.parte }}/4
+      - run: npm run testar -w @boitata/jogo -- --project=${{ matrix.tela }} --shard=${{ matrix.parte }}/${{ matrix.partes || 4 }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

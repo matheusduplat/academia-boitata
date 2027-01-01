@@ -3,6 +3,7 @@ import { partidaCompleta, partidaValida, type EstadoJogo } from '@boitata/combat
 import { create } from 'zustand'
 import type { PersistStorage, StorageValue } from 'zustand/middleware'
 import { avisar } from '@/utility/avisos'
+import { marcarTroca } from './conta'
 import { recarregar } from './jogador'
 
 export interface Salvo { jogo: EstadoJogo; andarEscolhido: number | null; guia: boolean }
@@ -25,7 +26,7 @@ let avisouFalha = false
 const avisarNoAlto = (titulo: string, description: string) => avisar.erro(titulo, { description, duration: 15_000, alto: true })
 
 /** Null quando o texto não é uma partida que dê para jogar. */
-function abrir(texto: string): StorageValue<Salvo> | null {
+export function abrir(texto: string): StorageValue<Salvo> | null {
   try {
     const { state, version } = JSON.parse(texto)
     if (!partidaValida(state?.jogo)) return null
@@ -39,7 +40,7 @@ function abrir(texto: string): StorageValue<Salvo> | null {
   } catch { return null }
 }
 
-function copiar(chave: string, texto: string): boolean {
+export function guardarAoLado(chave: string, texto: string): boolean {
   for (const nome of COPIAS) {
     const vaga = `${chave}:${nome}`
     const antes = localStorage.getItem(vaga)
@@ -58,7 +59,7 @@ function copiar(chave: string, texto: string): boolean {
 export function preservar(chave: string) {
   const texto = localStorage.getItem(chave)
   if (texto === null) return
-  if (copiar(chave, texto)) avisarNoAlto('Não deu para abrir seu progresso', 'Guardamos uma cópia neste navegador. Você vai começar uma partida nova.')
+  if (guardarAoLado(chave, texto)) avisarNoAlto('Não deu para abrir seu progresso', 'Guardamos uma cópia neste navegador. Você vai começar uma partida nova.')
   else {
     // Sem lugar para a cópia, melhor não salvar a partida nova do que apagar a antiga.
     parado = ilegivelSemCopia = true
@@ -68,6 +69,9 @@ export function preservar(chave: string) {
 
 /** O jogador escolheu apagar o progresso: a partida nova pode ocupar o lugar. */
 export const liberarGravacao = () => { parado = ilegivelSemCopia = false }
+
+/** A partida continua em outro lugar: nada mais é gravado até recarregar. */
+export const pararDeSalvar = () => { parado = true }
 
 /** Restaurar trocaria também um progresso ilegível, do qual não há cópia. */
 export const trocaIlegivel = () => ilegivelSemCopia
@@ -125,6 +129,7 @@ export function restaurar({ version, state }: StorageValue<Salvo>) {
     avisarNoAlto('Não deu para restaurar a cópia', 'O navegador está sem espaço. Seu progresso atual continua como estava.')
     return
   }
+  marcarTroca()
   // Nada desta partida pode ser gravado por cima até a página recarregar.
   parado = true
   recarregar()

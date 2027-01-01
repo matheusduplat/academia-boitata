@@ -93,3 +93,6 @@ export function precoDe(item: Item) {
   for (let m = 0; m < (item.melhoria ?? 0); m++) gasto += custoMelhoria({ ...item, melhoria: m })
   return Math.round((6 + 3 * item.nivel) * FORCA[item.raridade] ** 2 + gasto / 2)
 }
+
+/** O máximo que um item deste nível, raridade e melhoria dá de um atributo. */
+export const maximoDoItem = (item: Item, a: Atributo) => baseDe(item.nivel)[a] * FORCA[item.raridade] * 1.1 * 1.6 * (1 + PASSO_MELHORIA * (item.melhoria ?? 0)) + 0.1

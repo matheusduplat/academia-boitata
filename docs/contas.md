@@ -1,78 +1,42 @@
 # Contas e progresso online
 
-Escrito em 01/01/2027. Nada foi construído ainda. **Pedido** é o que foi decidido; **proposta** espera aprovação.
+Aprovado e construído em 01/01/2027. Roda no computador de quem desenvolve; ainda não está no ar.
 
-## Pedido
+## Para quem joga
 
-- Entrar com o Google, ou com e-mail e senha.
-- Todo o progresso salvo no banco, por usuário: itens, alunos, ouro, runas e o resto.
+- Entra com Google ou com e-mail e senha. Pode confirmar o e-mail e trocar a senha esquecida.
+- O progresso fica na conta, no banco: alunos, itens, ouro, runas, andar, metas, obras e a luta em andamento. Em qualquer aparelho, continua de onde parou.
+- No primeiro acesso, quem já jogava só com o nome pode levar aquele progresso para a conta. O do navegador não é apagado. Funciona se o endereço do site for o mesmo; em outro endereço, o caminho é **Guardar cópia** e **Restaurar cópia**.
+- O jogo vale em um aparelho por vez. Ao abrir em outro, o primeiro para e avisa.
+- Se a internet cair, o jogo continua, e o que falta é enviado quando ela volta. Se nesse meio tempo a pessoa jogou em outro aparelho, ela escolhe com qual progresso ficar.
+- Nos Ajustes: sair, baixar os próprios dados e apagar a conta, com tudo o que é dela.
 
-## Proposta
+## Por que ainda existe uma cópia no navegador
 
-### Como a pessoa vê
+O banco é o lugar oficial. A cópia no navegador é temporária: guarda os segundos entre um envio e outro e o que for jogado sem internet. Ao sair da conta, ela some, a não ser que falte enviar algo.
 
-1. A tela do nome vira a tela de entrar: **Entrar com Google**, ou e-mail e senha, com **Criar conta** e **Esqueci a senha**.
-2. Quem já joga neste navegador vê, no primeiro login, "Levar este progresso para a minha conta". A cópia do navegador não é apagada.
-3. Se a conta já tiver partida, o jogo mostra as duas, com nível, andar e data, e a pessoa escolhe. Nada é trocado sem perguntar.
-4. Entrou em outro aparelho, continua de onde parou. O Modo Soneca conta pela hora do servidor.
-5. Sem internet, o jogo continua e envia quando ela voltar.
-6. Em Ajustes: sair, baixar os dados e apagar a conta.
+## Como funciona
 
-### Servidor
+- **Servidor** em `apps/servidor`: Node e TypeScript, com Hono, Better Auth e PostgreSQL. Entrega o jogo e responde em `/api`. Tudo o que muda de uma hospedagem para outra está no `.env.exemplo`. O plano falava em MySQL; ficou o PostgreSQL porque o mesmo banco roda dentro dos testes, sem instalar nada.
+- **Tabelas:** `usuarios`, `sessoes`, `acessos`, `verificacoes` e `limites`, da biblioteca de login; `partidas`, `alunos`, `itens` e `copias`, do jogo. Cada aluno e cada item é uma linha, para o painel e a Feira.
+- **Envio:** no máximo um a cada 15 segundos, e ao sair da página. É tudo ou nada, e só as linhas que mudaram são gravadas.
+- **Revisão:** cada envio diz sobre qual versão foi feito. O servidor recusa se houver uma mais nova, e abrir o jogo sobe a versão. É assim que um aparelho não grava por cima do outro.
+- **Cópias:** as 10 últimas, uma por hora e sempre antes de trocar ou apagar a partida.
+- **Modo Soneca:** o tempo fora é contado pelo relógio do servidor.
 
-- Um programa só, em Node, no mesmo endereço do jogo: entrega as telas e responde em `/api`. Usa o `packages/combate`, então as regras são as mesmas dos dois lados.
-- Banco MySQL da Hostinger, que só o servidor acessa.
-- Login com uma biblioteca pronta e mantida, e não feito à mão. Candidata: Better Auth. Falta confirmar na prática o uso com MySQL.
-- A sessão fica em cookie que o código da página não lê. Há limite de tentativas de senha e confirmação do e-mail.
-- Segredos só no painel da Hostinger, nunca no repositório, que é público.
+## Trapaça
 
-### Banco
+O servidor recusa o impossível, como item forte demais, item repetido, nível ou andar acima do limite. Ganho rápido demais não é recusado: a partida fica marcada, para o painel mostrar.
 
-| Tabela | Guarda |
-| --- | --- |
-| usuários, sessões e acessos | quem é, como entra, e-mail confirmado. A senha fica só embaralhada, sem volta |
-| partidas | uma por usuário: ouro, runas, andar, metas, obras, feitiços descobertos, última vez e número da versão salva |
-| alunos | um por linha: nível, experiência, matéria, runas encaixadas, se é Mestre ou professor |
-| itens | um por linha: tipo, raridade, atributos, melhoria, travado e quem está usando |
-| cópias | as últimas versões de cada partida, para desfazer um problema |
+Isso não impede quem altera o jogo com cuidado, porque as lutas ainda acontecem no navegador. Antes do ranking, da Feira e das batalhas entre jogadores, o servidor precisa fazer as lutas.
 
-Alunos e itens em linhas próprias, e não num pacote fechado, porque o painel vai listar e a Feira vai trocar item de dono.
+## Para colocar no ar
 
-### Salvar sem pesar
+Depende do dono do projeto:
 
-- O jogo envia quando algo muda, no máximo uma vez a cada 15 segundos, e ao sair da página.
-- Cada envio leva o número da versão. Se outro aparelho salvou antes, o servidor recusa e o jogo avisa, sem apagar nada.
-- O envio grava tudo ou nada.
+1. Escolher a hospedagem nova, com Node e PostgreSQL.
+2. Definir o domínio. Trocar depois faz quem joga só com nome perder o caminho direto para a conta.
+3. Criar o acesso no Google Cloud. O passo a passo está no README.
+4. Escolher por onde saem os e-mails.
 
-### Trapaça
-
-- **Nesta etapa:** o servidor confere se a partida é possível: itens com atributos dentro do limite, nível e ouro compatíveis com o tempo jogado. Segura o óbvio, não tudo.
-- **Antes da Feira:** o servidor passa a refazer as lutas e decidir o que cai. Dá para fazer, porque as lutas saem de uma semente e as regras já são compartilhadas.
-
-### Dados pessoais
-
-- Guardar só nome, e-mail e progresso. Página de privacidade em português simples, que o Google também pede.
-- Apagar a conta apaga os dados.
-
-## Ordem
-
-1. Servidor e banco no PC, com entrar, criar conta e testes.
-2. Salvar e carregar a partida, com a mudança do progresso do navegador.
-3. Dois aparelhos, sem internet e conferência das partidas.
-4. Google, e-mail de confirmação e de trocar a senha.
-5. Publicar num endereço de teste, jogar e aprovar. Só então trocar o site.
-
-## Depende do dono do projeto
-
-- **Domínio definitivo**, antes do passo 4. O e-mail de confirmação precisa sair de uma caixa do domínio, e o progresso do navegador fica preso ao endereço: ao mudar de domínio, quem joga precisa levar a partida para a conta antes.
-- **Plano da Hostinger:** conferir o nome e quantos sites ainda cabem, porque o servidor ocupa a vaga de um site.
-- **Google:** criar o acesso no Google Cloud e colar as duas chaves no painel da Hostinger. Haverá um passo a passo.
-
-## O que já foi conferido
-
-Na [documentação da Hostinger](https://docs.hostinger.com/node.js/overview), em 01/01/2027:
-
-- Os planos Web Hosting e Cloud rodam Node, e cada programa conta como um site do plano.
-- O programa para quando ninguém usa e volta no próximo acesso: o primeiro pode demorar um pouco.
-- Há MySQL, com cópia de segurança semanal, ou diária em alguns planos.
-- Os números de memória, sites e bancos por plano não aparecem lá: só no painel da conta.
+Depois disso: publicar em um endereço de teste, jogar e aprovar.

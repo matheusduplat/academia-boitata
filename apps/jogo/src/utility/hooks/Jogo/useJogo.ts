@@ -2,7 +2,8 @@ import * as c from '@boitata/combate'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { avisar } from '../../avisos'
-import { chaveDoJogo, jogadorDaAba } from '../../jogador'
+import { marcarApagada, marcarTroca } from '../../conta'
+import { chaveDaAba } from '../../jogador'
 import { armazem, liberarGravacao, preservar, type Salvo } from '../../salvamento'
 import { useVidas } from './useVidas'
 
@@ -38,9 +39,9 @@ interface Loja {
   recomecar: () => void
 }
 
-const VERSAO = 7
-// Este arquivo só carrega depois da tela do nome.
-const CHAVE = chaveDoJogo(jogadorDaAba() ?? '')
+export const VERSAO = 7
+// Este arquivo só carrega depois de se saber quem joga.
+const CHAVE = chaveDaAba()
 const paraSalvar = ({ jogo, andarEscolhido, guia }: Loja): Salvo => ({ jogo, andarEscolhido, guia })
 const DO_COMECO = { guia: true, aba: 'batalha', abaDaEscola: 'matricula', abaDaFicha: 'feitico', alunoAberto: null, andarEscolhido: null, provaPendente: null, ganhoSoneca: null } as const
 
@@ -66,9 +67,13 @@ export const useJogo = create<Loja>()(
         set({ jogo: { ...r.estado, ultimaVez: Date.now() }, andarEscolhido: r.pedidos.andar, provaPendente: r.pedidos.prova })
         return r
       },
-      comecar: (professor, semente) => set({ ...DO_COMECO, jogo: c.novoJogo(semente, Date.now(), professor), escolhendo: false }),
+      comecar: (professor, semente) => {
+        marcarTroca()
+        set({ ...DO_COMECO, jogo: c.novoJogo(semente, Date.now(), professor), escolhendo: false })
+      },
       recomecar: () => {
         liberarGravacao()
+        marcarApagada()
         // Avisos da partida apagada cobririam o botão de começar.
         avisar.limpar()
         useVidas.setState({ vidas: {} })

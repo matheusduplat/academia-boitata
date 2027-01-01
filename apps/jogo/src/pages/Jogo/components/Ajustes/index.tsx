@@ -6,10 +6,12 @@ import {
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useAnimacao, useMenosAnimacao } from '@/utility/animacao'
+import { contaDaAba } from '@/utility/conta'
 import { baixarCopia } from '@/utility/copia'
 import { jogadorDaAba, sair } from '@/utility/jogador'
 import { soar, useVolumes } from '@/utility/som'
 import { textoDaPartida, useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { ApagarConta, MinhaConta } from '../MinhaConta'
 import { useRestaurarCopia } from '../RestaurarCopia'
 
 /** O que não é do jogo em si: quem está jogando, som, dicas, animação e o progresso em arquivo ou apagado. */
@@ -19,6 +21,7 @@ export function Ajustes() {
   const menosAnimacao = useMenosAnimacao()
   const escolherAnimacao = useAnimacao((a) => a.escolher)
   const [aberto, setAberto] = useState(false)
+  const [apagando, setApagando] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const { pedir, janela } = useRestaurarCopia()
   return (
@@ -29,10 +32,10 @@ export function Ajustes() {
         </PopoverTrigger>
         <PopoverContent align="end" sideOffset={8} className="flex max-h-(--available-height) w-72 flex-col gap-3 overflow-y-auto rounded-xl border-2 border-[#7a4a30] bg-[#0f2b31] p-4 text-base text-foreground shadow-lg">
           <p className="font-heading text-lg">Ajustes</p>
-          <div>
+          {contaDaAba() ? <MinhaConta aoApagar={() => { setAberto(false); setApagando(true) }} /> : <div>
             <p className="text-sm text-muted-foreground">Jogando como <strong className="text-foreground">{jogadorDaAba()}</strong></p>
             <Button variant="secondary" className="mt-1.5 h-11 w-full" onClick={sair}>Trocar de jogador</Button>
-          </div>
+          </div>}
           <div className="flex flex-col gap-1 border-y border-border py-2">
             <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">
               Som <input type="checkbox" checked={!mudo} onChange={(e) => volumes({ mudo: !e.target.checked })} className="size-5 accent-[#ff8163]" />
@@ -51,7 +54,7 @@ export function Ajustes() {
             Menos animação <input type="checkbox" checked={menosAnimacao} onChange={(e) => escolherAnimacao(e.target.checked)} className="size-5 accent-[#ff8163]" />
           </label>
           <div className="border-t border-border pt-2">
-            <p className="text-sm text-muted-foreground">Leve seu progresso para outro navegador ou aparelho em um arquivo.</p>
+            <p className="text-sm text-muted-foreground">{contaDaAba() ? 'Guarde também o progresso em um arquivo, se quiser.' : 'Leve seu progresso para outro navegador ou aparelho em um arquivo.'}</p>
             <div className="mt-1.5 grid grid-cols-2 gap-2">
               <Button variant="secondary" className="h-11 px-1" onClick={() => baixarCopia(textoDaPartida())}>Guardar cópia</Button>
               <Button variant="secondary" className="h-11 px-1" onClick={() => { setAberto(false); pedir() }}>Restaurar cópia</Button>
@@ -62,11 +65,12 @@ export function Ajustes() {
       </Popover>
       {/* Fora do menu, que fecha enquanto a pessoa escolhe o arquivo. */}
       {janela}
+      {apagando && <ApagarConta aoFechar={() => setApagando(false)} />}
       <AlertDialog open={confirmando} onOpenChange={setConfirmando}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Apagar todo o progresso?</AlertDialogTitle>
-            <AlertDialogDescription>Professores, alunos, itens, runas e feitiços descobertos somem deste navegador. Não dá para desfazer.</AlertDialogDescription>
+            <AlertDialogDescription>Professores, alunos, itens, runas e feitiços descobertos somem {contaDaAba() ? 'da sua conta' : 'deste navegador'}. Não dá para desfazer.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Manter</AlertDialogCancel>

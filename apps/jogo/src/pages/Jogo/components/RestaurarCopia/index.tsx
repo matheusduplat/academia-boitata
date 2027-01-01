@@ -3,6 +3,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { avisar } from '@/utility/avisos'
+import { contaDaAba } from '@/utility/conta'
 import { jogadorDaAba } from '@/utility/jogador'
 import { lerCopia, restaurar, trocaIlegivel } from '@/utility/salvamento'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
@@ -29,7 +30,7 @@ export function useRestaurarCopia() {
           <AlertDialogHeader>
             <AlertDialogTitle>Restaurar esta cópia?</AlertDialogTitle>
             <AlertDialogDescription>
-              {semPartida ? `${jogadorDaAba()} continua de onde a cópia parou.` : `O progresso atual de ${jogadorDaAba()} neste navegador será trocado pelo do arquivo.`}
+              {semPartida ? `${jogadorDaAba()} continua de onde a cópia parou.` : `O progresso atual de ${jogadorDaAba()} ${contaDaAba() ? 'na conta' : 'neste navegador'} será trocado pelo do arquivo.`}
               {trocaIlegivel() && ' O progresso antigo que não abriu também será trocado, e não há cópia dele.'}
               {(!semPartida || trocaIlegivel()) && ' Não dá para desfazer.'}
             </AlertDialogDescription>
