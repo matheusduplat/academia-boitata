@@ -22,10 +22,13 @@ export const test = base.extend<{ semErros: void; semVideo: void }>({
     })
     await usar()
   }, { auto: true }],
-  semErros: [async ({ page }, usar) => {
+  semErros: [async ({ page }, usar, info) => {
     const erros: string[] = []
     page.on('pageerror', (e) => erros.push(e.message))
-    page.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()) })
+    page.on('console', (m) => {
+      // Com contas, os testes cortam a internet e provocam recusas, e o navegador anota cada uma.
+      const esperado = info.project.name === 'contas' && m.text().startsWith('Failed to load resource')
+      if (m.type() === 'error' && !esperado) erros.push(m.text()) })
     await usar()
     expect(erros, 'erros na página').toEqual([])
   }, { auto: true }],

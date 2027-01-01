@@ -1,6 +1,6 @@
 # Planejamento
 
-Registrado em 29/12/2026. Nada desta lista foi construído ainda, salvo o que está marcado como pronto.
+Registrado em 29/12/2026 e atualizado em 01/01/2027. Nada desta lista foi construído ainda, salvo o que está marcado como pronto.
 
 Este arquivo separa o que foi **pedido** do que é **proposta** de como fazer. As propostas ainda precisam de aprovação.
 
@@ -61,14 +61,14 @@ Levar o jogo até um ponto pronto para jogar, com telas amigáveis, bons desenho
 
 ### Testes
 
-Pronto: cada push na `develop` e na `main` roda os testes das regras, os tipos, o build e os testes no navegador, em tela de computador e de celular. A `main` só publica se tudo passar.
+Pronto: cada push na `develop` e na `main` roda os testes das regras, os tipos, o build e os testes no navegador, em tela de computador e de celular. A Hostinger publica a `main` sem esperar: por isso, o merge só depois de tudo passar.
 
 Falta:
 
 - Testes no navegador de resgatar código e reportar, quando existirem. Entrar, lutar, trocar runas, equipar, matricular e Modo Soneca já têm.
-- Testes do servidor: login, salvamento, prêmios, permissões do painel.
+- Testes do servidor para prêmios e permissões do painel. Login e salvamento já têm.
 - Conferir o site logo depois de publicar.
-- Voltar à versão anterior se essa conferência falhar. Hoje isso não existe.
+- Voltar sozinho à versão anterior se essa conferência falhar.
 - Impedir no GitHub o merge na `main` com testes falhando.
 
 ## Feira e venda por dinheiro real
@@ -99,15 +99,40 @@ Só depois da Feira funcionando. Falta decidir o que será vendido.
 - O que for comprado com dinheiro não entra na Feira, para o ouro não virar dinheiro.
 - Antes de começar: conferir as regras legais, como reembolso e compras por menores de idade, e escolher o meio de pagamento.
 
+## Ideias de 01/01/2027
+
+Pedidas pelo dono do projeto, que deixou a prioridade em aberto. A ordem está em "Ordem sugerida".
+
+- **Código de recompensa:** criado no painel, onde se escolhe o que ele dá. Detalhes em "Prêmios e códigos".
+- **Ranking** dos jogadores.
+- **Batalhas entre jogadores, com elos.** Não precisam ser em tempo real: o grupo de um luta contra o grupo salvo do outro, e o servidor faz a luta.
+- **Chat geral**, para conversar e anunciar o que está à venda. Precisa de denúncia, bloqueio, filtro e limite de mensagens desde o primeiro dia, e de alguém para moderar.
+- **Passe**, com recompensas por temporada.
+- **Duas lojas:**
+  - dos jogadores, que anunciam itens, alunos e outras coisas. É a Feira, começando por itens;
+  - do próprio jogo, com aparências, outra moeda, pacotes, itens raros e outros.
+- **Moeda comprada com dinheiro real**, para usar na loja, e **VIP**.
+
+Pontos a decidir antes de construir:
+
+- Itens raros, pacotes e VIP pagos dão vantagem a quem paga. Isso vai contra a decisão de manter as chances iguais para todos. Proposta: dinheiro compra aparência e conforto, nunca força.
+- Pacote pago com prêmio sorteado tem regras próprias no Brasil, ainda mais com menores de idade. Conferir a lei antes, ou vender só com o conteúdo à mostra.
+- Vender alunos na Feira: o que acontece com nível, itens e título de Mestre.
+
 ## Ordem sugerida
 
 1. **Jogo redondo, ainda sem servidor:** telas, celular, início do jogo, conteúdo e testes no navegador.
-2. **Contas e progresso online:** login e salvamento, com as regras conferidas no servidor, e testes do servidor.
-3. **Reportes e monitoramento de erros.**
-4. **Painel:** jogadores, prêmios, códigos, reportes e erros.
-5. **Feira:** venda de itens entre jogadores, com ouro.
-6. **Venda por dinheiro real**, depois da Feira.
-7. **Revisão final:** segurança, desempenho e backup.
+2. **Contas e progresso online** ([plano](contas.md)): construído em 01/01/2027; falta colocar no ar.
+3. **Reportes e monitoramento de erros:** com gente de fora jogando, é como se descobre o que quebrou.
+4. **Painel e códigos de recompensa:** jogadores, prêmios, códigos, reportes e erros.
+5. **Lutas conferidas no servidor:** sem isso, ranking, Feira e batalhas entre jogadores premiam quem altera o jogo.
+6. **Ranking.** É pequeno e já aproveita a etapa 5.
+7. **Feira:** venda entre jogadores, com ouro. Primeiro itens, depois alunos.
+8. **Batalhas entre jogadores, com elos.**
+9. **Chat geral**, quando houver gente suficiente para conversar e quem modere.
+10. **Passe:** primeiro gratuito, para acertar as recompensas.
+11. **Loja do jogo, moeda por dinheiro real e VIP.** Por último, porque envolve pagamento, lei e reembolso.
+12. **Revisão final:** segurança, desempenho e backup. Uma parte dela acontece a cada etapa.
 
 Parar no fim de cada etapa para jogar e aprovar.
 
@@ -115,7 +140,7 @@ Parar no fim de cada etapa para jogar e aprovar.
 
 - O que o jogo precisa ter para ser considerado pronto.
 - Repositório: continuar público, tornar privado ou usar outro, privado, só para as issues.
-- Onde o servidor e o banco vão rodar. Falta conferir o que o plano da Hostinger oferece.
+- Onde o servidor e o banco vão rodar. A Hostinger atual será trocada; o novo lugar precisa de Node e PostgreSQL. Para crescer, dá para ligar várias cópias do servidor no mesmo banco.
 - Números da Feira: taxa, limite de anúncios, prazo e faixa de preço. Definir perto da etapa, olhando quanto ouro os jogadores têm.
 - O que será vendido por dinheiro real.
 - Teto de uso por etapa. Sugestão: parar em 50% do limite semanal.

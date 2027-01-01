@@ -1,0 +1,6 @@
+{
+  "extends": "../../packages/combate/tsconfig.json",
+  // Os decoradores do NestJS não existem no JavaScript: o servidor é gerado antes de rodar.
+  "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"], "experimentalDecorators": true, "erasableSyntaxOnly": false },
+  "include": ["src", "testes"]
+}

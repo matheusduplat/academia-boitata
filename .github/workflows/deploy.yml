@@ -1,5 +1,5 @@
-# develop e pull requests: só confere. main: confere e publica na Hostinger.
-name: Conferir e publicar
+# Só confere. Quem publica é a Hostinger, que acompanha a main.
+name: Conferir
 
 on:
   push:
@@ -14,6 +14,12 @@ jobs:
     name: Testes e tipos
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: teste, POSTGRES_DB: boitata }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -21,7 +27,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # No banco que roda dentro do próprio teste e, depois, no PostgreSQL de verdade.
       - run: npm test
+      - run: npm run test -w @boitata/servidor
+        env:
+          BANCO_DE_TESTE: postgres://postgres:teste@localhost:5432/boitata
       - run: npm run typecheck
 
   gerar:
@@ -32,10 +42,16 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          # A versão escolhida na hospedagem.
+          node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
+      # O mesmo comando da hospedagem, e o servidor precisa ligar com o que ele gerou.
+      - run: npm run hospedagem
+      - run: |
+          PORT=4180 NODE_ENV=development BANCO_NA_MEMORIA=1 node apps/servidor/dist/hospedagem.js &
+          curl -sf --retry 20 --retry-delay 1 --retry-connrefused http://localhost:4180/api/saude
+          curl -sf http://localhost:4180/ | grep -q 'name="contas"'
       - uses: actions/upload-artifact@v7
         with:
           name: jogo
@@ -46,14 +62,17 @@ jobs:
           retention-days: 7
 
   telas:
-    name: Testes no navegador (${{ matrix.tela }}, ${{ matrix.parte }} de 4)
+    name: Testes no navegador (${{ matrix.tela }}, ${{ matrix.parte }} de ${{ matrix.partes || 4 }})
     needs: gerar
-    # Partes separadas, ao mesmo tempo, para não atrasar a publicação.
+    # Partes separadas, ao mesmo tempo, para terminar antes.
     strategy:
       fail-fast: false
       matrix:
         tela: [computador, celular]
         parte: [1, 2, 3, 4]
+        # As contas usam o servidor de verdade e cabem em uma parte só.
+        include:
+          - { tela: contas, parte: 1, partes: 1 }
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -68,49 +87,10 @@ jobs:
         with:
           name: jogo
           path: apps/jogo/dist
-      - run: npm run testar -w @boitata/jogo -- --project=${{ matrix.tela }} --shard=${{ matrix.parte }}/4
+      - run: npm run testar -w @boitata/jogo -- --project=${{ matrix.tela }} --shard=${{ matrix.parte }}/${{ matrix.partes || 4 }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: falhas-no-navegador-${{ matrix.tela }}-${{ matrix.parte }}
           path: apps/jogo/test-results
           retention-days: 7
-
-  publicar:
-    name: Publicar na Hostinger
-    needs: [testar, gerar, telas]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # Um envio por vez, sem cortar no meio o que já começou.
-    concurrency:
-      group: publicar
-      cancel-in-progress: false
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: jogo
-          path: jogo
-      - name: Enviar por SSH
-        env:
-          SSH_SERVIDOR: ${{ secrets.SSH_SERVIDOR }}
-          SSH_PORTA: ${{ secrets.SSH_PORTA }}
-          SSH_USUARIO: ${{ secrets.SSH_USUARIO }}
-          SSH_CHAVE: ${{ secrets.SSH_CHAVE }}
-          # Identidade do servidor, para não enviar a outro que se passe por ele.
-          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
-        run: |
-          for nome in SSH_SERVIDOR SSH_PORTA SSH_USUARIO SSH_CHAVE SSH_KNOWN_HOSTS; do
-            if [ -z "${!nome}" ]; then
-              echo "::error::Falta cadastrar $nome no GitHub. Veja o README."
-              exit 1
-            fi
-          done
-          test -f jogo/index.html && test -f jogo/.htaccess
-          umask 077
-          mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_CHAVE" | tr -d '\r' > ~/.ssh/deploy
-          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
-          # Do outro lado, a chave só consegue rodar o scripts/receber-deploy.sh, que confere e publica.
-          tar -czf - -C jogo . | ssh -p "$SSH_PORTA" -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes \
-            -o StrictHostKeyChecking=yes -o ConnectTimeout=20 "$SSH_USUARIO@$SSH_SERVIDOR"

@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test'
 
 // Testa o jogo já gerado, igual ao que vai para o ar. Usa o Chrome instalado, sem baixar outro.
 const PORTA = 4199
+/** O servidor de verdade, com contas e um banco que só existe durante os testes. */
+const PORTA_CONTAS = 4198
 /** O GitHub não tem placa de vídeo. SEM_VIDEO=1 repete isso aqui, para achar antes o que só falharia lá. */
 const LENTO = !!process.env.CI || !!process.env.SEM_VIDEO
 const chrome = { channel: 'chrome', launchOptions: { args: ['--enable-unsafe-swiftshader', ...(process.env.SEM_VIDEO ? ['--disable-gpu', '--use-angle=swiftshader'] : [])] } }
@@ -20,8 +22,12 @@ export default defineConfig({
     // O GitHub não tem placa de vídeo: menos animação evita que a luta fique lenta demais para o teste.
     contextOptions: { reducedMotion: 'reduce' } },
   projects: [
-    { name: 'computador', use: { ...devices['Desktop Chrome'], ...chrome } },
-    { name: 'celular', use: { ...devices['Pixel 7'], ...chrome, ...(LENTO && { deviceScaleFactor: 1 }) } },
+    { name: 'contas', testMatch: 'contas.spec.ts', use: { ...devices['Desktop Chrome'], ...chrome, baseURL: `http://localhost:${PORTA_CONTAS}` } },
+    { name: 'computador', testIgnore: 'contas.spec.ts', use: { ...devices['Desktop Chrome'], ...chrome } },
+    { name: 'celular', testIgnore: 'contas.spec.ts', use: { ...devices['Pixel 7'], ...chrome, ...(LENTO && { deviceScaleFactor: 1 }) } },
   ],
-  webServer: { command: `npx vite preview --port ${PORTA} --strictPort`, port: PORTA, reuseExistingServer: false },
+  webServer: [
+    { command: `npx vite preview --port ${PORTA} --strictPort`, port: PORTA, reuseExistingServer: false },
+    { command: 'npm run build -w @boitata/servidor --prefix ../.. && node ../servidor/dist/main.js', url: `http://localhost:${PORTA_CONTAS}/api/saude`, reuseExistingServer: false, env: { PORT: String(PORTA_CONTAS), BANCO_NA_MEMORIA: '1', INTERMEDIARIOS: '1' } },
+  ],
 })

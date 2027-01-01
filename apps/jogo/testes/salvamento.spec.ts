@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises'
 import { criarSorte, ganhoAoEquipar, gerarItem, type EstadoJogo } from '@boitata/combate'
 import { test as semVigia, type Page } from '@playwright/test'
 import { abrirCom, comecar, expect, irPara, item, partida, partidaAntiga, partidaComProva, test } from './apoio'
@@ -8,7 +7,6 @@ const HORA = 3600_000
 const AVISO_ABRIR = 'Não deu para abrir seu progresso'
 const AVISO_SALVAR = 'O navegador não está salvando seu progresso'
 const OUTRA_ABA = 'O jogo está aberto em outra aba'
-const NAO_E_COPIA = 'Este arquivo não é uma cópia do jogo'
 /** Metas já pagas: o prêmio delas mudaria o ouro no meio do teste. */
 const PAGAS = ['andar-3', 'feiticos-5', 'andar-5', 'quarto-aluno', 'nivel-6', 'construcao', 'melhoria-2', 'andar-9', 'boitata']
 
@@ -286,105 +284,15 @@ test.describe('duas abas', () => {
   })
 })
 
-test.describe('cópia em arquivo', () => {
+test.describe('ajustes e falha', () => {
   const abrirAjustes = (page: Page) => page.getByRole('button', { name: 'Ajustes' }).click()
-  async function escolher(page: Page, texto: string | Buffer) {
-    await abrirAjustes(page)
-    const [seletor] = await Promise.all([page.waitForEvent('filechooser'), page.getByText('Restaurar cópia').click()])
-    await seletor.setFiles({ name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(texto) })
-  }
   const rica = partida({ maiorAndar: 3, parada: 2, ouro: 4321, metas: PAGAS })
-  const pergunta = (page: Page) => page.getByRole('alertdialog', { name: 'Restaurar esta cópia?' })
-
-  test('com outro jogador em outra aba, restaura só o desta', async ({ page, context }) => {
-    await abrirCom(page, rica)
-    await expect(grupo(page)).toBeVisible()
-    const outra = await context.newPage()
-    await outra.addInitScript(() => localStorage.setItem('academia-boitata-jogador', 'Iara'))
-    await outra.goto('/')
-    await comecar(outra)
-    await expect.poll(() => guardado(outra, 'academia-boitata:iara')).not.toBeNull()
-    const alunosDaIara = (JSON.parse((await guardado(outra, 'academia-boitata:iara'))!) as { state: { jogo: EstadoJogo } }).state.jogo.alunos.map((a) => a.nome)
-
-    await escolher(page, salvo({ ...rica, ouro: 777_777 }))
-    await expect(pergunta(page)).toContainText('O progresso atual de Teste')
-    const restaurar = pergunta(page).getByRole('button', { name: 'Restaurar' })
-    // Altura do layout: a janela entra ampliando, e a medida na tela pegaria o meio do caminho.
-    expect(await restaurar.evaluate((b) => (b as HTMLElement).offsetHeight)).toBeGreaterThanOrEqual(44)
-    await Promise.all([page.waitForEvent('load'), restaurar.click()])
-    await expect(grupo(page)).toBeVisible()
-    expect((await jogoGuardado(page)).ouro).toBeGreaterThanOrEqual(777_777)
-    await abrirAjustes(page)
-    await expect(page.getByText('Jogando como Teste')).toBeVisible()
-    const iara = (JSON.parse((await guardado(outra, 'academia-boitata:iara'))!) as { state: { jogo: EstadoJogo } }).state.jogo
-    expect(iara.alunos.map((a) => a.nome)).toEqual(alunosDaIara)
-    expect(iara.ouro).toBeLessThan(777_777)
-  })
-
-  test('guarda em um navegador e restaura em outro, sem render soneca', async ({ page, browser }) => {
-    await abrirCom(page, rica)
-    await abrirAjustes(page)
-    const [baixado] = await Promise.all([page.waitForEvent('download'), page.getByText('Guardar cópia').click()])
-    expect(baixado.suggestedFilename()).toMatch(/^academia-boitata-teste-\d{4}-\d{2}-\d{2}\.json$/i)
-    const copia = JSON.parse(await readFile(await baixado.path(), 'utf8')) as { version: number; state: { jogo: EstadoJogo } }
-    expect(copia.version).toBe(7)
-    expect(copia.state.jogo.ouro).toBeGreaterThanOrEqual(4321)
-    copia.state.jogo.ultimaVez -= 5 * HORA
-
-    const limpo = await browser.newContext()
-    const nova = await limpo.newPage()
-    const erros: string[] = []
-    nova.on('pageerror', (e) => erros.push(e.message))
-    await nova.goto('/')
-    await nova.getByLabel('Como quer ser chamado?').fill('Iara')
-    await nova.getByRole('button', { name: 'Jogar' }).click()
-    await comecar(nova)
-    await expect(grupo(nova)).toBeVisible()
-    await escolher(nova, JSON.stringify(copia))
-    await expect(pergunta(nova)).toBeVisible()
-    await Promise.all([nova.waitForEvent('load'), pergunta(nova).getByRole('button', { name: 'Restaurar' }).click()])
-    await expect(nova.getByRole('banner')).toContainText(/4\.[3-9]\d\d/)
-    for (const { nome } of rica.alunos) await expect(grupo(nova)).toContainText(nome)
-    await expect(nova.getByRole('alertdialog')).toBeHidden()
-    expect(erros).toEqual([])
-    await limpo.close()
-  })
-
-  test('uma cópia de versão antiga também serve', async ({ page }) => {
-    const { metas: _m, construcoes: _c, runasCompradas: _r, parada: _p, ...antigo } = rica
-    await abrirCom(page, partida())
-    await escolher(page, salvo(antigo, 6))
-    await Promise.all([page.waitForEvent('load'), pergunta(page).getByRole('button', { name: 'Restaurar' }).click()])
-    await expect(page.getByRole('banner')).toContainText(/4\.[3-9]\d\d/)
-  })
-
-  test('cancelar não muda nada, e dá para escolher o mesmo arquivo de novo', async ({ page }) => {
-    await abrirCom(page, partida({ ouro: 50 }))
-    for (let i = 0; i < 2; i++) {
-      await escolher(page, salvo(rica))
-      await pergunta(page).getByRole('button', { name: 'Cancelar' }).click()
-      await expect(pergunta(page)).toBeHidden()
-    }
-    expect((await jogoGuardado(page)).ouro).toBeLessThan(1000)
-    await expect(page.getByRole('banner')).not.toContainText('4.')
-  })
-
-  const ruins = { 'que não é JSON': 'isto não é uma cópia', 'de outra coisa': '{"version":7,"state":{"jogo":{"alunos":[]}}}', 'nulo': 'null', 'grande demais': Buffer.alloc(5 * 1024 * 1024 + 10, ' ') }
-  for (const [nome, conteudo] of Object.entries(ruins)) {
-    test(`arquivo ${nome} é recusado`, async ({ page }) => {
-      await abrirCom(page, partida({ ouro: 50 }))
-      await escolher(page, conteudo)
-      await expect(page.getByText(NAO_E_COPIA)).toBeVisible()
-      await expect(pergunta(page)).toBeHidden()
-      expect((await jogoGuardado(page)).ouro).toBeGreaterThanOrEqual(50)
-    })
-  }
 
   test('em tela baixa, dá para alcançar todos os botões dos ajustes', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 600 })
     await abrirCom(page, rica)
     await abrirAjustes(page)
-    for (const nome of ['Trocar de jogador', 'Guardar cópia', 'Restaurar cópia', 'Apagar progresso']) {
+    for (const nome of ['Trocar de jogador', 'Apagar progresso']) {
       const botao = page.getByText(nome)
       await botao.scrollIntoViewIfNeeded()
       await expect(botao).toBeInViewport({ ratio: 1 })
@@ -392,7 +300,7 @@ test.describe('cópia em arquivo', () => {
   })
 
   // Aqui o erro na página é de propósito.
-  semVigia('se o jogo quebrar, a tela de falha ainda guarda a cópia', async ({ page }) => {
+  semVigia('se o jogo quebrar, a tela de falha explica, e o progresso continua salvo', async ({ page }) => {
     await page.addInitScript(() => {
       const original = Number.prototype.toLocaleString
       Number.prototype.toLocaleString = function (this: number, ...a: []) {
@@ -405,8 +313,8 @@ test.describe('cópia em arquivo', () => {
     // Quebra e troca de aba no mesmo instante: a tela de falha pode aparecer antes de um clique de fora.
     await page.evaluate(() => { window.quebrar = true; [...document.querySelectorAll<HTMLButtonElement>('nav button')].find((b) => b.textContent.includes('Alunos'))!.click() })
     await expect(page.getByRole('heading', { name: 'Um feitiço deu errado' })).toBeVisible()
-    const [baixado] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Guardar cópia do progresso' }).click()])
-    expect(JSON.parse(await readFile(await baixado.path(), 'utf8'))).toMatchObject({ version: 7, state: { jogo: { maiorAndar: 3 } } })
+    await expect(page.getByRole('button', { name: 'Recarregar o jogo' })).toBeVisible()
+    expect((await jogoGuardado(page)).maiorAndar).toBe(3)
   })
 })
 

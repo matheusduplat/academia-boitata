@@ -10,7 +10,9 @@
     "dev": "npm run dev -w @boitata/jogo",
     "build": "npm run build -w @boitata/jogo",
     "versao-de-teste": "npm run build && node scripts/versao-de-teste.mjs",
-    "test": "npm run test -w @boitata/combate",
+    "servidor": "npm run build -w @boitata/servidor && npm run start -w @boitata/servidor",
+    "hospedagem": "npm run build && npm run build -w @boitata/servidor && node scripts/hospedagem.mjs",
+    "test": "npm run test -w @boitata/combate && npm run test -w @boitata/servidor",
     "typecheck": "npm run typecheck --workspaces",
     "balancear": "npm run balancear -w @boitata/combate",
     "testar-telas": "npm run build && npm run testar -w @boitata/jogo"

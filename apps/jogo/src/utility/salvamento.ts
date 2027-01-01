@@ -3,11 +3,9 @@ import { partidaCompleta, partidaValida, type EstadoJogo } from '@boitata/combat
 import { create } from 'zustand'
 import type { PersistStorage, StorageValue } from 'zustand/middleware'
 import { avisar } from '@/utility/avisos'
-import { recarregar } from './jogador'
 
 export interface Salvo { jogo: EstadoJogo; andarEscolhido: number | null; guia: boolean }
 
-const TAMANHO_MAXIMO = 5 * 1024 * 1024
 const COPIAS = ['copia', 'copia-2', 'copia-3']
 
 /** Liga quando outra aba assume o mesmo progresso; só recarregar desliga. */
@@ -17,19 +15,17 @@ let chaveAberta: string | null = null
 /** O último texto que esta aba leu ou gravou. */
 let ultimo: string | null = null
 let parado = false
-/** O progresso que não abriu continua na chave do jogo, porque não coube em nenhuma cópia. */
-let ilegivelSemCopia = false
 let avisouFalha = false
 
 // No alto, porque embaixo cobriria o botão de começar e o da Soneca.
 const avisarNoAlto = (titulo: string, description: string) => avisar.erro(titulo, { description, duration: 15_000, alto: true })
 
 /** Null quando o texto não é uma partida que dê para jogar. */
-function abrir(texto: string): StorageValue<Salvo> | null {
+export function abrir(texto: string): StorageValue<Salvo> | null {
   try {
     const { state, version } = JSON.parse(texto)
     if (!partidaValida(state?.jogo)) return null
-    // Só o que é do progresso: um arquivo de fora não pode trocar outras partes do jogo.
+    // Só o que é do progresso, e nada de outras partes do jogo.
     const { jogo, andarEscolhido, guia } = state
     return {
       // A versão 0 faz o jogo completar o que falta.
@@ -39,7 +35,7 @@ function abrir(texto: string): StorageValue<Salvo> | null {
   } catch { return null }
 }
 
-function copiar(chave: string, texto: string): boolean {
+export function guardarAoLado(chave: string, texto: string): boolean {
   for (const nome of COPIAS) {
     const vaga = `${chave}:${nome}`
     const antes = localStorage.getItem(vaga)
@@ -58,19 +54,19 @@ function copiar(chave: string, texto: string): boolean {
 export function preservar(chave: string) {
   const texto = localStorage.getItem(chave)
   if (texto === null) return
-  if (copiar(chave, texto)) avisarNoAlto('Não deu para abrir seu progresso', 'Guardamos uma cópia neste navegador. Você vai começar uma partida nova.')
+  if (guardarAoLado(chave, texto)) avisarNoAlto('Não deu para abrir seu progresso', 'Guardamos uma cópia neste navegador. Você vai começar uma partida nova.')
   else {
     // Sem lugar para a cópia, melhor não salvar a partida nova do que apagar a antiga.
-    parado = ilegivelSemCopia = true
+    parado = true
     avisarNoAlto('Não deu para abrir seu progresso', 'Ele continua guardado, e por isso esta partida nova não será salva. Para começar de novo, use Apagar progresso nos Ajustes.')
   }
 }
 
 /** O jogador escolheu apagar o progresso: a partida nova pode ocupar o lugar. */
-export const liberarGravacao = () => { parado = ilegivelSemCopia = false }
+export const liberarGravacao = () => { parado = false }
 
-/** Restaurar trocaria também um progresso ilegível, do qual não há cópia. */
-export const trocaIlegivel = () => ilegivelSemCopia
+/** A partida continua em outro lugar: nada mais é gravado até recarregar. */
+export const pararDeSalvar = () => { parado = true }
 
 function pararPorOutraAba() {
   parado = true
@@ -105,27 +101,11 @@ export const armazem: PersistStorage<Salvo | null> = {
     } catch {
       if (avisouFalha) return
       avisouFalha = true
-      avisarNoAlto('O navegador não está salvando seu progresso', 'Pode faltar espaço. Abra os Ajustes e guarde uma cópia em arquivo para não perder o que ganhou.')
+      avisarNoAlto('O navegador não está salvando seu progresso', 'Pode faltar espaço. Libere espaço no navegador para não perder o que ganhar daqui em diante.')
     }
   },
   removeItem: (chave) => {
     localStorage.removeItem(chave)
     ultimo = null
   },
-}
-
-/** Null quando o arquivo não é uma cópia do jogo. */
-export const lerCopia = async (arquivo: File) => (arquivo.size > TAMANHO_MAXIMO ? null : abrir(await arquivo.text().catch(() => '')))
-
-/** Troca o progresso atual pelo da cópia e recarrega. O tempo em que ela ficou guardada não vira Modo Soneca. */
-export function restaurar({ version, state }: StorageValue<Salvo>) {
-  try {
-    localStorage.setItem(chaveAberta!, JSON.stringify({ version, state: { ...state, jogo: { ...state.jogo, ultimaVez: Date.now() } } }))
-  } catch {
-    avisarNoAlto('Não deu para restaurar a cópia', 'O navegador está sem espaço. Seu progresso atual continua como estava.')
-    return
-  }
-  // Nada desta partida pode ser gravado por cima até a página recarregar.
-  parado = true
-  recarregar()
 }

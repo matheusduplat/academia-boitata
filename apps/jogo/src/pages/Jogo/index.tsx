@@ -6,6 +6,7 @@ import { menosAnimacao } from '@/utility/animacao'
 import { numero } from '@/utility/enumsAndObject/visual'
 import { useExpedicao } from '@/utility/hooks/Jogo/useExpedicao'
 import { useJogo } from '@/utility/hooks/Jogo/useJogo'
+import { useEnvioParaConta, useNuvem } from '@/utility/hooks/Jogo/useNuvem'
 import { useMetas } from '@/utility/hooks/Jogo/useMetas'
 import { usePresenca } from '@/utility/hooks/Jogo/usePresenca'
 import { useOutraAba } from '@/utility/salvamento'
@@ -41,7 +42,9 @@ const TELAS = { batalha: Batalha, alunos: Alunos, mochila: Mochila, grimorio: Gr
 export default function Jogo() {
   const { aberta } = useOutraAba()
   const escolhendo = useJogo((s) => s.escolhendo)
-  return aberta ? <OutraAba /> : escolhendo ? <Escolha /> : <Partida />
+  const outroAparelho = useNuvem((s) => s.outroAparelho)
+  useEnvioParaConta()
+  return aberta || outroAparelho ? <OutraAba aparelho={outroAparelho} /> : escolhendo ? <Escolha /> : <Partida />
 }
 
 function Partida() {

@@ -1,7 +1,6 @@
 import { Component, type ReactNode } from 'react'
 import mascote from '@/assets/marca/mascote.svg'
 import { Button } from '@/components/ui/button'
-import { baixarCopia, textoGuardado } from '@/utility/copia'
 import { recarregar } from '@/utility/jogador'
 
 /** Página inteira de aviso, no lugar do jogo. */
@@ -25,11 +24,9 @@ export class Falha extends Component<{ children: ReactNode }, { falhou: boolean 
 
   render() {
     if (!this.state.falhou) return this.props.children
-    const salvo = textoGuardado()
     return (
-      <Aviso titulo="Um feitiço deu errado" texto="O jogo encontrou um problema e parou. Seu progresso está salvo neste navegador.">
+      <Aviso titulo="Um feitiço deu errado" texto="O jogo encontrou um problema e parou. Seu progresso está salvo.">
         <Button className="h-12 text-lg" onClick={recarregar}>Recarregar o jogo</Button>
-        {salvo !== null && <Button variant="secondary" className="h-11" onClick={() => baixarCopia(salvo)}>Guardar cópia do progresso</Button>}
       </Aviso>
     )
   }
