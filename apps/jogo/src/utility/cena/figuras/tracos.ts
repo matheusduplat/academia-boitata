@@ -40,37 +40,7 @@ export function montar(partes: Container[], escala: number, altura: number, raio
   return { raiz, altura: altura * escala, raio: raio * escala, ponta: { x: ponta.x * escala, y: ponta.y * escala }, ...extra }
 }
 
-export const membro = (g: Graphics, pontos: readonly number[], w: number, cor: string) => {
-  for (const [largura, c] of [[w + 5, TINTA], [w, cor]] as const) {
-    g.moveTo(pontos[0]!, pontos[1]!)
-    for (let i = 2; i < pontos.length; i += 2) g.lineTo(pontos[i]!, pontos[i + 1]!)
-    g.stroke({ width: largura, color: c, cap: 'round', join: 'round' })
-  }
-  return g
-}
-
-/** Perna presa ao quadril; `lado` é 1 para quem olha à direita e -1 à esquerda. */
-export function perna(x: number, y: number, comprimento: number, w: number, calca: string, bota: string, lado: number) {
-  const g = new Graphics({ position: { x, y } })
-  membro(g, [0, 0, 0, comprimento - 6], w, calca)
-  g.moveTo(-w * 0.75, comprimento - 12).lineTo(w * 0.75, comprimento - 12).lineTo(w * 0.8, comprimento - 6)
-  if (lado > 0) g.quadraticCurveTo(w * 1.9, comprimento - 5, w * 1.75, comprimento).lineTo(-w * 0.85, comprimento)
-  else g.lineTo(w * 0.85, comprimento).lineTo(-w * 1.75, comprimento).quadraticCurveTo(-w * 1.9, comprimento - 5, -w * 0.8, comprimento - 6)
-  g.closePath().fill(bota).stroke(traco(2.2))
-  return g
-}
-
-export const pernadas = (a: Container, b: Container, resto?: (fase: number, forca: number) => void) => (fase: number, forca: number) => {
-  a.rotation = Math.sin(fase) * 0.7 * forca
-  b.rotation = -Math.sin(fase) * 0.7 * forca
-  resto?.(fase, forca)
-}
-
+export const ruido = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return s - Math.floor(s) }
 export const chama = (g: Graphics, x: number, y: number, h: number, vento: number, cor: string) =>
   g.moveTo(x - h * 0.32, y).quadraticCurveTo(x - h * 0.36, y - h * 0.5, x + vento, y - h).quadraticCurveTo(x + h * 0.4, y - h * 0.45, x + h * 0.32, y).quadraticCurveTo(x, y + h * 0.16, x - h * 0.32, y).fill(cor)
 
-/** Olho bravo que brilha, usado por quase todos os monstros. */
-export const olho = (g: Graphics, x: number, y: number, r: number, cor: string, pupila = 0.36) =>
-  g.circle(x, y, r).fill(cor).stroke(traco(1.8)).ellipse(x - r * 0.25, y, r * pupila * 0.7, r * 0.72).fill(TINTA).circle(x + r * 0.2, y - r * 0.4, r * 0.24).fill('#ffffff')
-
-export const ruido = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return s - Math.floor(s) }

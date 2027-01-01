@@ -1,5 +1,6 @@
 import { batalhaDaExpedicao, concluirBatalha, criarAluno, criarHeroi, criarSorte, iniciarExpedicao, type EstadoJogo, type Raridade } from '@boitata/combate'
 import type { Page } from '@playwright/test'
+import type { Container } from 'pixi.js'
 import { abrirCom, expect, partida } from './apoio'
 
 const METAS = ['andar-3', 'feiticos-5', 'andar-5', 'quarto-aluno', 'nivel-6', 'construcao', 'melhoria-2', 'andar-9', 'boitata']
@@ -16,6 +17,14 @@ export function lutaCom(andar: number, maiorAndar: number, nivel: number, serve:
 export const rende = (r: Raridade) => (e: EstadoJogo) => !!e.ultima?.vitoria && e.ultima.itens[0]?.raridade === r
 export const venceu = (e: EstadoJogo) => !!e.ultima?.vitoria
 export const eventosDe = (e: EstadoJogo) => batalhaDaExpedicao(e.expedicao!).eventos
+
+/** Sem navegador não há onde pintar; para medir, basta o tamanho das peças. */
+export function semPintura() {
+  const g = new Proxy({}, { get: () => () => {}, set: () => true })
+  Object.assign(globalThis, { document: { createElement: () => ({ width: 0, height: 0, getContext: () => g }) }, Path2D: class {} })
+}
+export const pose = (c: Container) => { c.onRender?.(null!); for (const f of c.children) pose(f) }
+
 
 declare global { interface Window { escritos: { t: number; texto: string }[] } }
 

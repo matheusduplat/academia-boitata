@@ -10,11 +10,17 @@ export type Folha<N extends string = string> = Record<N, Peca>
 const NITIDEZ = 4
 const LARGURA = 256
 const folhas = new Map<string, Folha>()
+/** Uma Ruína inteira com folga; a folha que sai daqui some da memória quando ninguém mais a usa. */
+const GUARDADAS = 8
 
-/** Pinta o chefe uma vez, numa imagem só; cada um tem a sua, guardada para a próxima luta. */
+/** Pinta o monstro uma vez, numa imagem só; cada um tem a sua, guardada para a próxima luta. */
 export function folhaDe<N extends string>(chave: string, desenhar: () => Record<N, Forma[]>): Folha<N> {
   const pronta = folhas.get(chave)
-  if (pronta) return pronta as Folha<N>
+  if (pronta) {
+    folhas.delete(chave)
+    folhas.set(chave, pronta)
+    return pronta as Folha<N>
+  }
   const pecas = desenhar()
   const itens = (Object.keys(pecas) as N[]).flatMap((nome) => {
     const formas = pecas[nome]
@@ -44,6 +50,7 @@ export function folhaDe<N extends string>(chave: string, desenhar: () => Record<
     const p = (folha[nome] ??= { cor: textura, borda: null, x: caixa.x, y: caixa.y })
     p[borda ? 'borda' : 'cor'] = textura
   }
+  if (folhas.size >= GUARDADAS) folhas.delete(folhas.keys().next().value!)
   folhas.set(chave, folha)
   return folha
 }

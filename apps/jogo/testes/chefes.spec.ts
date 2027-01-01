@@ -1,18 +1,10 @@
-import { Container } from 'pixi.js'
 import { desenharBoitata } from '@/utility/cena/figuras/chefe/boitata'
 import { desenharIpupiara } from '@/utility/cena/figuras/chefe/ipupiara'
 import { desenharMula } from '@/utility/cena/figuras/chefe/mula'
 import { expect, pintar, test } from './apoio'
-import { abrir, ate, diferenca, foto, lutaCom, quando, venceu } from './apoioCena'
+import { abrir, ate, diferenca, foto, lutaCom, pose, quando, semPintura, venceu } from './apoioCena'
 
 const CHEFES = [['Boitatá', 10, desenharBoitata], ['Mula sem Cabeça', 20, desenharMula], ['Ipupiara', 30, desenharIpupiara]] as const
-
-/** Sem navegador não há onde pintar; para medir, basta o tamanho das peças. */
-function semPintura() {
-  const g = new Proxy({}, { get: () => () => {}, set: () => true })
-  Object.assign(globalThis, { document: { createElement: () => ({ width: 0, height: 0, getContext: () => g }) }, Path2D: class {} })
-}
-const pose = (c: Container) => { c.onRender?.(null!); for (const f of c.children) pose(f) }
 
 test.describe('medidas', () => {
   test.beforeAll(semPintura)
