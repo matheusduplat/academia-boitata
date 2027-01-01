@@ -6,6 +6,8 @@ import helmet from 'helmet'
 import { AppModule } from './app.module.ts'
 import type { Config } from './comum/config.ts'
 import type { Enviar } from './comum/email.ts'
+import { ContasService } from './contas/contas.service.ts'
+import { porta } from './contas/porta.ts'
 
 /** O servidor inteiro, pronto para ligar. Os testes usam o mesmo. */
 export async function criarServidor(config: Config, enviar: Enviar | null): Promise<NestExpressApplication> {
@@ -22,9 +24,11 @@ export async function criarServidor(config: Config, enviar: Enviar | null): Prom
   app.use(compression())
   app.use('/api', (_: Request, r: Response, seguir: NextFunction) => { r.setHeader('Cache-Control', 'no-store'); seguir() })
   // O login recebe o corpo como veio; só a partida pode ser grande.
-  app.use('/api/auth', express.raw({ type: () => true, limit: '64kb' }))
-  app.use('/api/conta', express.json({ limit: '10kb' }))
-  app.use('/api/partida', express.json({ limit: '15mb' }))
+  app.use('/api/auth', express.raw({ type: () => true, limit: '64kb', inflate: false }))
+  const comConta = porta(app.get(ContasService))
+  app.use('/api/conta', comConta, express.json({ limit: '10kb', inflate: false }))
+  // Sem descomprimir: um pedido pequeno poderia virar um enorme.
+  app.use('/api/partida', comConta, express.json({ limit: '15mb', inflate: false }))
   if (config.telas) app.useStaticAssets(config.telas, {
     index: false, redirect: false, dotfiles: 'ignore',
     // Os arquivos mudam de nome a cada versão.

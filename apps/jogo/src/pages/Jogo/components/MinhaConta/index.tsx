@@ -30,7 +30,7 @@ export function MinhaConta({ aoApagar }: { aoApagar: () => void }) {
     const deu = await salvarAgora()
     setSalvando(false)
     if (deu) avisar('Progresso salvo na conta', { description: 'Você pode continuar daqui em qualquer aparelho.' })
-    else avisar.erro('Ainda não deu para salvar', { description: 'O jogo continua tentando sozinho. Confira a internet.' })
+    else avisar.erro('Ainda não deu para salvar', { description: useNuvem.getState().situacao === 'sessao' ? SITUACAO.sessao : 'O jogo continua tentando sozinho. Confira a internet.' })
   }
   const reenviar = async () => {
     const erro = await reenviarConfirmacao()

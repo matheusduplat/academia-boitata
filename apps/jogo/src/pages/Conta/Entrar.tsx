@@ -8,11 +8,12 @@ type Modo = 'entrar' | 'criar' | 'esqueci' | 'nova'
 const TITULO: Record<Modo, string> = { entrar: 'Entrar', criar: 'Criar conta', esqueci: 'Esqueci a senha', nova: 'Escolha uma senha nova' }
 const BOTAO: Record<Modo, string> = { entrar: 'Entrar', criar: 'Criar conta', esqueci: 'Enviar e-mail', nova: 'Trocar a senha' }
 const SENHA_MINIMA = 8
+const SENHA_MAXIMA = 128
 
 const parametros = new URLSearchParams(location.search)
 const TOKEN = parametros.get('senha')
-/** Volta do Google sem entrar. */
-const ERRO_DE_FORA = !parametros.has('error') ? '' : parametros.get('error') === 'account_not_linked'
+/** Volta do Google ou da confirmação do e-mail sem dar certo. */
+const ERRO_DE_FORA = !parametros.has('error') ? '' : parametros.get('error') === 'conta_apagada' ? 'Esta conta foi apagada. Para voltar a jogar, crie uma conta; com o mesmo e-mail, ela volta do zero.' : /token/i.test(parametros.get('error')!) ? 'O endereço de confirmação venceu. Entre na conta e peça outro nos Ajustes.' : parametros.get('error') === 'account_not_linked'
   ? 'Já existe uma conta com este e-mail, criada com senha. Entre com a senha e confirme o e-mail; depois o Google também funciona.'
   : 'Não deu para entrar com o Google. Tente de novo.'
 
@@ -40,6 +41,7 @@ export function Entrar({ aoEntrar }: { aoEntrar: () => void }) {
     if (modo === 'criar' && limparNome(nome).length < NOME_MINIMO) return `Escreva um nome com pelo menos ${NOME_MINIMO} letras.`
     if (modo !== 'nova' && !/^\S+@\S+\.\S+$/.test(email.trim())) return 'Confira o e-mail: ele não parece completo.'
     if ((modo === 'criar' || modo === 'nova') && senha.length < SENHA_MINIMA) return `Use uma senha com pelo menos ${SENHA_MINIMA} letras ou números.`
+    if (senha.length > SENHA_MAXIMA) return `Use uma senha com até ${SENHA_MAXIMA} letras ou números.`
     return modo === 'entrar' && !senha ? 'Digite sua senha.' : ''
   }
   const enviar = async (e: FormEvent) => {
@@ -49,6 +51,8 @@ export function Entrar({ aoEntrar }: { aoEntrar: () => void }) {
     setIndo(true)
     setErro('')
     setRecado('')
+    // O aviso de fora já foi lido: recarregar não precisa repetir.
+    if (modo !== 'nova' && location.search) history.replaceState(null, '', location.pathname)
     const para = email.trim()
     const r = await (modo === 'entrar' ? entrarNaConta(para, senha) : modo === 'criar' ? criarConta(limparNome(nome), para, senha) : modo === 'esqueci' ? esqueciSenha(para) : trocarSenha(TOKEN!, senha))
     setIndo(false)
@@ -88,7 +92,7 @@ export function Entrar({ aoEntrar }: { aoEntrar: () => void }) {
         {modo === 'esqueci' && <p className="text-sm text-muted-foreground">Diga o e-mail da conta. Enviamos um endereço para você escolher outra senha.</p>}
         {modo === 'criar' && <Campo rotulo="Como quer ser chamado?" name="nome" value={nome} maxLength={NOME_MAXIMO} autoComplete="nickname" autoCapitalize="words" {...mudar(setNome)} />}
         {modo !== 'nova' && <Campo rotulo="E-mail" name="email" type="email" inputMode="email" value={email} maxLength={254} autoComplete="username" autoCapitalize="none" spellCheck={false} {...mudar(setEmail)} />}
-        {modo !== 'esqueci' && <Campo rotulo="Senha" name="senha" type="password" value={senha} maxLength={128} autoComplete={modo === 'entrar' ? 'current-password' : 'new-password'} ajuda={modo === 'entrar' ? undefined : `Pelo menos ${SENHA_MINIMA} letras ou números.`} {...mudar(setSenha)} />}
+        {modo !== 'esqueci' && <Campo rotulo="Senha" name="senha" type="password" value={senha} autoComplete={modo === 'entrar' ? 'current-password' : 'new-password'} ajuda={modo === 'entrar' ? undefined : `Pelo menos ${SENHA_MINIMA} letras ou números.`} {...mudar(setSenha)} />}
         {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
         <Button type="submit" className="h-12 text-lg" disabled={indo}>{indo ? 'Um instante…' : BOTAO[modo]}</Button>
         {modo === 'entrar' && servico.email && <Button type="button" variant="link" className="h-11" onClick={() => ir('esqueci')}>Esqueci a senha</Button>}
@@ -96,7 +100,7 @@ export function Entrar({ aoEntrar }: { aoEntrar: () => void }) {
       <div className="flex flex-col items-center text-sm">
         {modo === 'entrar'
           ? <Button variant="secondary" className="h-11 px-4" onClick={() => ir('criar')}>Ainda não tenho conta</Button>
-          : <Button variant="secondary" className="h-11 px-4" onClick={() => ir('entrar')}>{modo === 'criar' ? 'Já tenho conta' : 'Voltar para entrar'}</Button>}
+          : <Button variant="secondary" className="h-11 px-4" onClick={() => (modo === 'nova' ? location.replace('/') : ir('entrar'))}>{modo === 'criar' ? 'Já tenho conta' : 'Voltar para entrar'}</Button>}
         <a href="/privacidade" className="mt-2 flex min-h-11 items-center text-muted-foreground underline underline-offset-4">Privacidade: o que guardamos sobre você</a>
       </div>
     </Fachada>

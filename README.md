@@ -30,7 +30,7 @@ Precisa de Node 22.18 ou mais novo, PostgreSQL 14 ou mais novo e HTTPS. Serve em
 2. `npm ci`, `npm run build` e `npm run servidor`. As tabelas são criadas e atualizadas sozinhas quando ele liga.
 3. Ligue o backup diário do PostgreSQL.
 
-**Entrar com Google:** no Google Cloud Console, crie um projeto, preencha a tela de consentimento (página de privacidade: `ENDERECO/privacidade`) e crie um ID do cliente OAuth do tipo "Aplicativo da Web", com o URI de redirecionamento `ENDERECO/api/auth/callback/google`. Coloque os dois valores em `GOOGLE_ID` e `GOOGLE_SEGREDO`. Sem eles, o botão não aparece.
+**Entrar com Google:** siga [docs/google.md](docs/google.md). Sem as duas chaves, o botão não aparece.
 
 O site atual só recebe arquivos, sem servidor: lá o jogo continua pedindo um nome.
 
@@ -42,7 +42,7 @@ npm run versao-de-teste
 
 Gera `versao-de-teste.zip`. Extraia na hospedagem, na raiz do site ou em uma subpasta; não precisa de PHP nem de banco. Quem joga digita só um nome, e o progresso fica no navegador de cada pessoa.
 
-Para atualizar, gere de novo e substitua os arquivos. O progresso continua, desde que o endereço (domínio e http ou https) seja o mesmo. Para levá-lo a outro endereço, navegador ou aparelho, use **Guardar cópia** e **Restaurar cópia** nos Ajustes do jogo.
+Para atualizar, gere de novo e substitua os arquivos. O progresso continua, desde que o endereço (domínio e http ou https) seja o mesmo.
 
 ## Branches e deploy
 

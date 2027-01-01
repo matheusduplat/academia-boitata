@@ -15,11 +15,14 @@ export interface Envio {
   ha: number
   /** Quantos recomeços este aparelho conhece. */
   recomeco: number
+  /** Envios anteriores deste aparelho, ainda sem resposta: um deles pode ser o que está no banco. */
+  pendentes?: string[]
+  /** Ao fechar a página cabe pouco: um item que não mudou vem só com o nome. */
   estado: Salvo
   /** Está trocando uma partida por outra: guarda a anterior. */
   troca?: boolean
 }
-export type Resposta = { tipo: 'salva' | 'conflito'; revisao: number; envio: string } | { tipo: 'recusada'; motivo: string }
+export type Resposta = { tipo: 'salva'; revisao: number; envio: string } | { tipo: 'conflito'; revisao: number; envio: string; aberta: number } | { tipo: 'recusada'; motivo: string }
 
 const COPIAS = 10
 const ENTRE_COPIAS = 60 * 60_000
@@ -99,22 +102,36 @@ export async function abrirPartida(db: Banco, usuario: string) {
     const p = await lerLinha(t, usuario, true)
     const recomeco = await recomecosDe(t, usuario)
     if (!p) return { recomeco, revisao: 0, envio: '', versao: 0, ha: 0, salvaHa: 0, estado: null }
-    await t.updateTable('partidas').set({ revisao: p.revisao + 1 }).where('usuario_id', '=', usuario).execute()
+    await t.updateTable('partidas').set({ revisao: p.revisao + 1, aberta: p.revisao + 1 }).where('usuario_id', '=', usuario).execute()
     return { recomeco, revisao: p.revisao + 1, envio: p.envio, versao: p.versao, ha: Math.max(0, Date.now() - p.ultima_vez.getTime()), salvaHa: Math.max(0, Date.now() - p.salva_em.getTime()), estado: await montar(t, p) }
   })
 }
 
+const conflito = (p: Linha | undefined): Resposta => ({ tipo: 'conflito', revisao: p?.revisao ?? 0, envio: p?.envio ?? '', aberta: p?.aberta ?? 0 })
+
+/** Troca os itens que vieram só com o nome pelos do banco. Null se algum não estiver lá. */
+function completar(estado: Salvo, antes: Salvo | null): Salvo | null {
+  const itens = estado.jogo?.itens as (Item | string)[] | undefined
+  if (!Array.isArray(itens) || !itens.some((i) => typeof i === 'string')) return estado
+  const daqui = new Map(antes?.jogo.itens.map((i) => [i.id, i]))
+  const inteiros = itens.map((i) => (typeof i === 'string' ? daqui.get(i) : i))
+  return inteiros.includes(undefined) ? null : { ...estado, jogo: { ...estado.jogo, itens: inteiros as Item[] } }
+}
+
 /** Grava tudo ou nada. */
-export async function salvarPartida(db: Banco, usuario: string, { recomeco, revisao, envio, versao, ha, estado, troca }: Envio): Promise<Resposta> {
-  const motivo = porQueNaoPode(estado.jogo)
-  if (motivo) return { tipo: 'recusada', motivo }
+export async function salvarPartida(db: Banco, usuario: string, { recomeco, revisao, envio, versao, ha, estado: enviado, troca, pendentes = [] }: Envio): Promise<Resposta> {
   return db.transaction().execute(async (t): Promise<Resposta> => {
     const p = await lerLinha(t, usuario, true)
-    if ((p?.revisao ?? 0) !== revisao || recomeco !== await recomecosDe(t, usuario)) return { tipo: 'conflito', revisao: p?.revisao ?? 0, envio: p?.envio ?? '' }
+    // Ao fechar a página, o último envio sai sem esperar a resposta do anterior: vale se o que está no banco é deste mesmo aparelho.
+    const deSeguida = !!p && revisao >= p.aberta && revisao < p.revisao && pendentes.includes(p.envio)
+    if (((p?.revisao ?? 0) !== revisao && !deSeguida) || recomeco !== await recomecosDe(t, usuario)) return conflito(p)
     const agora = new Date()
     const antes = p ? await montar(t, p) : null
+    const estado = completar(enviado, antes)
+    const motivo = estado ? porQueNaoPode(estado.jogo) : 'itens'
+    if (!estado || motivo) return { tipo: 'recusada', motivo: motivo ?? 'itens' }
     if (p && antes) await guardarCopia(t, p, antes, !!troca)
-    const nova = { revisao: revisao + 1, envio, versao, salva_em: agora }
+    const nova = { revisao: (p?.revisao ?? 0) + 1, envio, versao, salva_em: agora }
     const { alunos: _a, itens: _i, ouro, maiorAndar, runas, grupo, ultimaVez: _u, ...resto } = estado.jogo
     const estranho = p && antes && !troca ? ritmoEstranho(antes.jogo, estado.jogo, (agora.getTime() - p.salva_em.getTime()) / 1000) : null
     // O tempo fora não pode ter começado antes da última vez que já se conhecia.
@@ -128,7 +145,7 @@ export async function salvarPartida(db: Banco, usuario: string, { recomeco, revi
     else {
       // Dois aparelhos podem criar a primeira partida ao mesmo tempo; só um consegue.
       const criou = await t.insertInto('partidas').values({ usuario_id: usuario, ...linha }).onConflict((c) => c.column('usuario_id').doNothing()).returning('revisao').executeTakeFirst()
-      if (!criou) { const o = (await lerLinha(t, usuario))!; return { tipo: 'conflito', revisao: o.revisao, envio: o.envio } }
+      if (!criou) return conflito(await lerLinha(t, usuario))
     }
     await gravarLinhas(t, usuario, antes?.jogo ?? null, estado.jogo)
     return { tipo: 'salva', revisao: nova.revisao, envio }

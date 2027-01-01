@@ -10,7 +10,10 @@ export class ContasController {
   /** O que a primeira tela precisa saber. Responde também a quem está fora. */
   @Get('eu')
   async eu(@Req() pedido: Request, @Res({ passthrough: true }) resposta: Response) {
-    return this.contas.resumo(await this.contas.quem(pedido, resposta))
+    const r = await this.contas.resumo(await this.contas.quem(pedido, resposta))
+    // O aparelho que foi posto para fora pergunta pela conta que tinha, para dizer à pessoa o que houve.
+    const { era } = pedido.query
+    return typeof era === 'string' && r.conta?.id !== era ? { ...r, apagada: await this.contas.apagada(era) } : r
   }
 
   @Post('conta/apagar')

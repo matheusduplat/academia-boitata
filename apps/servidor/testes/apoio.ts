@@ -10,7 +10,7 @@ import type { Salvo } from '../src/partidas/gravacao.ts'
 export const ENDERECO = 'http://jogo.test'
 
 export interface Servidor { db: Banco; cartas: Carta[]; config: Config; pedir: (caminho: string, p?: Pedido) => Promise<Response>; fechar: () => Promise<void> }
-interface Pedido { metodo?: string; corpo?: unknown; cookie?: string; cabecalhos?: Record<string, string>; ip?: string }
+interface Pedido { metodo?: string; corpo?: unknown; bruto?: Uint8Array; cookie?: string; cabecalhos?: Record<string, string>; ip?: string }
 
 /** Um servidor inteiro, com banco novo na memória. BANCO_DE_TESTE usa um PostgreSQL de verdade, que é esvaziado. */
 export async function montarServidor(extra: Partial<Config> = {}): Promise<Servidor> {
@@ -26,11 +26,11 @@ export async function montarServidor(extra: Partial<Config> = {}): Promise<Servi
   const { port } = app.getHttpServer().address() as { port: number }
   return {
     db: app.get<Banco>(BANCO), cartas, config, fechar: () => app.close(),
-    pedir: async (caminho, { metodo = 'GET', corpo, cookie, cabecalhos, ip = '10.0.0.1' } = {}) => fetch(`http://127.0.0.1:${port}${caminho}`, {
+    pedir: async (caminho, { metodo = 'GET', corpo, bruto, cookie, cabecalhos, ip = '10.0.0.1' } = {}) => fetch(`http://127.0.0.1:${port}${caminho}`, {
       method: metodo, redirect: 'manual',
       // O teste faz o papel do intermediário, que diz de onde veio cada pedido.
       headers: { 'x-forwarded-for': ip, ...(metodo !== 'GET' && { origin: ENDERECO }), ...(corpo !== undefined && { 'content-type': 'application/json' }), ...(cookie && { cookie }), ...cabecalhos },
-      ...(corpo !== undefined && { body: JSON.stringify(corpo) }),
+      ...(corpo !== undefined && { body: JSON.stringify(corpo) }), ...(bruto && { body: new Uint8Array(bruto) }),
     }),
   }
 }

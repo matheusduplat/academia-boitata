@@ -83,6 +83,40 @@ describe('partida no banco', () => {
     expect((await salvar(envio(0, salvo(jogada(3, 9)), { recomeco: 1 }))).status).toBe(200)
   })
 
+  it('ao fechar, o último envio vale mesmo sem a resposta do anterior, em qualquer ordem', async () => {
+    const base = jogada()
+    const com = (ouro: number) => salvo({ ...base, ouro })
+    for (const ordem of ['certa', 'trocada', 'só o último']) {
+      await novo()
+      await salvar(envio(0, com(1)))
+      const { revisao } = await ler()
+      const um = envio(revisao, com(2))
+      const dois = envio(revisao, com(3), { pendentes: [um.envio] })
+      const r = []
+      for (const e of ordem === 'certa' ? [um, dois] : ordem === 'trocada' ? [dois, um] : [dois]) r.push((await salvar(e)).status)
+      expect(r, ordem).toEqual(ordem === 'certa' ? [200, 200] : ordem === 'trocada' ? [200, 409] : [200])
+      expect((await ler()).estado!.jogo.ouro, ordem).toBe(3)
+    }
+    // Se outro aparelho abriu no meio, o que ficou para trás não grava mais.
+    await novo()
+    const um = envio(0, com(1))
+    await salvar(um)
+    await ler()
+    expect((await salvar(envio(0, com(3), { pendentes: [um.envio] }))).status).toBe(409)
+  })
+
+  it('item que não mudou pode vir só com o nome', async () => {
+    await novo()
+    const e = jogada()
+    await salvar(envio(0, salvo(e)))
+    const nomes = { ...e, itens: e.itens.map((i, n) => (n ? i.id : { ...i, travado: true })) } as never
+    expect((await salvar(envio(1, salvo(nomes)))).status).toBe(200)
+    const { itens } = (await ler()).estado!.jogo
+    expect(itens.map((i) => i.id)).toEqual(e.itens.map((i) => i.id))
+    expect(itens[0]).toMatchObject({ travado: true })
+    expect((await salvar(envio(3, salvo({ ...e, itens: ['nao-existe'] } as never)))).status).toBe(422)
+  })
+
   it('guarda no máximo dez cópias, uma por hora ou a cada troca', async () => {
     await novo()
     const id = conta

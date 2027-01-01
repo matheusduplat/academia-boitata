@@ -1,4 +1,5 @@
 /** A conta de quem joga e a marca de até onde o progresso deste navegador já foi para ela. */
+import { pararDeSalvar } from './salvamento'
 export interface Conta { id: string; nome: string; email: string; confirmado: boolean; senha: boolean }
 interface Servico { google: boolean; email: boolean }
 
@@ -76,6 +77,7 @@ export async function reconhecer(): Promise<'dentro' | 'fora' | 'sem-conexao'> {
 const ERROS: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: 'E-mail ou senha errados.',
   INVALID_EMAIL: 'Confira o e-mail: ele não parece completo.',
+  VALIDATION_ERROR: 'Confira o e-mail: ele não parece completo.',
   INVALID_PASSWORD: 'Senha errada.',
   PASSWORD_TOO_SHORT: 'Use uma senha com pelo menos 8 letras ou números.',
   PASSWORD_TOO_LONG: 'Use uma senha com até 128 letras ou números.',
@@ -87,11 +89,24 @@ const ERROS: Record<string, string> = {
 }
 export const SEM_CONEXAO = 'Não deu para falar com o servidor. Confira a internet e tente de novo.'
 
+/** O servidor não reconhece mais quem está jogando. Se a conta foi apagada, aqui ou em outro aparelho, volta para a entrada. */
+export async function porQueSaiu(): Promise<string> {
+  try {
+    const { apagada } = await (await pedir(`/eu?era=${encodeURIComponent(conta!.id)}`)).json() as { apagada?: boolean }
+    if (!apagada) return 'Você saiu da conta. Recarregue a página e entre de novo.'
+  } catch { return SEM_CONEXAO }
+  pararDeSalvar()
+  esquecer(true)
+  location.replace('/?error=conta_apagada')
+  return 'Esta conta foi apagada.'
+}
+
 async function tentar(caminho: string, corpo: object): Promise<{ erro: string } | { erro: null; dados: Record<string, unknown> }> {
   try {
     const r = await pedir(caminho, corpo)
     const dados = (await r.json().catch(() => null) ?? {}) as Record<string, unknown>
     if (r.ok) return { erro: null, dados }
+    if (r.status === 401 && conta) return { erro: await porQueSaiu() }
     if (r.status === 429) return { erro: 'Foram muitas tentativas. Espere um pouco e tente de novo.' }
     return { erro: ERROS[String(dados.code)] ?? 'Não deu certo agora. Tente de novo daqui a pouco.' }
   } catch { return { erro: SEM_CONEXAO } }

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { sql, type Transaction } from 'kysely'
 import type { Banco, Tabelas } from '../comum/banco.ts'
 
@@ -35,17 +36,31 @@ export const apagarConta = (db: Banco, usuario: string, autor: Autor) => db.tran
   await registrar(t, usuario, 'conta apagada', autor, resumo)
 })
 
+/** Um endereço de confirmação mandado antes de a conta ser apagada não vale para quem se cadastrou depois. */
+export async function reativadaDepoisDe(db: Banco, email: string, segundos: number) {
+  const r = await sql`select 1 from registros r join usuarios u on u.id = r.usuario_id where u.email = ${email.toLowerCase()} and r.acao = 'conta reativada' and floor(extract(epoch from r.feito_em)) > ${segundos}`.execute(db)
+  return r.rows.length > 0
+}
+
+export async function estaApagada(db: Banco, id: string) {
+  return (await sql`select 1 from usuarios where id = ${id} and "apagadaEm" is not null`.execute(db)).rows.length > 0
+}
+
 export async function contaApagada(db: Banco, email: string): Promise<string | null> {
   const r = await sql<{ id: string }>`select id from usuarios where email = ${email.trim().toLowerCase()} and "apagadaEm" is not null`.execute(db)
   return r.rows[0]?.id ?? null
 }
 
-/** Volta a valer, sem progresso. Com nome, veio de um cadastro novo, e o e-mail precisa ser confirmado outra vez. */
-export const reativarConta = (db: Banco, usuario: string, ip: string, nome?: string) => db.transaction().execute(async (t) => {
-  const r = nome === undefined
+/** Volta a valer, sem progresso. Com cadastro novo, tem nome e senha novos, e o e-mail precisa ser confirmado outra vez. Tudo ou nada. */
+export const reativarConta = (db: Banco, usuario: string, ip: string, cadastro?: { nome: string; senha: string }) => db.transaction().execute(async (t) => {
+  const r = !cadastro
     ? await sql`update usuarios set "apagadaEm" = null, "apagadaPor" = null, "updatedAt" = now() where id = ${usuario} and "apagadaEm" is not null`.execute(t)
-    : await sql`update usuarios set "apagadaEm" = null, "apagadaPor" = null, "updatedAt" = now(), name = ${nome}, "emailVerified" = false where id = ${usuario} and "apagadaEm" is not null`.execute(t)
+    : await sql`update usuarios set "apagadaEm" = null, "apagadaPor" = null, "updatedAt" = now(), name = ${cadastro.nome}, "emailVerified" = false where id = ${usuario} and "apagadaEm" is not null`.execute(t)
   if (!r.numAffectedRows) return false
+  // Um login feito no mesmo instante em que a conta foi apagada pode ter deixado algo para trás.
+  await sql`delete from sessoes where "userId" = ${usuario}`.execute(t)
+  await sql`delete from acessos where "userId" = ${usuario} and "providerId" = 'credential'`.execute(t)
+  if (cadastro) await sql`insert into acessos (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt") values (${randomUUID()}, ${usuario}, 'credential', ${usuario}, ${cadastro.senha}, now(), now())`.execute(t)
   await registrar(t, usuario, 'conta reativada', { id: usuario, ip })
   return true
 })

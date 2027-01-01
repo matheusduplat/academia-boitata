@@ -10,7 +10,7 @@ export const SEM_NOME = ANTIGO
 export const NOME_MINIMO = 2
 export const NOME_MAXIMO = 16
 
-export const limparNome = (nome: string) => nome.normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, NOME_MAXIMO)
+export const limparNome = (nome: string) => nome.normalize('NFC').replace(/\s+/g, ' ').replace(/[\p{C}\u115f\u1160\u3164\uffa0]/gu, '').trim().slice(0, NOME_MAXIMO)
 const igual = (a: string, b: string) => a.toLocaleLowerCase('pt-BR') === b.toLocaleLowerCase('pt-BR')
 export const chaveDoJogo = (nome: string) => `${ANTIGO}:${nome.toLocaleLowerCase('pt-BR')}`
 

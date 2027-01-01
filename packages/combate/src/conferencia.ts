@@ -13,7 +13,7 @@ const FOLGA_DO_ITEM = 2
 
 export const itensDe = (e: EstadoJogo): Item[] => [...e.itens, ...e.alunos.flatMap((a) => Object.values(a.equipamentos).filter((i) => !!i))]
 
-const itemPossivel = (i: Item) => i.nivel >= 1 && i.nivel <= ANDARES && (i.melhoria ?? 0) <= MELHORIA_MAXIMA
+const itemPossivel = (i: Item) => i.nivel >= 1 && i.nivel <= ANDARES && Number.isInteger(i.melhoria ?? 0) && (i.melhoria ?? 0) >= 0 && (i.melhoria ?? 0) <= MELHORIA_MAXIMA && typeof (i.travado ?? false) === 'boolean'
   && ATRIBUTOS.every((a) => (i.bonus[a] ?? 0) <= maximoDoItem(i, a) * FOLGA_DO_ITEM) && Object.keys(i.bonus).every((a) => (ATRIBUTOS as readonly string[]).includes(a))
 
 /** Diz por que a partida não pode existir, ou null se pode. Só recusa o impossível: uma recusa errada tiraria o progresso de quem joga direito. */
@@ -25,9 +25,11 @@ export function porQueNaoPode(x: unknown): string | null {
   if (e.alunos.length > LIMITE.alunos || itens.length > LIMITE.itens || e.descobertos.length > LIMITE.lista || e.metas.length > LIMITE.lista) return 'tamanho'
   if (![...e.alunos, ...itens].every((c) => curto(c.id) && curto(c.nome)) || ![...e.descobertos, ...e.metas].every(curto)) return 'textos'
   if (new Set(itens.map((i) => i.id)).size !== itens.length) return 'item repetido'
-  if (e.maiorAndar > ANDARES || e.parada > ANDARES) return 'andar'
+  // O banco não guarda letras quebradas nem o caractere zero.
+  if (/\\u0000|\\ud[89a-f][0-9a-f]{2}/i.test(JSON.stringify(e))) return 'textos'
+  if (!Number.isInteger(e.maiorAndar) || e.maiorAndar > ANDARES || e.parada > ANDARES) return 'andar'
   if (e.ouro > LIMITE.ouro || Object.values(e.runas).some((n) => n > LIMITE.runas)) return 'quantidade'
-  if (!e.alunos.every((a) => a.nivel <= NIVEL_MAXIMO && ATRIBUTOS.every((t) => a.talento[t] <= 2) && MATERIAS.includes(a.materia))) return 'aluno'
+  if (!e.alunos.every((a) => Number.isInteger(a.nivel) && a.nivel <= NIVEL_MAXIMO && ATRIBUTOS.every((t) => a.talento[t] <= 2) && MATERIAS.includes(a.materia))) return 'aluno'
   const professores = e.alunos.flatMap((a) => a.heroi ?? [])
   if (new Set(professores).size !== professores.length) return 'professor repetido'
   if (Object.keys(e.construcoes).length !== Object.keys(ESCOLA_VAZIA).length) return 'obras'

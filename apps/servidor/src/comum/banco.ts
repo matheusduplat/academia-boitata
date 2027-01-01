@@ -6,6 +6,8 @@ import pg from 'pg'
 type Json = unknown
 interface Partidas {
   usuario_id: string; revisao: number; envio: string; versao: number
+  /** A revisão de quando o jogo foi aberto pela última vez: quem se baseia em uma anterior já não é o aparelho da vez. */
+  aberta: Generated<number>
   ouro: number; maior_andar: number; runas: Json; grupo: Json; resto: Json
   ultima_vez: Date; criada_em: Generated<Date>; salva_em: Date
   suspeitas: number; motivo: string | null
@@ -30,7 +32,7 @@ export async function abrirBanco(endereco?: string, pasta?: string): Promise<Ban
 const MUDANCAS: string[][] = [[
   `create table partidas (
     usuario_id text primary key references usuarios(id) on delete cascade,
-    revisao integer not null, envio text not null, versao integer not null,
+    revisao integer not null, aberta integer not null default 0, envio text not null, versao integer not null,
     ouro double precision not null, maior_andar integer not null, runas jsonb not null, grupo jsonb not null, resto jsonb not null,
     ultima_vez timestamptz not null, criada_em timestamptz not null default now(), salva_em timestamptz not null default now(),
     suspeitas integer not null default 0, motivo text)`,

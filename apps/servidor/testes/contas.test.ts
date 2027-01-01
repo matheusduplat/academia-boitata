@@ -14,7 +14,7 @@ describe('contas', () => {
   it('cria a conta, sai e entra de novo', async () => {
     expect((await eu()).conta).toBeNull()
     const { cookie, email } = await criarConta(s, undefined, 'Iara Maria')
-    expect((await eu(cookie)).conta).toMatchObject({ nome: 'Iara', email, confirmado: false })
+    expect((await eu(cookie)).conta).toMatchObject({ nome: 'Iara Maria', email, confirmado: false })
     await s.pedir('/api/auth/sign-out', { metodo: 'POST', corpo: {}, cookie })
     expect((await eu(cookie)).conta).toBeNull()
     expect((await entrar(email, 'senha-errada')).status).toBe(401)

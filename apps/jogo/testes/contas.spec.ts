@@ -1,4 +1,4 @@
-import type { EstadoJogo } from '@boitata/combate'
+import { criarSorte, gerarItem, type EstadoJogo } from '@boitata/combate'
 import type { Browser, BrowserContext, Page } from '@playwright/test'
 import { comecar, expect, irPara, partida, test } from './apoio'
 
@@ -214,6 +214,54 @@ test.describe('sem internet', () => {
     await criar(page, email, 'Moema')
     await expect(page.getByRole('button', { name: /^Começar com/ })).toBeVisible()
   })
+})
+
+test('ao fechar com um envio no ar, o que foi jogado depois também chega', async ({ page }) => {
+  // Mochila enorme: inteira, não caberia no que o navegador deixa enviar ao fechar.
+  const sorte = criarSorte(9)
+  await jaJogou(page, partida({ maiorAndar: 3, parada: 1, itens: Array.from({ length: 600 }, (_, i) => gerarItem(`i${i}`, 1 + (i % 3), sorte)) }))
+  const primeiro = salvou(page)
+  await criar(page, novoEmail())
+  await primeiro
+  const corpos: { envio: string; pendentes: string[]; tamanho: number; estado: { jogo: { ouro: number } } }[] = []
+  let soltar = () => {}
+  const preso = new Promise<void>((r) => { soltar = r })
+  await page.route('**/api/partida', async (rota) => {
+    const texto = rota.request().postData()!
+    corpos.push({ ...JSON.parse(texto) as typeof corpos[0], tamanho: texto.length })
+    if (corpos.length === 1) await preso
+    await rota.continue()
+  })
+  await expect.poll(() => corpos.length, { timeout: 30_000 }).toBe(1)
+  // O jogo segue, e a aba fecha antes de a resposta chegar.
+  await page.waitForTimeout(1500)
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')))
+  await expect.poll(() => corpos.length).toBe(2)
+  expect(corpos[1]!.pendentes).toContain(corpos[0]!.envio)
+  expect(corpos[0]!.tamanho).toBeGreaterThan(60_000)
+  expect(corpos[1]!.tamanho).toBeLessThan(60_000)
+  const ultimo = corpos[1]!.estado.jogo.ouro
+  await expect.poll(async () => (await naConta(page))!.ouro).toBe(ultimo)
+  // O envio que ficou para trás chega depois e não desfaz nada, nem para o jogo.
+  soltar()
+  await page.waitForTimeout(800)
+  expect((await naConta(page))!.ouro).toBe(ultimo)
+  expect((await naConta(page))!.itens).toHaveLength(600)
+  await expect(page.getByRole('navigation', { name: 'Seções' })).toBeVisible()
+})
+
+test('apagar a conta em um aparelho avisa no outro', async ({ page }) => {
+  const email = novoEmail()
+  await jaJogou(page, partida({ maiorAndar: 3, parada: 1 }))
+  const um = salvou(page)
+  await criar(page, email)
+  await um
+  // Apaga pelo servidor, como faria um aparelho que não recebeu a resposta.
+  expect((await page.request.post('/api/conta/apagar', { data: { senha: SENHA }, headers: { origin: new URL(page.url()).origin } })).status()).toBe(200)
+  await ajustes(page)
+  await page.getByRole('button', { name: 'Salvar agora' }).click()
+  await expect(page.getByRole('alert')).toContainText('Esta conta foi apagada.')
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('academia-boitata-conta:')))).toEqual([])
 })
 
 test('começar do zero explica o que some, e outro aparelho não traz o antigo de volta', async ({ page, browser }) => {
