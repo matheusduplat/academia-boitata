@@ -74,8 +74,8 @@ function PorDescobrir({ ocultos }: { ocultos: Feitico[] }) {
       </>}
       {tres.length > 0 && <>
         <h3 className={titulo}>Com três runas</h3>
-        <p className="mb-1.5 text-sm text-[#6b4a22]">São as mais fortes. Duas já aparecem; a terceira é com você.</p>
-        <ul className="flex flex-wrap gap-1.5">{tres.map((r) => <li key={r.join()} className={linha}><Receita runas={[r[0]!, r[1]!, null]} /></li>)}</ul>
+        <p className="mb-1.5 text-sm text-[#6b4a22]">São as mais fortes. Só uma aparece; as outras duas são com você.</p>
+        <ul className="flex flex-wrap gap-1.5">{tres.map((r) => <li key={r.join()} className={linha}><Receita runas={[r[0]!, null, null]} /></li>)}</ul>
       </>}
       {/* Só o nome, sem o desenho: desenhadas aqui, pareceriam runas que o jogador não tem. */}
       {uma.length > 0 && <>

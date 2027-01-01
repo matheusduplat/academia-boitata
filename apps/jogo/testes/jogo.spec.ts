@@ -303,3 +303,11 @@ test('equipar achados sozinho começa desligado, e a escolha fica salva', async 
   await page.getByRole('tab', { name: /^Em uso/ }).click()
   await expect(caixa).toBeChecked()
 })
+
+test('nas misturas de três runas, o Grimório mostra só uma', async ({ page }) => {
+  await abrirCom(page, partida({ parada: 1 }))
+  await irPara(page, 'Grimório')
+  const tres = page.getByRole('heading', { name: 'Com três runas' }).locator('xpath=following-sibling::ul[1]').getByRole('listitem')
+  expect(await tres.count()).toBeGreaterThan(0)
+  for (const li of await tres.all()) await expect(li.getByRole('img', { name: 'runa a descobrir' })).toHaveCount(2)
+})
